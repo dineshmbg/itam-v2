@@ -21,10 +21,11 @@ import json
 import psycopg
 from psycopg.rows import dict_row
 
-from . import config, db, mon, mon_transport, mon_windows
+from . import config, db, mon, mon_hyperv, mon_transport, mon_windows
 
 log = logging.getLogger("itam.collector")
 BEAT_S = int(os.environ.get("MON_HEARTBEAT_S", "30"))
+ADAPTER_MODULES = {"windows": mon_windows, "hyperv": mon_hyperv}
 PARTITION_DAYS = 7           # how many days ahead the sample table is kept ready
 MAX_BACKOFF_S = 120
 
@@ -63,12 +64,12 @@ def heartbeat(con, started, error=None, version=None):
 
 
 def due_targets(con):
-    """Enabled Windows targets whose turn has come. A failing target waits longer each time (interval x 2^failures, at most an hour) so one dead host never eats the cycle."""
+    """Enabled Windows and Hyper-V targets whose turn has come. A failing target waits longer each time (interval x 2^failures, at most an hour) so one dead host never eats the cycle."""
     with con.cursor(row_factory=dict_row) as cur:
-        cur.execute("""SELECT t.target_id, t.asset_id, t.interval_s, t.options, a.hostname, a.is_demo FROM mon.target t JOIN mon.asset a USING (asset_id)
-                       WHERE t.enabled AND t.adapter = 'windows'
+        cur.execute("""SELECT t.target_id, t.asset_id, t.adapter, t.interval_s, t.options, a.hostname, a.is_demo FROM mon.target t JOIN mon.asset a USING (asset_id)
+                       WHERE t.enabled AND t.adapter = ANY(%s)
                          AND (t.last_poll_at IS NULL OR now() >= t.last_poll_at + make_interval(secs => LEAST(3600, t.interval_s * power(2, LEAST(t.consecutive_failures, 6)))))
-                       ORDER BY t.last_poll_at NULLS FIRST LIMIT 200""")
+                       ORDER BY t.last_poll_at NULLS FIRST LIMIT 200""", (list(ADAPTER_MODULES),))
         return cur.fetchall()
 
 
@@ -77,7 +78,8 @@ def poll_target(con, t, now=None):
     now = (now or dt.datetime.now(dt.timezone.utc)).replace(microsecond=0)
     transport = mon_transport.for_target(t)
     try:
-        facts, samples = mon_windows.parse(transport.run(t, mon_windows.script_for(t["options"]), now), now)
+        mod = ADAPTER_MODULES[t["adapter"]]
+        facts, samples = mod.parse(transport.run(t, mod.script_for(t["options"]), now), now)
         with con.transaction():
             for metric, instance, value, unit, quality in samples:
                 con.execute("""INSERT INTO mon.sample (asset_id, metric, ts, value, unit, quality, source, interval_s) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)

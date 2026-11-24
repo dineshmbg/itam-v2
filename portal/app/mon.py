@@ -177,6 +177,8 @@ def seed_demo(con):
     con.execute("""INSERT INTO mon.target (asset_id, adapter, interval_s, enabled, options)
                    SELECT asset_id, 'windows', 60, TRUE, '{"services": ["W32Time", "EventLog"]}'::jsonb FROM mon.asset
                    WHERE is_demo AND asset_type = ANY(%s) ON CONFLICT (asset_id, adapter) DO NOTHING""", (list(WINDOWS_TYPES),))
+    con.execute("""INSERT INTO mon.target (asset_id, adapter, interval_s, enabled) SELECT asset_id, 'hyperv', 60, TRUE FROM mon.asset
+                   WHERE is_demo AND asset_type = 'HYPERVISOR' ON CONFLICT (asset_id, adapter) DO NOTHING""")
 
 
 # ---------------------------------------------------------------- collector health

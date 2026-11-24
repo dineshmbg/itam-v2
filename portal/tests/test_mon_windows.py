@@ -77,7 +77,7 @@ def _demo_targets(box):
     mon.ensure_sample_partitions(box, NOW.date(), 1)
     # whatever polling history the dev database holds must not matter (rolled back with the test)
     box.execute("UPDATE mon.target SET last_poll_at = NULL, last_ok_at = NULL, last_error = NULL, consecutive_failures = 0")
-    return {t["hostname"]: t for t in mon_collector.due_targets(box)}
+    return {t["hostname"]: t for t in mon_collector.due_targets(box) if t["adapter"] == "windows"}
 
 
 def test_polling_stores_simulated_samples_and_provenance(box):

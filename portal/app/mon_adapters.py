@@ -26,10 +26,10 @@ CAPABILITIES = [
     ("windows", "time_offset", "ms", 300, ""),
     ("windows", "pending_reboot", "bool", 3600, ""),
     ("hyperv", "vm_state", "state", 60, ""),
-    ("hyperv", "vm_cpu_assigned_vs_used", "%", 300, "Needs resource metering enabled on the host"),
-    ("hyperv", "vm_memory_assigned_vs_used", "bytes", 300, ""),
-    ("hyperv", "checkpoint_age", "days", 3600, ""),
-    ("hyperv", "replication_health", "state", 300, "Only where replication is configured"),
+    ("hyperv", "vm_cpu_used_pct", "%", 300, "Running VMs only"),
+    ("hyperv", "vm_memory_used_pct", "%", 300, "Running VMs only; memory demand as a share of memory assigned"),
+    ("hyperv", "checkpoint_age", "days", 300, "Oldest checkpoint of each VM; a VM with none has no value (absent, not zero)"),
+    ("hyperv", "replication_health", "state", 300, "Only where replication is configured; 1 = normal, 0.5 = warning, 0 = critical"),
     ("hyperv", "cluster_state", "state", 300, "Only on clustered hosts"),
     ("snmp", "interface_state", "state", 60, ""),
     ("snmp", "interface_utilisation", "%", 60, "64-bit counters; wrap handled"),
@@ -43,7 +43,7 @@ CAPABILITIES = [
 
 
 # built and tested against synthetic documents; none has touched a real host
-SIMULATED = {("windows", m) for m in ("cpu_utilisation", "memory_used", "disk_free", "disk_latency", "service_state", "uptime", "time_offset", "pending_reboot")}
+SIMULATED = {("windows", m) for m in ("cpu_utilisation", "memory_used", "disk_free", "disk_latency", "service_state", "uptime", "time_offset", "pending_reboot")} | {("hyperv", m) for m in ("vm_state", "vm_cpu_used_pct", "vm_memory_used_pct", "checkpoint_age", "replication_health")}
 
 
 def matrix():

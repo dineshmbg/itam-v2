@@ -33,6 +33,13 @@ PROFILES = {
 }
 
 
+# DEMO-HV-01's guests: (name, state, cpu %, memory GB, memory demand share, oldest checkpoint age in days or None, replication health or None)
+HYPERV_VMS = {
+    "DEMO-HV-01": [("DEMO-VM-APP", "Running", 24, 32, 0.62, None, "Normal"), ("DEMO-VM-TEST", "Off", 0, 8, 0, None, None),
+                   ("DEMO-VM-OLD", "Running", 11, 16, 0.4, 45, "Warning")],
+}
+
+
 def _wave(host, now, period_min, amp):
     """Deterministic ripple, so repeated polls differ but tests are repeatable."""
     seed = sum(map(ord, host))
@@ -43,6 +50,8 @@ class SimTransport:
     source = "simulated"
 
     def run(self, target, script, now):
+        if target.get("adapter") == "hyperv":
+            return _hyperv(target, now)
         p = PROFILES.get(target["hostname"])
         if p is None:
             raise TransportError("No simulated profile for this demo host.")
@@ -61,6 +70,20 @@ class SimTransport:
             "pending_reboot": bool(p.get("pending_reboot")),
         }
         return json.dumps(doc)
+
+
+def _hyperv(target, now):
+    if target["hostname"] not in HYPERV_VMS:
+        raise TransportError("This simulated host is not a Hyper-V host.")
+    day = dt.timedelta(days=1)
+    vms = []
+    for name, st, cpu, assigned_gb, demand_frac, ckpt_days, rep in HYPERV_VMS[target["hostname"]]:
+        vm = {"name": name, "state": st, "cpu_assigned": 4, "cpu_used_pct": round(max(0, cpu + _wave(name, now, 9, 6)), 1),
+              "memory_assigned_bytes": assigned_gb * 1024 ** 3, "memory_demand_bytes": int(assigned_gb * 1024 ** 3 * demand_frac),
+              "oldest_checkpoint": (now - ckpt_days * day).isoformat() if ckpt_days else None, "replication": rep}
+        vms.append(vm)
+    return json.dumps({"schema": 1, "collected_at": now.isoformat(), "host": {"logical_processors": 32, "memory_total_bytes": 256 * 1024 ** 3}, "vms": vms})
+
 
 
 def for_target(target):
