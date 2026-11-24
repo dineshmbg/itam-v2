@@ -209,3 +209,11 @@ Verified in the browser pane: live mode shows 0 assets / 0 monitored / '0 of 0' 
 ### L-052 · 2026-11-24 19:44 · Assistant · Action - Cleanup
 
 MONTEST set inactive (NOT deleted: deletion needs CONFIRM DELETE). Port-8431 server stopped; always-on portal on 8420 still answering 200 and never restarted. Mode is back to live. Left behind in the dev database: 4 flagged demo assets and 1 demo site in mon.asset/mon.site (invisible in live mode), the inactive MONTEST row, and the mon_mode setting.
+
+### L-053 · 2026-11-24 19:45 · User · Answer - Phase 2 pilot host
+
+I'll give a host (no host named yet)
+
+### L-054 · 2026-11-24 19:45 · Assistant · Question - Details needed for the Phase 2 pilot host
+
+Asked for: (1) host name and address; (2) role: Hyper-V host, guest VM or other physical Windows server, and exact Windows version; (3) domain-joined or not; (4) whether WinRM is already enabled and on which port, and whether the VM 10.205.64.25 can reach it; (5) who will create the read-only account (the user runs the steps; no password is ever typed into chat); (6) confirmation of the database host address (Q-01 default still unconfirmed); (7) explicit OK for read-only queries from the collector against that one host. Nothing will be enabled, installed or contacted until these are answered.

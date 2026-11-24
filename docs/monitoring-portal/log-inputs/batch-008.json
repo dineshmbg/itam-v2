@@ -1,0 +1,4 @@
+{"log":[
+{"who":"User","kind":"Answer","topic":"Phase 2 pilot host","text":"I'll give a host (no host named yet)"},
+{"who":"Assistant","kind":"Question","topic":"Details needed for the Phase 2 pilot host","text":"Asked for: (1) host name and address; (2) role: Hyper-V host, guest VM or other physical Windows server, and exact Windows version; (3) domain-joined or not; (4) whether WinRM is already enabled and on which port, and whether the VM 10.205.64.25 can reach it; (5) who will create the read-only account (the user runs the steps; no password is ever typed into chat); (6) confirmation of the database host address (Q-01 default still unconfirmed); (7) explicit OK for read-only queries from the collector against that one host. Nothing will be enabled, installed or contacted until these are answered."}
+]}
