@@ -158,9 +158,9 @@ Each has a recommended default. If you reply "accept defaults", the defaults are
 - **Recommended default:** Commit docs to main after you review; build on a new branch `feature/monitoring`.
 - **Answer:** Accepted recommended default: Commit docs to main after you review; build on a new branch `feature/monitoring`.
 
-### Q-21 · High · Open
+### Q-21 · High · Answered
 
 - **Question:** Please sign in on http://127.0.0.1:8431 in the browser pane with your own account (or tell me to create a temporary test account in the dev database) so I can check the Monitoring page visually.
 - **Why it matters:** The demo account is not available here and I will not guess or reset credentials.
 - **Recommended default:** You sign in; I then view Monitoring > light/dark, narrow width, keyboard.
-- **Answer:** _pending_
+- **Answer:** Make a test account (done; MONTEST, now inactive)

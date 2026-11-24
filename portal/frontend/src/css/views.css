@@ -137,8 +137,8 @@
 .sw-card:nth-child(3) { --tint: var(--chart-3); }
 
 /* Monitoring foundation */
-.mon-banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid var(--c-border); border-left-width: 4px; border-radius: 6px; background: var(--c-surface); }
-.mon-banner > div { flex: 1; }
+.mon-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid var(--c-border); border-left-width: 4px; border-radius: 6px; background: var(--c-surface); }
+.mon-banner > div { flex: 1 1 260px; }
 .mon-banner.demo { border-color: var(--c-warn); background: var(--c-warn-bg); color: var(--c-text); }
 .mon-banner.live { border-left-color: var(--c-info, #1E40AF); }
 .mon-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }

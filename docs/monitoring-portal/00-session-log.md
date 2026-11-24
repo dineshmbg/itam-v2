@@ -193,3 +193,19 @@ The collector must not hold CREATE rights. Partition creation is a SECURITY DEFI
 ### L-048 · 2026-11-24 19:34 · Assistant · Finding - Browser check blocked at sign-in
 
 Started a second portal copy on 127.0.0.1:8431 (scheduler off, so no duplicate backups or mail; the always-on portal on 8420 untouched). Sign-in with the project's demo account failed (account missing or off in this dev database). One failed attempt only; no other passwords tried, no account created or reset. UI therefore not yet checked in a browser.
+
+### L-049 · 2026-11-24 19:44 · User · Answer - Q-21 test account
+
+Make a test account
+
+### L-050 · 2026-11-24 19:44 · Assistant · Action - Temporary dev test account
+
+Created MONTEST (administrator, must_change off) in the dev database with a random password saved only in the session scratchpad (outside the repo, not printed). Used it on the 8431 copy of this branch.
+
+### L-051 · 2026-11-24 19:44 · Assistant · Action - Browser verification of Monitoring page
+
+Verified in the browser pane: live mode shows 0 assets / 0 monitored / '0 of 0' collectors and 'planned' for every coverage row (nothing claimed healthy); demo switch shows a clear DEMO DATA banner and 4 fictional assets; switch back to live; access panel lists people and 'administrator has all access'; dark theme readable. Defect found and fixed: banner button clipped at narrow width (added flex-wrap); confirmed after a real reload (new stylesheet, no horizontal overflow). Console: one 401, consistent with the pre-login session check (not investigated further).
+
+### L-052 · 2026-11-24 19:44 · Assistant · Action - Cleanup
+
+MONTEST set inactive (NOT deleted: deletion needs CONFIRM DELETE). Port-8431 server stopped; always-on portal on 8420 still answering 200 and never restarted. Mode is back to live. Left behind in the dev database: 4 flagged demo assets and 1 demo site in mon.asset/mon.site (invisible in live mode), the inactive MONTEST row, and the mon_mode setting.
