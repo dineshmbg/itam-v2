@@ -1,0 +1,26 @@
+{
+ "log": [
+  {"who": "Assistant", "kind": "Action", "topic": "Wrote 01-prompt-understanding.md",
+   "text": "Decomposed the prompt section by section, listed operator-stated facts with verification status, extracted 8 hard rules (read-only, authorised scans only, no fabrication, honest states, secrets by reference, SNMPv2c exception, no production change without authorisation, standards are references)."},
+  {"who": "Assistant", "kind": "Action", "topic": "Wrote 03-enhanced-prompt.md",
+   "text": "Enhanced prompt: gated phases and a plan gate; facts split verified / stated / unknown; stack and project rules stated (offline, existing design system, release pipeline); Phase 0 verification spike; separate collector container; ITAM asset link; monitoring grants on the existing ADMIN/USER model; counter-wrap handling; server-side scan allowlist; topology-based alert suppression; notification outbox; dead-man's switch; simulators for development; Definition of Done. Stray bullets and duplicated sections of the original removed."},
+  {"who": "Assistant", "kind": "Action", "topic": "Wrote 04-suggestions.md",
+   "text": "33 suggestions S-01..S-33 in 8 groups with reason and 'adopted' status, plus a list of things recommended NOT to do yet (traps/informs, remediation, NetFlow, full ISO mapping, default port scanning, TimescaleDB dependency)."},
+  {"who": "Assistant", "kind": "Action", "topic": "Wrote 05-architecture-design.md",
+   "text": "Deployment diagram, components, adapter contract and per-adapter method/limits, `mon` schema table groups, storage estimate (illustrative: 200 assets x 50 series; 60 s = 14.4M rows/day ~0.8 GB/day, 300 s = 2.9M rows/day ~0.16 GB/day, assumed ~55 B/row), state model, alert engine, scanner, topology, API and grants, security controls, UI map, test strategy, top risks."},
+  {"who": "Assistant", "kind": "Action", "topic": "Wrote 06-implementation-plan.md",
+   "text": "Phases P0-P8 with goal, size, what is needed from the user, gate evidence; task lists per phase; Definition of Done; shadow-mode rollout; list of answers needed to start P0 (Q-01, Q-02, Q-03, Q-04, Q-05, Q-07, Q-15, Q-20)."},
+  {"who": "Assistant", "kind": "Decision", "topic": "Defaults used until answered",
+   "text": "No answers have been received. Recommended defaults are recorded per question in 07-open-questions.md and will be treated as assumptions only after the user says 'accept defaults'. Key defaults: module inside the existing portal, collector in a separate container on the VM, WinRM HTTPS with a read-only account, SNMP polling only after three safeguards are confirmed, empty scan allowlist, email via the existing mailer, monitoring grants on ADMIN/USER."},
+  {"who": "Assistant", "kind": "Answer", "topic": "Summary given to the user",
+   "text": "Reported: planning pack location docs/monitoring-portal/; the two conflicts that need the user (database host 10.205.65.47/WS2022 vs 10.205.64.47/WS2019; offline rule vs 'verify online'); the three blocking decisions (Q-02 module vs separate, Q-03 collector placement, Q-01); that nothing was built, committed or contacted; and that the files are uncommitted on branch redesign/ui-ux-pro-max."}
+ ],
+ "deliverables": [
+  {"file":"README.md","purpose":"Index of the planning pack","status":"Done"},
+  {"file":"01-prompt-understanding.md","purpose":"What the prompt asks, section by section, plus constraints and hard rules","status":"Done"},
+  {"file":"03-enhanced-prompt.md","purpose":"Improved, copy-ready build prompt","status":"Done"},
+  {"file":"04-suggestions.md","purpose":"Additions recommended beyond the original prompt, with reasons","status":"Done"},
+  {"file":"05-architecture-design.md","purpose":"Architecture, data model, collectors, alert engine, scanner, topology, security, deployment","status":"Done"},
+  {"file":"06-implementation-plan.md","purpose":"Phases, tasks, acceptance gates, tests, release steps","status":"Done"}
+ ]
+}

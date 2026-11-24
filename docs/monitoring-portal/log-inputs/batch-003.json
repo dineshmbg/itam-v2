@@ -1,0 +1,32 @@
+{
+ "log": [
+  {
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Reply to open questions",
+   "text": "Accept defaults"
+  }
+ ],
+ "answers": {
+  "Q-01": "Accepted recommended default: Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only.",
+  "Q-02": "Accepted recommended default: Same portal for UI, auth and release pipeline; new PostgreSQL schema `mon`; collectors in a SEPARATE container so a stuck poll can never freeze the portal.",
+  "Q-03": "Accepted recommended default: (a) for SNMP, ping, TCP, TLS and WinRM; add (b) only if WinRM turns out to be blocked or too limited on the 2012-era hosts.",
+  "Q-04": "Accepted recommended default: WinRM over HTTPS, one dedicated non-interactive account, read-only rights (Performance Monitor Users, Remote Management Users, WMI namespace read, Hyper-V read-only role). Nothing is enabled until you authorise it per server.",
+  "Q-05": "Accepted recommended default: Assume up to 50 hosts, 500 VMs, 60 switches/routers, 40 subnets, 20 users. Design so 10x is a config change, not a rewrite.",
+  "Q-06": "Accepted recommended default: Support both; detect version per host at first contact and record it.",
+  "Q-07": "Accepted recommended default: Start with 1-2 pilot devices. Poll only after the three safeguards (unique community, read-only view, source-IP ACL) are confirmed on that device.",
+  "Q-08": "Accepted recommended default: Empty allowlist; reachability-only; max 20 probes per second; no port scanning; manual runs only until you approve a schedule.",
+  "Q-09": "Accepted recommended default: Reuse the portal's existing mailer settings; Critical emails immediately, Warning in an hourly digest; recipients configurable per rule; shown as 'setup needed' until a test mail succeeds.",
+  "Q-10": "Accepted recommended default: A tiny independent dead-man's-switch check (a scheduled task on a different machine that calls a health URL and emails on failure).",
+  "Q-11": "Accepted recommended default: Keep ADMIN/USER and add monitoring grants: view, acknowledge, configure, scan, export. Add an auditor view of the audit trail.",
+  "Q-12": "Accepted recommended default: Podman secrets on the VM mounted read-only into the collector; the database stores only a secret NAME; never returned to the browser.",
+  "Q-13": "Accepted recommended default: Raw 14 days, 5-minute roll-ups 13 months, hourly roll-ups 3 years, events 1 year, audit 3 years (or your policy).",
+  "Q-14": "Accepted recommended default: Existing backup feature plus a copy to a network share on a different machine; restore drill documented.",
+  "Q-15": "Accepted recommended default: Develop against simulators (recorded SNMP walks, mocked WinRM). Real-device tests only on a named pilot device, read-only, with your sign-off.",
+  "Q-16": "Accepted recommended default: Treat patch status as unknown; query via CIM only where PowerShell 4+ exists; flag every unsupported OS in the portal's coverage matrix.",
+  "Q-17": "Accepted recommended default: Later phase; capability shown as 'not collected' until then.",
+  "Q-18": "Accepted recommended default: Yes - see 06-implementation-plan.md.",
+  "Q-19": "Accepted recommended default: Short reference table with owner/gap columns, clearly labelled 'not a certification claim'.",
+  "Q-20": "Accepted recommended default: Commit docs to main after you review; build on a new branch `feature/monitoring`."
+ }
+}

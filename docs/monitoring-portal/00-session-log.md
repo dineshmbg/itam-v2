@@ -1,0 +1,147 @@
+# Session log
+
+Every instruction, question, answer, decision and action in this planning session, in order. Generated from `session-log.json` by `session_log.py` - do not edit by hand; add entries with `python session_log.py add <file>`. Same data is in `session-log.xlsx`.
+
+### L-001 · 2026-11-24 19:10 · User · Request - Initial request
+
+Read and understand 'Server Monitoring Portal - Coding-Agent Build Prompt.md' with a clear mind, no confusion. Maintain a detailed session log of this chat as a document and an Excel sheet; every discussion and Q&A logged, nothing missed. DO NOT BUILD anything: understand it and give proper planning, design and implementation details. Maintain an .md file for everything. Enhance the prompt and add suggestions that should be included.
+
+### L-002 · 2026-11-24 19:10 · System · Notice - Session-start hook: claude-mem outage
+
+claude-mem cannot save memories: observer credentials refused for ~19 days (since 2026-11-05). Error: 'Claude Code could not authenticate the observer'. Fix: run /login or `claude auth login`. Reported to the user at the start of the first reply. Consequence: this file-based log is the only durable record of the session.
+
+### L-003 · 2026-11-24 19:10 · Assistant · Action - Read the prompt
+
+Read the full prompt (256 lines): a master build prompt for an infrastructure monitoring, network discovery and topology portal covering Windows Server 2012-2025 on Hyper-V, Juniper/Cisco via SNMPv2c, safe subnet scanner, evidence-based topology, alerts (portal + email), logs/audit, capacity, settings, UI/UX, security, ISO mapping, deliverables and acceptance criteria. Confirmed environment: portal in Podman on Ubuntu 24.04 VM 10.205.64.25; PostgreSQL on physical Windows Server 2022 host 10.205.65.47.
+
+### L-004 · 2026-11-24 19:10 · Assistant · Action - Inspected the existing portal (read-only)
+
+Checked deploy/CLAUDE.md, portal/ and portal/app/ layout, portal/requirements.txt, portal/README.md headings, project CLAUDE.md. Stack: Python, Starlette 0.47.3, uvicorn, psycopg3 pool, orjson, openpyxl, reportlab, ldap3; vanilla-JS front end built offline with esbuild; Podman Quadlet on the Ubuntu VM; signed .itamrel releases with an updater; existing scheduler.py, mailer.py, auth with 2FA and LDAP. No SNMP or WinRM library is vendored. Nothing was changed in the repo.
+
+### L-005 · 2026-11-24 19:10 · Assistant · Finding - Conflicts between the prompt and the repo
+
+(1) Prompt says DB host 10.205.65.47 / Windows Server 2022; project CLAUDE.md says 10.205.64.47 / Windows Server 2019. VM address 10.205.64.25 matches in both. (2) Prompt says verify standards/design guidance online; the project must run fully offline (research is fine at build time, nothing may call out at runtime). (3) Prompt wants roles viewer/operator/administrator/auditor; portal has ADMIN/USER groups plus per-module grants. See 02-findings-conflicts.md for all findings.
+
+### L-006 · 2026-11-24 19:10 · Assistant · Decision - Where the plan files live
+
+All planning files go in docs/monitoring-portal/ inside the existing project (this is an extension of the existing ITAM portal, so no new GitHub repo is created). Files are NOT committed: the checked-out branch is redesign/ui-ux-pro-max, unrelated to this work. Commit to be done when the user says which branch.
+
+### L-007 · 2026-11-24 19:10 · Assistant · Decision - How the log is kept
+
+session-log.json is the single source; session_log.py regenerates 00-session-log.md, 02-findings-conflicts.md, 07-open-questions.md and session-log.xlsx from it, so the markdown and Excel never disagree. Each later turn appends entries with `python session_log.py add <file>`.
+
+### L-008 · 2026-11-24 19:12 · Assistant · Action - Wrote 01-prompt-understanding.md
+
+Decomposed the prompt section by section, listed operator-stated facts with verification status, extracted 8 hard rules (read-only, authorised scans only, no fabrication, honest states, secrets by reference, SNMPv2c exception, no production change without authorisation, standards are references).
+
+### L-009 · 2026-11-24 19:12 · Assistant · Action - Wrote 03-enhanced-prompt.md
+
+Enhanced prompt: gated phases and a plan gate; facts split verified / stated / unknown; stack and project rules stated (offline, existing design system, release pipeline); Phase 0 verification spike; separate collector container; ITAM asset link; monitoring grants on the existing ADMIN/USER model; counter-wrap handling; server-side scan allowlist; topology-based alert suppression; notification outbox; dead-man's switch; simulators for development; Definition of Done. Stray bullets and duplicated sections of the original removed.
+
+### L-010 · 2026-11-24 19:12 · Assistant · Action - Wrote 04-suggestions.md
+
+33 suggestions S-01..S-33 in 8 groups with reason and 'adopted' status, plus a list of things recommended NOT to do yet (traps/informs, remediation, NetFlow, full ISO mapping, default port scanning, TimescaleDB dependency).
+
+### L-011 · 2026-11-24 19:12 · Assistant · Action - Wrote 05-architecture-design.md
+
+Deployment diagram, components, adapter contract and per-adapter method/limits, `mon` schema table groups, storage estimate (illustrative: 200 assets x 50 series; 60 s = 14.4M rows/day ~0.8 GB/day, 300 s = 2.9M rows/day ~0.16 GB/day, assumed ~55 B/row), state model, alert engine, scanner, topology, API and grants, security controls, UI map, test strategy, top risks.
+
+### L-012 · 2026-11-24 19:12 · Assistant · Action - Wrote 06-implementation-plan.md
+
+Phases P0-P8 with goal, size, what is needed from the user, gate evidence; task lists per phase; Definition of Done; shadow-mode rollout; list of answers needed to start P0 (Q-01, Q-02, Q-03, Q-04, Q-05, Q-07, Q-15, Q-20).
+
+### L-013 · 2026-11-24 19:12 · Assistant · Decision - Defaults used until answered
+
+No answers have been received. Recommended defaults are recorded per question in 07-open-questions.md and will be treated as assumptions only after the user says 'accept defaults'. Key defaults: module inside the existing portal, collector in a separate container on the VM, WinRM HTTPS with a read-only account, SNMP polling only after three safeguards are confirmed, empty scan allowlist, email via the existing mailer, monitoring grants on ADMIN/USER.
+
+### L-014 · 2026-11-24 19:12 · Assistant · Answer - Summary given to the user
+
+Reported: planning pack location docs/monitoring-portal/; the two conflicts that need the user (database host 10.205.65.47/WS2022 vs 10.205.64.47/WS2019; offline rule vs 'verify online'); the three blocking decisions (Q-02 module vs separate, Q-03 collector placement, Q-01); that nothing was built, committed or contacted; and that the files are uncommitted on branch redesign/ui-ux-pro-max.
+
+### L-015 · 2026-11-24 19:24 · User · Answer - Reply to open questions
+
+Accept defaults
+
+### L-016 · 2026-11-24 19:24 · User · Answer - Q-01
+
+Accepted recommended default: Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only.
+
+### L-017 · 2026-11-24 19:24 · User · Answer - Q-02
+
+Accepted recommended default: Same portal for UI, auth and release pipeline; new PostgreSQL schema `mon`; collectors in a SEPARATE container so a stuck poll can never freeze the portal.
+
+### L-018 · 2026-11-24 19:24 · User · Answer - Q-03
+
+Accepted recommended default: (a) for SNMP, ping, TCP, TLS and WinRM; add (b) only if WinRM turns out to be blocked or too limited on the 2012-era hosts.
+
+### L-019 · 2026-11-24 19:24 · User · Answer - Q-04
+
+Accepted recommended default: WinRM over HTTPS, one dedicated non-interactive account, read-only rights (Performance Monitor Users, Remote Management Users, WMI namespace read, Hyper-V read-only role). Nothing is enabled until you authorise it per server.
+
+### L-020 · 2026-11-24 19:24 · User · Answer - Q-05
+
+Accepted recommended default: Assume up to 50 hosts, 500 VMs, 60 switches/routers, 40 subnets, 20 users. Design so 10x is a config change, not a rewrite.
+
+### L-021 · 2026-11-24 19:24 · User · Answer - Q-06
+
+Accepted recommended default: Support both; detect version per host at first contact and record it.
+
+### L-022 · 2026-11-24 19:24 · User · Answer - Q-07
+
+Accepted recommended default: Start with 1-2 pilot devices. Poll only after the three safeguards (unique community, read-only view, source-IP ACL) are confirmed on that device.
+
+### L-023 · 2026-11-24 19:24 · User · Answer - Q-08
+
+Accepted recommended default: Empty allowlist; reachability-only; max 20 probes per second; no port scanning; manual runs only until you approve a schedule.
+
+### L-024 · 2026-11-24 19:24 · User · Answer - Q-09
+
+Accepted recommended default: Reuse the portal's existing mailer settings; Critical emails immediately, Warning in an hourly digest; recipients configurable per rule; shown as 'setup needed' until a test mail succeeds.
+
+### L-025 · 2026-11-24 19:24 · User · Answer - Q-10
+
+Accepted recommended default: A tiny independent dead-man's-switch check (a scheduled task on a different machine that calls a health URL and emails on failure).
+
+### L-026 · 2026-11-24 19:24 · User · Answer - Q-11
+
+Accepted recommended default: Keep ADMIN/USER and add monitoring grants: view, acknowledge, configure, scan, export. Add an auditor view of the audit trail.
+
+### L-027 · 2026-11-24 19:24 · User · Answer - Q-12
+
+Accepted recommended default: Podman secrets on the VM mounted read-only into the collector; the database stores only a secret NAME; never returned to the browser.
+
+### L-028 · 2026-11-24 19:24 · User · Answer - Q-13
+
+Accepted recommended default: Raw 14 days, 5-minute roll-ups 13 months, hourly roll-ups 3 years, events 1 year, audit 3 years (or your policy).
+
+### L-029 · 2026-11-24 19:24 · User · Answer - Q-14
+
+Accepted recommended default: Existing backup feature plus a copy to a network share on a different machine; restore drill documented.
+
+### L-030 · 2026-11-24 19:24 · User · Answer - Q-15
+
+Accepted recommended default: Develop against simulators (recorded SNMP walks, mocked WinRM). Real-device tests only on a named pilot device, read-only, with your sign-off.
+
+### L-031 · 2026-11-24 19:24 · User · Answer - Q-16
+
+Accepted recommended default: Treat patch status as unknown; query via CIM only where PowerShell 4+ exists; flag every unsupported OS in the portal's coverage matrix.
+
+### L-032 · 2026-11-24 19:24 · User · Answer - Q-17
+
+Accepted recommended default: Later phase; capability shown as 'not collected' until then.
+
+### L-033 · 2026-11-24 19:24 · User · Answer - Q-18
+
+Accepted recommended default: Yes - see 06-implementation-plan.md.
+
+### L-034 · 2026-11-24 19:24 · User · Answer - Q-19
+
+Accepted recommended default: Short reference table with owner/gap columns, clearly labelled 'not a certification claim'.
+
+### L-035 · 2026-11-24 19:24 · User · Answer - Q-20
+
+Accepted recommended default: Commit docs to main after you review; build on a new branch `feature/monitoring`.
+
+### L-036 · 2026-11-24 19:24 · Assistant · Action - Defaults recorded
+
+All 20 questions marked Answered with 'Accepted recommended default'. Wrote 08-assumptions.md (A-01..A-20). Stated what defaults cannot supply and Phase 0 still needs: pilot Windows/Hyper-V host, pilot Juniper and Cisco device with SNMP safeguards done, confirmation of DB host address, OK to commit docs. Phase 0 and any contact with real systems remain paused; nothing built.

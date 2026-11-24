@@ -1,0 +1,698 @@
+{
+ "log": [
+  {
+   "who": "User",
+   "kind": "Request",
+   "topic": "Initial request",
+   "text": "Read and understand 'Server Monitoring Portal - Coding-Agent Build Prompt.md' with a clear mind, no confusion. Maintain a detailed session log of this chat as a document and an Excel sheet; every discussion and Q&A logged, nothing missed. DO NOT BUILD anything: understand it and give proper planning, design and implementation details. Maintain an .md file for everything. Enhance the prompt and add suggestions that should be included.",
+   "ts": "2026-11-24 19:10",
+   "id": "L-001"
+  },
+  {
+   "who": "System",
+   "kind": "Notice",
+   "topic": "Session-start hook: claude-mem outage",
+   "text": "claude-mem cannot save memories: observer credentials refused for ~19 days (since 2026-11-05). Error: 'Claude Code could not authenticate the observer'. Fix: run /login or `claude auth login`. Reported to the user at the start of the first reply. Consequence: this file-based log is the only durable record of the session.",
+   "ts": "2026-11-24 19:10",
+   "id": "L-002"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Read the prompt",
+   "text": "Read the full prompt (256 lines): a master build prompt for an infrastructure monitoring, network discovery and topology portal covering Windows Server 2012-2025 on Hyper-V, Juniper/Cisco via SNMPv2c, safe subnet scanner, evidence-based topology, alerts (portal + email), logs/audit, capacity, settings, UI/UX, security, ISO mapping, deliverables and acceptance criteria. Confirmed environment: portal in Podman on Ubuntu 24.04 VM 10.205.64.25; PostgreSQL on physical Windows Server 2022 host 10.205.65.47.",
+   "ts": "2026-11-24 19:10",
+   "id": "L-003"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Inspected the existing portal (read-only)",
+   "text": "Checked deploy/CLAUDE.md, portal/ and portal/app/ layout, portal/requirements.txt, portal/README.md headings, project CLAUDE.md. Stack: Python, Starlette 0.47.3, uvicorn, psycopg3 pool, orjson, openpyxl, reportlab, ldap3; vanilla-JS front end built offline with esbuild; Podman Quadlet on the Ubuntu VM; signed .itamrel releases with an updater; existing scheduler.py, mailer.py, auth with 2FA and LDAP. No SNMP or WinRM library is vendored. Nothing was changed in the repo.",
+   "ts": "2026-11-24 19:10",
+   "id": "L-004"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Finding",
+   "topic": "Conflicts between the prompt and the repo",
+   "text": "(1) Prompt says DB host 10.205.65.47 / Windows Server 2022; project CLAUDE.md says 10.205.64.47 / Windows Server 2019. VM address 10.205.64.25 matches in both. (2) Prompt says verify standards/design guidance online; the project must run fully offline (research is fine at build time, nothing may call out at runtime). (3) Prompt wants roles viewer/operator/administrator/auditor; portal has ADMIN/USER groups plus per-module grants. See 02-findings-conflicts.md for all findings.",
+   "ts": "2026-11-24 19:10",
+   "id": "L-005"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Decision",
+   "topic": "Where the plan files live",
+   "text": "All planning files go in docs/monitoring-portal/ inside the existing project (this is an extension of the existing ITAM portal, so no new GitHub repo is created). Files are NOT committed: the checked-out branch is redesign/ui-ux-pro-max, unrelated to this work. Commit to be done when the user says which branch.",
+   "ts": "2026-11-24 19:10",
+   "id": "L-006"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Decision",
+   "topic": "How the log is kept",
+   "text": "session-log.json is the single source; session_log.py regenerates 00-session-log.md, 02-findings-conflicts.md, 07-open-questions.md and session-log.xlsx from it, so the markdown and Excel never disagree. Each later turn appends entries with `python session_log.py add <file>`.",
+   "ts": "2026-11-24 19:10",
+   "id": "L-007"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Wrote 01-prompt-understanding.md",
+   "text": "Decomposed the prompt section by section, listed operator-stated facts with verification status, extracted 8 hard rules (read-only, authorised scans only, no fabrication, honest states, secrets by reference, SNMPv2c exception, no production change without authorisation, standards are references).",
+   "ts": "2026-11-24 19:12",
+   "id": "L-008"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Wrote 03-enhanced-prompt.md",
+   "text": "Enhanced prompt: gated phases and a plan gate; facts split verified / stated / unknown; stack and project rules stated (offline, existing design system, release pipeline); Phase 0 verification spike; separate collector container; ITAM asset link; monitoring grants on the existing ADMIN/USER model; counter-wrap handling; server-side scan allowlist; topology-based alert suppression; notification outbox; dead-man's switch; simulators for development; Definition of Done. Stray bullets and duplicated sections of the original removed.",
+   "ts": "2026-11-24 19:12",
+   "id": "L-009"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Wrote 04-suggestions.md",
+   "text": "33 suggestions S-01..S-33 in 8 groups with reason and 'adopted' status, plus a list of things recommended NOT to do yet (traps/informs, remediation, NetFlow, full ISO mapping, default port scanning, TimescaleDB dependency).",
+   "ts": "2026-11-24 19:12",
+   "id": "L-010"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Wrote 05-architecture-design.md",
+   "text": "Deployment diagram, components, adapter contract and per-adapter method/limits, `mon` schema table groups, storage estimate (illustrative: 200 assets x 50 series; 60 s = 14.4M rows/day ~0.8 GB/day, 300 s = 2.9M rows/day ~0.16 GB/day, assumed ~55 B/row), state model, alert engine, scanner, topology, API and grants, security controls, UI map, test strategy, top risks.",
+   "ts": "2026-11-24 19:12",
+   "id": "L-011"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Wrote 06-implementation-plan.md",
+   "text": "Phases P0-P8 with goal, size, what is needed from the user, gate evidence; task lists per phase; Definition of Done; shadow-mode rollout; list of answers needed to start P0 (Q-01, Q-02, Q-03, Q-04, Q-05, Q-07, Q-15, Q-20).",
+   "ts": "2026-11-24 19:12",
+   "id": "L-012"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Decision",
+   "topic": "Defaults used until answered",
+   "text": "No answers have been received. Recommended defaults are recorded per question in 07-open-questions.md and will be treated as assumptions only after the user says 'accept defaults'. Key defaults: module inside the existing portal, collector in a separate container on the VM, WinRM HTTPS with a read-only account, SNMP polling only after three safeguards are confirmed, empty scan allowlist, email via the existing mailer, monitoring grants on ADMIN/USER.",
+   "ts": "2026-11-24 19:12",
+   "id": "L-013"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Answer",
+   "topic": "Summary given to the user",
+   "text": "Reported: planning pack location docs/monitoring-portal/; the two conflicts that need the user (database host 10.205.65.47/WS2022 vs 10.205.64.47/WS2019; offline rule vs 'verify online'); the three blocking decisions (Q-02 module vs separate, Q-03 collector placement, Q-01); that nothing was built, committed or contacted; and that the files are uncommitted on branch redesign/ui-ux-pro-max.",
+   "ts": "2026-11-24 19:12",
+   "id": "L-014"
+  },
+  {
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Reply to open questions",
+   "text": "Accept defaults",
+   "ts": "2026-11-24 19:24",
+   "id": "L-015"
+  },
+  {
+   "id": "L-016",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-01",
+   "text": "Accepted recommended default: Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only."
+  },
+  {
+   "id": "L-017",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-02",
+   "text": "Accepted recommended default: Same portal for UI, auth and release pipeline; new PostgreSQL schema `mon`; collectors in a SEPARATE container so a stuck poll can never freeze the portal."
+  },
+  {
+   "id": "L-018",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-03",
+   "text": "Accepted recommended default: (a) for SNMP, ping, TCP, TLS and WinRM; add (b) only if WinRM turns out to be blocked or too limited on the 2012-era hosts."
+  },
+  {
+   "id": "L-019",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-04",
+   "text": "Accepted recommended default: WinRM over HTTPS, one dedicated non-interactive account, read-only rights (Performance Monitor Users, Remote Management Users, WMI namespace read, Hyper-V read-only role). Nothing is enabled until you authorise it per server."
+  },
+  {
+   "id": "L-020",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-05",
+   "text": "Accepted recommended default: Assume up to 50 hosts, 500 VMs, 60 switches/routers, 40 subnets, 20 users. Design so 10x is a config change, not a rewrite."
+  },
+  {
+   "id": "L-021",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-06",
+   "text": "Accepted recommended default: Support both; detect version per host at first contact and record it."
+  },
+  {
+   "id": "L-022",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-07",
+   "text": "Accepted recommended default: Start with 1-2 pilot devices. Poll only after the three safeguards (unique community, read-only view, source-IP ACL) are confirmed on that device."
+  },
+  {
+   "id": "L-023",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-08",
+   "text": "Accepted recommended default: Empty allowlist; reachability-only; max 20 probes per second; no port scanning; manual runs only until you approve a schedule."
+  },
+  {
+   "id": "L-024",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-09",
+   "text": "Accepted recommended default: Reuse the portal's existing mailer settings; Critical emails immediately, Warning in an hourly digest; recipients configurable per rule; shown as 'setup needed' until a test mail succeeds."
+  },
+  {
+   "id": "L-025",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-10",
+   "text": "Accepted recommended default: A tiny independent dead-man's-switch check (a scheduled task on a different machine that calls a health URL and emails on failure)."
+  },
+  {
+   "id": "L-026",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-11",
+   "text": "Accepted recommended default: Keep ADMIN/USER and add monitoring grants: view, acknowledge, configure, scan, export. Add an auditor view of the audit trail."
+  },
+  {
+   "id": "L-027",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-12",
+   "text": "Accepted recommended default: Podman secrets on the VM mounted read-only into the collector; the database stores only a secret NAME; never returned to the browser."
+  },
+  {
+   "id": "L-028",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-13",
+   "text": "Accepted recommended default: Raw 14 days, 5-minute roll-ups 13 months, hourly roll-ups 3 years, events 1 year, audit 3 years (or your policy)."
+  },
+  {
+   "id": "L-029",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-14",
+   "text": "Accepted recommended default: Existing backup feature plus a copy to a network share on a different machine; restore drill documented."
+  },
+  {
+   "id": "L-030",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-15",
+   "text": "Accepted recommended default: Develop against simulators (recorded SNMP walks, mocked WinRM). Real-device tests only on a named pilot device, read-only, with your sign-off."
+  },
+  {
+   "id": "L-031",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-16",
+   "text": "Accepted recommended default: Treat patch status as unknown; query via CIM only where PowerShell 4+ exists; flag every unsupported OS in the portal's coverage matrix."
+  },
+  {
+   "id": "L-032",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-17",
+   "text": "Accepted recommended default: Later phase; capability shown as 'not collected' until then."
+  },
+  {
+   "id": "L-033",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-18",
+   "text": "Accepted recommended default: Yes - see 06-implementation-plan.md."
+  },
+  {
+   "id": "L-034",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-19",
+   "text": "Accepted recommended default: Short reference table with owner/gap columns, clearly labelled 'not a certification claim'."
+  },
+  {
+   "id": "L-035",
+   "ts": "2026-11-24 19:24",
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Q-20",
+   "text": "Accepted recommended default: Commit docs to main after you review; build on a new branch `feature/monitoring`."
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Defaults recorded",
+   "text": "All 20 questions marked Answered with 'Accepted recommended default'. Wrote 08-assumptions.md (A-01..A-20). Stated what defaults cannot supply and Phase 0 still needs: pilot Windows/Hyper-V host, pilot Juniper and Cisco device with SNMP safeguards done, confirmation of DB host address, OK to commit docs. Phase 0 and any contact with real systems remain paused; nothing built.",
+   "ts": "2026-11-24 19:24",
+   "id": "L-036"
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q-01",
+   "group": "A. Facts that conflict",
+   "priority": "Blocker",
+   "question": "Which is right for the physical database server: 10.205.64.47 / Windows Server 2019 (project CLAUDE.md) or 10.205.65.47 / Windows Server 2022 (the prompt)?",
+   "why": "Different subnet changes firewall rules and routing between the VM and the DB; the OS changes PostgreSQL service and backup details.",
+   "default": "Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only."
+  },
+  {
+   "id": "Q-02",
+   "group": "B. Architecture",
+   "priority": "Blocker",
+   "question": "Should monitoring be a new module inside the existing ITAM portal (same login, same UI shell), or a separate application?",
+   "why": "Decides auth reuse, release pipeline reuse, blast radius and UI consistency.",
+   "default": "Same portal for UI, auth and release pipeline; new PostgreSQL schema `mon`; collectors in a SEPARATE container so a stuck poll can never freeze the portal.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Same portal for UI, auth and release pipeline; new PostgreSQL schema `mon`; collectors in a SEPARATE container so a stuck poll can never freeze the portal."
+  },
+  {
+   "id": "Q-03",
+   "group": "B. Architecture",
+   "priority": "Blocker",
+   "question": "Where do collectors run? Options: (a) a collector container on the Ubuntu VM; (b) a small Windows collector on the physical host or another Windows machine; (c) both.",
+   "why": "A Linux container cannot use DCOM/WMI; it can use WinRM, SNMP, ICMP and TCP. Hyper-V cmdlets need PowerShell on Windows (local or via WinRM).",
+   "default": "(a) for SNMP, ping, TCP, TLS and WinRM; add (b) only if WinRM turns out to be blocked or too limited on the 2012-era hosts.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: (a) for SNMP, ping, TCP, TLS and WinRM; add (b) only if WinRM turns out to be blocked or too limited on the 2012-era hosts."
+  },
+  {
+   "id": "Q-04",
+   "group": "B. Architecture",
+   "priority": "High",
+   "question": "Is WinRM (HTTPS preferred) allowed from the VM to the Windows servers and Hyper-V hosts, and can a dedicated read-only service account be created (domain or local)?",
+   "why": "This is the main agentless route for Windows and Hyper-V telemetry. No account, no data.",
+   "default": "WinRM over HTTPS, one dedicated non-interactive account, read-only rights (Performance Monitor Users, Remote Management Users, WMI namespace read, Hyper-V read-only role). Nothing is enabled until you authorise it per server.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: WinRM over HTTPS, one dedicated non-interactive account, read-only rights (Performance Monitor Users, Remote Management Users, WMI namespace read, Hyper-V read-only role). Nothing is enabled until you authorise it per server."
+  },
+  {
+   "id": "Q-05",
+   "group": "C. Scope and scale",
+   "priority": "High",
+   "question": "Approximate counts: physical Windows hosts, VMs, Hyper-V hosts, Juniper/Cisco devices, subnets, and users of the portal.",
+   "why": "Sizes polling load, storage and retention. Also decides whether PostgreSQL alone is enough.",
+   "default": "Assume up to 50 hosts, 500 VMs, 60 switches/routers, 40 subnets, 20 users. Design so 10x is a config change, not a rewrite.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Assume up to 50 hosts, 500 VMs, 60 switches/routers, 40 subnets, 20 users. Design so 10x is a config change, not a rewrite."
+  },
+  {
+   "id": "Q-06",
+   "group": "C. Scope and scale",
+   "priority": "High",
+   "question": "Hyper-V: which versions (2012 R2 to 2025), standalone or failover-clustered, and are VMs replicated?",
+   "why": "Decides which cluster/replication checks exist and which WMI namespace/cmdlets apply.",
+   "default": "Support both; detect version per host at first contact and record it.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Support both; detect version per host at first contact and record it."
+  },
+  {
+   "id": "Q-07",
+   "group": "C. Scope and scale",
+   "priority": "High",
+   "question": "Juniper and Cisco: exact models and OS versions; is the management network isolated; can the community string be limited to a read-only view and the collector's source IP?",
+   "why": "SNMPv2c sends the community string in clear text. Without isolation and source filtering it must stay disabled (per the prompt).",
+   "default": "Start with 1-2 pilot devices. Poll only after the three safeguards (unique community, read-only view, source-IP ACL) are confirmed on that device.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Start with 1-2 pilot devices. Poll only after the three safeguards (unique community, read-only view, source-IP ACL) are confirmed on that device."
+  },
+  {
+   "id": "Q-08",
+   "group": "D. Scanning",
+   "priority": "High",
+   "question": "Which CIDRs and VLANs may be scanned, which are excluded, what scan rate, and what maintenance window?",
+   "why": "The scanner will refuse anything not on the allowlist, so an empty allowlist means no scan runs.",
+   "default": "Empty allowlist; reachability-only; max 20 probes per second; no port scanning; manual runs only until you approve a schedule.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Empty allowlist; reachability-only; max 20 probes per second; no port scanning; manual runs only until you approve a schedule."
+  },
+  {
+   "id": "Q-09",
+   "group": "E. Alerts",
+   "priority": "High",
+   "question": "Email: which SMTP relay (the portal's existing e-mail settings?), which recipients, which severities, any escalation?",
+   "why": "Email is the primary external alert channel. Delivery cannot be claimed until tested.",
+   "default": "Reuse the portal's existing mailer settings; Critical emails immediately, Warning in an hourly digest; recipients configurable per rule; shown as 'setup needed' until a test mail succeeds.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Reuse the portal's existing mailer settings; Critical emails immediately, Warning in an hourly digest; recipients configurable per rule; shown as 'setup needed' until a test mail succeeds."
+  },
+  {
+   "id": "Q-10",
+   "group": "E. Alerts",
+   "priority": "High",
+   "question": "If the VM or the physical host dies, who tells you? Can a second, independent place (another PC or server) send a 'portal is silent' email?",
+   "why": "The portal VM and the database share one physical host, so the monitoring system cannot report its own total failure.",
+   "default": "A tiny independent dead-man's-switch check (a scheduled task on a different machine that calls a health URL and emails on failure).",
+   "status": "Answered",
+   "answer": "Accepted recommended default: A tiny independent dead-man's-switch check (a scheduled task on a different machine that calls a health URL and emails on failure)."
+  },
+  {
+   "id": "Q-11",
+   "group": "F. Security and access",
+   "priority": "High",
+   "question": "Roles: keep ADMIN/USER with per-module grants, or add viewer / operator / administrator / auditor?",
+   "why": "The prompt lists four roles; the portal has two groups plus grants. Changing the model touches every permission test.",
+   "default": "Keep ADMIN/USER and add monitoring grants: view, acknowledge, configure, scan, export. Add an auditor view of the audit trail.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Keep ADMIN/USER and add monitoring grants: view, acknowledge, configure, scan, export. Add an auditor view of the audit trail."
+  },
+  {
+   "id": "Q-12",
+   "group": "F. Security and access",
+   "priority": "High",
+   "question": "Where may secrets (SNMP community, WinRM account) be stored? There is no vault today.",
+   "why": "The prompt forbids secrets in code, URLs, logs, UI.",
+   "default": "Podman secrets on the VM mounted read-only into the collector; the database stores only a secret NAME; never returned to the browser.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Podman secrets on the VM mounted read-only into the collector; the database stores only a secret NAME; never returned to the browser."
+  },
+  {
+   "id": "Q-13",
+   "group": "G. Operations",
+   "priority": "Medium",
+   "question": "Retention: how long to keep raw samples, rolled-up samples, events and audit records? How much disk is free on the DB host?",
+   "why": "Time-series data is the fastest-growing part.",
+   "default": "Raw 14 days, 5-minute roll-ups 13 months, hourly roll-ups 3 years, events 1 year, audit 3 years (or your policy).",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Raw 14 days, 5-minute roll-ups 13 months, hourly roll-ups 3 years, events 1 year, audit 3 years (or your policy)."
+  },
+  {
+   "id": "Q-14",
+   "group": "G. Operations",
+   "priority": "Medium",
+   "question": "Is there an independent backup destination (not on the physical host) for the database and the secrets?",
+   "why": "The prompt flags the shared failure domain. A backup on the same host is not a backup.",
+   "default": "Existing backup feature plus a copy to a network share on a different machine; restore drill documented.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Existing backup feature plus a copy to a network share on a different machine; restore drill documented."
+  },
+  {
+   "id": "Q-15",
+   "group": "G. Operations",
+   "priority": "Medium",
+   "question": "Can the dev PC reach any real switches or servers for testing? If not, is an SNMP/WinRM simulator acceptable for development?",
+   "why": "Dev is separate from production; nothing may be tested against production without authorisation.",
+   "default": "Develop against simulators (recorded SNMP walks, mocked WinRM). Real-device tests only on a named pilot device, read-only, with your sign-off.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Develop against simulators (recorded SNMP walks, mocked WinRM). Real-device tests only on a named pilot device, read-only, with your sign-off."
+  },
+  {
+   "id": "Q-16",
+   "group": "C. Scope and scale",
+   "priority": "Medium",
+   "question": "Windows Server 2012 / 2012 R2 hosts: are they still in extended-support, and what PowerShell/WMF version do they run?",
+   "why": "Old PowerShell limits what WinRM can do; unpatched hosts raise the risk of exposing a management port.",
+   "default": "Treat patch status as unknown; query via CIM only where PowerShell 4+ exists; flag every unsupported OS in the portal's coverage matrix.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Treat patch status as unknown; query via CIM only where PowerShell 4+ exists; flag every unsupported OS in the portal's coverage matrix."
+  },
+  {
+   "id": "Q-17",
+   "group": "C. Scope and scale",
+   "priority": "Low",
+   "question": "Server hardware out-of-band (iLO / iDRAC / IMM) in scope now or later?",
+   "why": "Hardware sensor health comes from there, not from the OS.",
+   "default": "Later phase; capability shown as 'not collected' until then.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Later phase; capability shown as 'not collected' until then."
+  },
+  {
+   "id": "Q-18",
+   "group": "H. Delivery",
+   "priority": "Medium",
+   "question": "Phasing: agree to deliver Phase 1 (inventory, Windows/Hyper-V health, email alerts) before the scanner and topology?",
+   "why": "The prompt is a very large scope. Value arrives earlier and risk drops if it ships in slices.",
+   "default": "Yes - see 06-implementation-plan.md.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Yes - see 06-implementation-plan.md."
+  },
+  {
+   "id": "Q-19",
+   "group": "H. Delivery",
+   "priority": "Low",
+   "question": "Standards mapping: full ISO table, or a short control-reference table only?",
+   "why": "Full mapping needs authorised assessment and owners; a reference table is cheap.",
+   "default": "Short reference table with owner/gap columns, clearly labelled 'not a certification claim'.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Short reference table with owner/gap columns, clearly labelled 'not a certification claim'."
+  },
+  {
+   "id": "Q-20",
+   "group": "H. Delivery",
+   "priority": "Medium",
+   "question": "Which git branch should the plan files be committed to, and should the later build go on its own branch?",
+   "why": "The current branch (redesign/ui-ux-pro-max) is unrelated UI work.",
+   "default": "Commit docs to main after you review; build on a new branch `feature/monitoring`.",
+   "status": "Answered",
+   "answer": "Accepted recommended default: Commit docs to main after you review; build on a new branch `feature/monitoring`."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "severity": "Info",
+   "status": "Verified",
+   "title": "Existing portal stack is known, so the stack question in the prompt is answered",
+   "evidence": "portal/requirements.txt (starlette 0.47.3, uvicorn, psycopg 3.3.6 pool, orjson, openpyxl, reportlab, ldap3); portal/app/*.py incl. scheduler.py, mailer.py, auth.py; deploy/ (Containerfile, Quadlet, updater, signed .itamrel); frontend built by esbuild, offline.",
+   "impact": "The prompt says 'do not assume a stack, inspect first'. Inspection answers it: extend the existing Python/Starlette/PostgreSQL portal.",
+   "action": "Reuse auth, mailer, scheduler pattern, audit/activity log, UI shell, backup and release pipeline. Do not introduce a new framework.",
+   "answer": ""
+  },
+  {
+   "id": "F-02",
+   "severity": "Blocker",
+   "status": "Open",
+   "title": "Database host IP and OS differ between the prompt and the project notes",
+   "evidence": "Prompt sec.3/8: 10.205.65.47, Windows Server 2022. Project CLAUDE.md: 10.205.64.47, Windows Server 2019. VM 10.205.64.25 agrees in both.",
+   "impact": "Wrong IP = wrong firewall and DB connection; different subnet suggests either a typo or a routed path.",
+   "action": "Ask user (Q-01). Keep host/port in config; verify with a read-only connectivity check from the VM before relying on either.",
+   "answer": ""
+  },
+  {
+   "id": "F-03",
+   "severity": "High",
+   "status": "Open",
+   "title": "'Verify current guidance online' conflicts with the offline rule",
+   "evidence": "Prompt sec.5, 7 ask to verify design/accessibility and standards editions. Project CLAUDE.md: no CDN, no internet at run time, anywhere.",
+   "impact": "Ambiguity could lead to runtime calls (fonts, CDNs, online lookups such as MAC-vendor APIs or NVD).",
+   "action": "Research is a build-time activity only. Everything shipped is vendored (fonts, icons, MAC vendor table, MIB files, libraries).",
+   "answer": ""
+  },
+  {
+   "id": "F-04",
+   "severity": "High",
+   "status": "Open",
+   "title": "Role model mismatch",
+   "evidence": "Prompt sec.6: viewer/operator/administrator/auditor. Portal: groups ADMIN/USER, row scoping, per-module grants (portal/README.md 'Who can do what').",
+   "impact": "Adding four new roles would break the established permission tests and mental model.",
+   "action": "Recommend monitoring grants on the existing model (Q-11).",
+   "answer": ""
+  },
+  {
+   "id": "F-05",
+   "severity": "High",
+   "status": "Open",
+   "title": "No SNMP or WinRM client library is vendored; Python 3.14 compatibility unproven",
+   "evidence": "portal/requirements.txt has none. Portal runs on Python 3.14 (project CLAUDE.md).",
+   "impact": "The two core collectors depend on libraries that must be vendored as wheels for offline install, and must work on this Python version.",
+   "action": "Phase 0 spike: choose between a pure-Python SNMP library and the net-snmp command-line tools in the collector image; same for WinRM (pywinrm + NTLM/Kerberos). Verify before committing the design.",
+   "answer": ""
+  },
+  {
+   "id": "F-06",
+   "severity": "High",
+   "status": "Open",
+   "title": "A Linux container cannot use WMI/DCOM; Hyper-V data needs PowerShell semantics",
+   "evidence": "General platform knowledge (verify): WMI over DCOM is Windows-to-Windows; Linux uses WinRM. Hyper-V cmdlets (Get-VM, Get-VMHost, Measure-VM, Get-VMReplication) run in PowerShell on the host.",
+   "impact": "Collector placement and the credential/permission model hinge on this (Q-03, Q-04).",
+   "action": "Primary: WinRM HTTPS from the VM running read-only PowerShell/CIM queries. Fallback: Windows-side collector. Decide in Phase 0.",
+   "answer": ""
+  },
+  {
+   "id": "F-07",
+   "severity": "Medium",
+   "status": "Open",
+   "title": "Time-series in plain PostgreSQL on a Windows host",
+   "evidence": "DB runs natively on Windows; TimescaleDB availability for the installed PostgreSQL 18 on Windows is unverified.",
+   "impact": "Unbounded sample tables will bloat; queries get slow.",
+   "action": "Design for native declarative partitioning (by day) plus roll-up tables run by the portal's scheduler. Treat TimescaleDB as an optional later optimisation, not a dependency.",
+   "answer": ""
+  },
+  {
+   "id": "F-08",
+   "severity": "Medium",
+   "status": "Open",
+   "title": "ICMP and ARP from a rootless container are limited",
+   "evidence": "General platform knowledge (verify): raw sockets need CAP_NET_RAW; ARP is same-subnet only; container networking may NAT.",
+   "impact": "The scanner may not see MAC addresses; ping may fail even when hosts are up.",
+   "action": "Prefer evidence from the network: read ARP and MAC tables from the routers/switches by SNMP. Use TCP-connect probes as fallback; label ICMP failure as 'No response', never 'Down'.",
+   "answer": ""
+  },
+  {
+   "id": "F-09",
+   "severity": "High",
+   "status": "Open",
+   "title": "Monitoring system and its database share one physical host and one failure domain",
+   "evidence": "Prompt sec.8 itself notes it; VM 10.205.64.25 is a Hyper-V guest of the DB server.",
+   "impact": "If the host fails, no alert is sent, because the alerting system is down with it.",
+   "action": "Independent dead-man's-switch on another machine; independent backup copy (Q-10, Q-14).",
+   "answer": ""
+  },
+  {
+   "id": "F-10",
+   "severity": "Medium",
+   "status": "Open",
+   "title": "Windows Server 2012 / 2012 R2 are past standard support",
+   "evidence": "General knowledge: mainstream/extended support ended 2023; paid ESU was the only route (believed to end October 2026 - verify against official Microsoft pages).",
+   "impact": "Unpatched hosts, old PowerShell, possible TLS limits for WinRM HTTPS.",
+   "action": "Show OS support status per host in inventory; raise a recurring 'unsupported OS' finding; do not weaken the portal's security to suit them.",
+   "answer": ""
+  },
+  {
+   "id": "F-11",
+   "severity": "Low",
+   "status": "Open",
+   "title": "Prompt hygiene: duplicated and malformed text",
+   "evidence": "Stray '- -' bullets at lines 174, 222, 225; confirmed-environment facts repeated in sec.3 and sec.8; 'ask me first' rule clashes with project rule 'make reasonable calls instead of stopping to ask'.",
+   "impact": "Agent may over-ask or mis-parse.",
+   "action": "Fixed in 03-enhanced-prompt.md: one facts section, one question gate with defaults.",
+   "answer": ""
+  },
+  {
+   "id": "F-12",
+   "severity": "High",
+   "status": "Open",
+   "title": "Scope is too large for one pass",
+   "evidence": "11 functional areas A-I plus ISO mapping, 11 deliverable types, and a full acceptance list.",
+   "impact": "Risk of half-built breadth and unverified claims.",
+   "action": "Phased plan with a gate after each phase (06-implementation-plan.md).",
+   "answer": ""
+  },
+  {
+   "id": "F-13",
+   "severity": "Medium",
+   "status": "Open",
+   "title": "Project design rules constrain the topology map and charts",
+   "evidence": "Project CLAUDE.md: vendored Fira fonts, Carbon icons, WCAG 2.2 AA, 'Swiss' + vivid layer, no CDN, must not look AI-generated.",
+   "impact": "No external graph/chart library from a CDN; a graph library must be vendored or the map hand-built in SVG.",
+   "action": "Reuse the portal's own chart code (ui/Chart); build a small SVG topology renderer with a text/table alternative.",
+   "answer": ""
+  },
+  {
+   "id": "F-14",
+   "severity": "Medium",
+   "status": "Open",
+   "title": "Existing ITAM asset register can be linked to monitored hosts",
+   "evidence": "portal/app has inventory_match.py, netid.py, swobs.py (software observations), endpoint_report.py.",
+   "impact": "Without linking, monitoring creates a second, conflicting asset list.",
+   "action": "Match monitored host to ITAM asset by serial/hostname/IP with a human-confirmed link; never auto-overwrite.",
+   "answer": ""
+  },
+  {
+   "id": "F-15",
+   "severity": "Low",
+   "status": "Noted",
+   "title": "Plan files not committed",
+   "evidence": "Current branch redesign/ui-ux-pro-max; no commit requested for this planning work.",
+   "impact": "Files exist only locally until committed.",
+   "action": "Q-20.",
+   "answer": ""
+  }
+ ],
+ "deliverables": [
+  {
+   "file": "README.md",
+   "purpose": "Index of the planning pack",
+   "status": "Done"
+  },
+  {
+   "file": "00-session-log.md / session-log.xlsx",
+   "purpose": "Complete session log (generated from session-log.json)",
+   "status": "Live - updated every turn"
+  },
+  {
+   "file": "01-prompt-understanding.md",
+   "purpose": "What the prompt asks, section by section, plus constraints and hard rules",
+   "status": "Done"
+  },
+  {
+   "file": "02-findings-conflicts.md",
+   "purpose": "Findings, conflicts, risks with evidence (generated)",
+   "status": "Done"
+  },
+  {
+   "file": "03-enhanced-prompt.md",
+   "purpose": "Improved, copy-ready build prompt",
+   "status": "Done"
+  },
+  {
+   "file": "04-suggestions.md",
+   "purpose": "Additions recommended beyond the original prompt, with reasons",
+   "status": "Done"
+  },
+  {
+   "file": "05-architecture-design.md",
+   "purpose": "Architecture, data model, collectors, alert engine, scanner, topology, security, deployment",
+   "status": "Done"
+  },
+  {
+   "file": "06-implementation-plan.md",
+   "purpose": "Phases, tasks, acceptance gates, tests, release steps",
+   "status": "Done"
+  },
+  {
+   "file": "07-open-questions.md",
+   "purpose": "Questions with recommended defaults (generated)",
+   "status": "Done - awaiting answers"
+  },
+  {
+   "file": "08-assumptions.md",
+   "purpose": "Assumptions in force after 'accept defaults', with what is still needed for P0",
+   "status": "Done"
+  }
+ ]
+}
