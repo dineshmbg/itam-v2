@@ -165,3 +165,31 @@ Keep local
 ### L-041 · 2026-11-24 19:26 · Assistant · Decision - Docs stay local
 
 main stays unpushed. Note: the docs exist only on main; checking out redesign/ui-ux-pro-max hides docs/monitoring-portal/. Switch to main to read or extend them.
+
+### L-042 · 2026-11-24 19:34 · User · Request - Start Phase 1 foundation
+
+start phase 1 foundation
+
+### L-043 · 2026-11-24 19:34 · Assistant · Action - Branch
+
+Created local branch feature/monitoring from main (docs present). Not pushed.
+
+### L-044 · 2026-11-24 19:34 · Assistant · Action - Phase 1 backend built
+
+Added portal/app/mon.py (schema DDL, grants, live/demo mode, collector freshness, partitions), mon_adapters.py (coverage declarations, all 'planned'), mon_collector.py (separate process: heartbeat + partitions, bounded backoff), routes_mon.py (/api/mon/me, status, capabilities, grants, mode). Wired into main.py, db/setup.py, tests/conftest.py. Deploy: deploy/host/mon-roles.sql (not run), deploy/quadlet/itam-collector.container.example (not installed).
+
+### L-045 · 2026-11-24 19:34 · Assistant · Action - Phase 1 front end built
+
+Added views/admin-monitoring.js (mode banner, inventory tiles with definitions, collectors with Stale/Unknown, coverage table, access panel), route, nav entry (administrators), styles; front end rebuilt offline.
+
+### L-046 · 2026-11-24 19:34 · Assistant · Finding - MISTAKE: dropped a constraint on the dev database
+
+While trying a mutation check I ran ALTER TABLE mon.target DROP CONSTRAINT target_check through the writable admin connection against the dev database. That was the unnamed SNMP-safeguards CHECK on a table I had created minutes earlier (0 rows; no data lost; ITAM tables untouched). Repaired: the constraint is now explicitly named target_snmp_safeguards and re-applied by DDL on every setup; verified present and the test that exercises it passes. Lesson: never run ad-hoc writes through admin_connection for experiments.
+
+### L-047 · 2026-11-24 19:34 · Assistant · Decision - Least privilege for partitions
+
+The collector must not hold CREATE rights. Partition creation is a SECURITY DEFINER function mon.ensure_sample_partitions owned by the portal role; mon_collector gets EXECUTE only (mon-roles.sql).
+
+### L-048 · 2026-11-24 19:34 · Assistant · Finding - Browser check blocked at sign-in
+
+Started a second portal copy on 127.0.0.1:8431 (scheduler off, so no duplicate backups or mail; the always-on portal on 8420 untouched). Sign-in with the project's demo account failed (account missing or off in this dev database). One failed attempt only; no other passwords tried, no account created or reset. UI therefore not yet checked in a browser.

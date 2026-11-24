@@ -327,6 +327,62 @@
    "text": "main stays unpushed. Note: the docs exist only on main; checking out redesign/ui-ux-pro-max hides docs/monitoring-portal/. Switch to main to read or extend them.",
    "ts": "2026-11-24 19:26",
    "id": "L-041"
+  },
+  {
+   "who": "User",
+   "kind": "Request",
+   "topic": "Start Phase 1 foundation",
+   "text": "start phase 1 foundation",
+   "ts": "2026-11-24 19:34",
+   "id": "L-042"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Branch",
+   "text": "Created local branch feature/monitoring from main (docs present). Not pushed.",
+   "ts": "2026-11-24 19:34",
+   "id": "L-043"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Phase 1 backend built",
+   "text": "Added portal/app/mon.py (schema DDL, grants, live/demo mode, collector freshness, partitions), mon_adapters.py (coverage declarations, all 'planned'), mon_collector.py (separate process: heartbeat + partitions, bounded backoff), routes_mon.py (/api/mon/me, status, capabilities, grants, mode). Wired into main.py, db/setup.py, tests/conftest.py. Deploy: deploy/host/mon-roles.sql (not run), deploy/quadlet/itam-collector.container.example (not installed).",
+   "ts": "2026-11-24 19:34",
+   "id": "L-044"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Phase 1 front end built",
+   "text": "Added views/admin-monitoring.js (mode banner, inventory tiles with definitions, collectors with Stale/Unknown, coverage table, access panel), route, nav entry (administrators), styles; front end rebuilt offline.",
+   "ts": "2026-11-24 19:34",
+   "id": "L-045"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Finding",
+   "topic": "MISTAKE: dropped a constraint on the dev database",
+   "text": "While trying a mutation check I ran ALTER TABLE mon.target DROP CONSTRAINT target_check through the writable admin connection against the dev database. That was the unnamed SNMP-safeguards CHECK on a table I had created minutes earlier (0 rows; no data lost; ITAM tables untouched). Repaired: the constraint is now explicitly named target_snmp_safeguards and re-applied by DDL on every setup; verified present and the test that exercises it passes. Lesson: never run ad-hoc writes through admin_connection for experiments.",
+   "ts": "2026-11-24 19:34",
+   "id": "L-046"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Decision",
+   "topic": "Least privilege for partitions",
+   "text": "The collector must not hold CREATE rights. Partition creation is a SECURITY DEFINER function mon.ensure_sample_partitions owned by the portal role; mon_collector gets EXECUTE only (mon-roles.sql).",
+   "ts": "2026-11-24 19:34",
+   "id": "L-047"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Finding",
+   "topic": "Browser check blocked at sign-in",
+   "text": "Started a second portal copy on 127.0.0.1:8431 (scheduler off, so no duplicate backups or mail; the always-on portal on 8420 untouched). Sign-in with the project's demo account failed (account missing or off in this dev database). One failed attempt only; no other passwords tried, no account created or reset. UI therefore not yet checked in a browser.",
+   "ts": "2026-11-24 19:34",
+   "id": "L-048"
   }
  ],
  "questions": [
@@ -529,6 +585,16 @@
    "default": "Commit docs to main after you review; build on a new branch `feature/monitoring`.",
    "status": "Answered",
    "answer": "Accepted recommended default: Commit docs to main after you review; build on a new branch `feature/monitoring`."
+  },
+  {
+   "id": "Q-21",
+   "group": "H. Delivery",
+   "priority": "High",
+   "question": "Please sign in on http://127.0.0.1:8431 in the browser pane with your own account (or tell me to create a temporary test account in the dev database) so I can check the Monitoring page visually.",
+   "why": "The demo account is not available here and I will not guess or reset credentials.",
+   "default": "You sign in; I then view Monitoring > light/dark, narrow width, keyboard.",
+   "status": "Open",
+   "answer": ""
   }
  ],
  "findings": [
