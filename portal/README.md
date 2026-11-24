@@ -882,3 +882,14 @@ Every Trend Micro Vision One match now marks each installed machine **Full suite
 - **Shared per person:** `trend_investigation.on_run` attaches it to the same e-mail as the investigation (an engineer: their own machines; the person who ran the analysis: all). Download: `POST /api/match/pack` with `kind: endpoint` (administrator / team lead: everything; engineer: the machines assigned to them; the demo account and unlinked users: refused).
 - Analysis rows now also keep `r_type` and `r_mgr` (object type and protection manager of the file row).
 
+
+## Monitoring - Phase 1 foundation (2026-11-24, branch feature/monitoring)
+
+Plan and design: `docs/monitoring-portal/`. This phase is the plumbing only: **nothing is collected from any server or device yet** and the page says so.
+
+- **Schema `mon`** (created by `db/setup.py` with the other tables; additive, safe to repeat): grants, sites, assets, credential *names*, targets, collector heartbeats, daily-partitioned samples, KPI definitions. Rules are in the database, not just in code: a credential row can only hold a NAME (no column for a secret); a target starts switched off; an SNMP target cannot be switched on until all four safeguards (unique community, read-only view, collector-only source address, isolated management network) are confirmed (`target_snmp_safeguards`); demo rows are flagged and cannot be marked live.
+- **Access** (`mon.user_grant`): view, acknowledge, configure, scan, administer, export, audit. Real administrators hold all; a User holds none until an administrator ticks them on *Monitoring > Who may do what*. Checked on the server for every route; every change goes to the activity log (`MON_GRANTS_SET`, `MON_MODE_SET`). The menu entry is shown to administrators only for now; a granted User can use the API but has no menu entry yet.
+- **Live / demo mode**: demo shows four fictional `DEMO-` devices behind a banner; live never shows them.
+- **Collector** (`python -m portal.app.mon_collector`): its own process and database role so a stuck poll cannot freeze the portal. Phase 1 only keeps tomorrow's partitions ready and sends a heartbeat; silence shows as Stale, never-seen as Unknown. Not installed automatically: see `deploy/quadlet/itam-collector.container.example` and `deploy/host/mon-roles.sql` (run by the database administrator; sets no password).
+- **Coverage page** is generated from `app/mon_adapters.py`; every row is "Planned" until an adapter ships and is tested.
+- **Tests**: `tests/test_mon.py` (rolled back, no real data).

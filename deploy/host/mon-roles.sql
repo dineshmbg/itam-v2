@@ -1,0 +1,25 @@
+-- Monitoring collector: its own least-privilege database role.
+--
+-- NOT run automatically by anything. The database administrator reviews it and runs it on the PostgreSQL server, as a superuser, AFTER the portal
+-- has been started once (db/setup.py creates the `mon` schema):
+--     psql -U postgres -d ongc_ank -f mon-roles.sql
+-- Then set the password yourself (it is never written in a file) and put it in the Podman secret `itam-mon-db-password` on the VM:
+--     psql -U postgres -c "\password mon_collector"
+-- Allow it in pg_hba.conf ONLY from the VM's address, with TLS (hostssl), e.g.:
+--     hostssl  ongc_ank  mon_collector  <VM address>/32  scram-sha-256
+--
+-- What the collector may do: read monitoring configuration, write samples, record its own heartbeat, call the partition function.
+-- What it may NOT do: touch any ITAM table, create or drop anything, change configuration or grants.
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'mon_collector') THEN
+    CREATE ROLE mon_collector LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION CONNECTION LIMIT 5;
+  END IF;
+END $$;
+
+GRANT CONNECT ON DATABASE ongc_ank TO mon_collector;
+GRANT USAGE ON SCHEMA mon TO mon_collector;
+GRANT SELECT ON mon.asset, mon.site, mon.target, mon.credential_ref, mon.kpi_registry TO mon_collector;
+GRANT SELECT, INSERT, UPDATE ON mon.collector TO mon_collector;
+GRANT INSERT ON mon.sample TO mon_collector;
+GRANT EXECUTE ON FUNCTION mon.ensure_sample_partitions(date, integer) TO mon_collector;

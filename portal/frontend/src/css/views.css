@@ -135,3 +135,16 @@
 .sw-card { --tint: var(--chart-1); background: color-mix(in srgb, var(--tint) 9%, var(--c-surface)); border-top: 3px solid var(--tint); }
 .sw-card:nth-child(2) { --tint: var(--chart-2); }
 .sw-card:nth-child(3) { --tint: var(--chart-3); }
+
+/* Monitoring foundation */
+.mon-banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid var(--c-border); border-left-width: 4px; border-radius: 6px; background: var(--c-surface); }
+.mon-banner > div { flex: 1; }
+.mon-banner.demo { border-color: var(--c-warn); background: var(--c-warn-bg); color: var(--c-text); }
+.mon-banner.live { border-left-color: var(--c-info, #1E40AF); }
+.mon-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.mon-tile { padding: 12px 14px; border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-surface); }
+.mon-tile .v { font-size: 28px; font-weight: 600; line-height: 1.1; }
+.mon-tile .l { font-weight: 500; margin-top: 2px; }
+.mon-tile .d { margin-top: 6px; font-size: 12px; color: var(--c-text-3); }
+.mon-gs { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.mon-g { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
