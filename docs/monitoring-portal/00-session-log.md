@@ -293,3 +293,23 @@ MONTEST reactivated, panel viewed: collector 'Silent' (it really had stopped), a
 ### L-073 · 2026-11-24 20:49 · Assistant · Finding - Known limits of the silence check
 
 Not tested on PowerShell 4 / Windows Server 2012 R2, with a real SMTP relay, or from Task Scheduler. The pulse is public and does a few cheap queries per call (no rate limit). If the OUTSIDE machine also dies nothing tells you; it is one extra layer, not a guarantee. No clean-up job for old measurements exists yet.
+
+### L-074 · 2026-11-25 01:10 · User · Answer - Next piece
+
+SNMP switches
+
+### L-075 · 2026-11-25 01:10 · Assistant · Action - Built the SNMP adapter (simulated)
+
+app/mon_snmp.py: read-only guard (GET/GETNEXT/GETBULK only), strict parser for a normalised walk document, rates from 64-bit counters with reset/restart/gap/unknown-speed handling, LLDP/CDP/ARP/MAC evidence (new mon.evidence table, bounded, device text sanitised), target state for counter memory, community scrub; SnmpTransport (real, not implemented), simulated demo switch with 8 ports, health, neighbours and address tables; collector wiring with a second safeguards check before anything is sent; starter rules for port down / port errors; Ports and neighbours tables on the asset detail window.
+
+### L-076 · 2026-11-25 01:10 · Assistant · Finding - Bug found while wiring
+
+mon.assets() joined only a Windows target, so an SNMP-only device would have shown as 'not monitored'. It now looks at any enabled target (lateral join).
+
+### L-077 · 2026-11-25 01:10 · Assistant · Action - Verified against the real dev database and in the browser
+
+Demo mode, collector run twice a minute apart: 8 utilisation and 8 error-rate values after the second poll, 3 ARP + 2 LLDP + 4 MAC evidence rows, no duplicates on the second poll. Detail window: 30%/60% on the gigabit ports, 2 errors/s on ge-0/0/2, 20% on both uplinks, ge-0/0/3 Down, ge-0/0/4 Switched off, CDP shown as unsupported not empty. Mode back to live, rules off, MONTEST deactivated (not deleted), 8431 stopped, 8420 untouched.
+
+### L-078 · 2026-11-25 01:10 · Assistant · Finding - Gap that blocks the production stage
+
+There is no screen or API to add a REAL asset, target, credential name or confirm the SNMP safeguards: only the demo seed creates targets. Inventory management (prompt section B) is the next piece needed before any real device can be tried.
