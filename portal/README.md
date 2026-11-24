@@ -893,3 +893,14 @@ Plan and design: `docs/monitoring-portal/`. This phase is the plumbing only: **n
 - **Collector** (`python -m portal.app.mon_collector`): its own process and database role so a stuck poll cannot freeze the portal. Phase 1 only keeps tomorrow's partitions ready and sends a heartbeat; silence shows as Stale, never-seen as Unknown. Not installed automatically: see `deploy/quadlet/itam-collector.container.example` and `deploy/host/mon-roles.sql` (run by the database administrator; sets no password).
 - **Coverage page** is generated from `app/mon_adapters.py`; every row is "Planned" until an adapter ships and is tested.
 - **Tests**: `tests/test_mon.py` (rolled back, no real data).
+
+## Phase 2 (partly) - Windows adapter on simulated data (2026-11-24)
+
+Everything runs on this PC against a **simulator**; no server is contacted. Real WinRM is deliberately not implemented yet (a real target fails with "not implemented"); it is built and validated in the production stage.
+
+- `app/mon_windows.py`: one fixed read-only PowerShell script (a test refuses any changing verb; service names are validated so nothing can break out of the quotes) and a strict parser. A metric the host refuses or lacks is stored with quality denied/unsupported and NO value - never a zero.
+- `app/mon_transport.py`: `SimTransport` (synthetic hosts, demo assets only) and `WinRMTransport` (not implemented). A real asset can never get the simulator; a demo asset can never get the real transport.
+- Collector polls due targets one transaction each; a failing host backs off (interval x 2^failures, at most an hour) and never blocks the others.
+- Monitoring page: Assets list (data arriving / stale / unknown / not monitored - this is freshness, not health) and a detail window with value, unit, time, freshness and source; every simulated row says "Simulated". Coverage rows built on synthetic data say "Simulated only".
+- Demo mode now includes five fictional hosts: one refuses CPU, one lacks a disk counter, one is always unreachable, plus a switch with no monitoring.
+- Tests: `tests/test_mon_windows.py`.

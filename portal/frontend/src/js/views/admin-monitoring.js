@@ -1,9 +1,10 @@
-// Monitoring (Phase 1 foundation): mode (live / demo), collector health, coverage matrix, and who may do what.
-// Honest by design: nothing is collected yet, so the page says so; silence from a collector is shown as Stale/Unknown, never as healthy.
+// Monitoring: mode (live / demo), assets with what was measured and how recent it is, collector health, coverage matrix, and who may do what.
+// Honest by design: simulated data is labelled, silence is Stale/Unknown (never healthy), a refused measurement is never a zero.
 import { get, send } from '../core/api.js';
 import { h, icon } from '../core/dom.js';
 import { when } from '../core/format.js';
 import { toast } from '../ui/toast.js';
+import { openModal } from '../ui/modal.js';
 import { errorBlock, pageHead, panel } from './common.js';
 
 const FRESH = { ok: ['ok', 'checkmark--filled', 'Heartbeat recent'], stale: ['warn', 'warning', 'Stale - no recent heartbeat'], unknown: ['mute', 'help', 'Unknown - never heard from'] };
@@ -18,15 +19,15 @@ export function mountMonitoring(root) {
   const body = h('div', { class: 'grid' });
   const banner = h('div');
   root.append(holder);
-  holder.append(pageHead('Monitoring', 'Foundation only: nothing is being collected from any server or device yet.'), banner, body);
+  holder.append(pageHead('Monitoring', 'Built and tested on simulated data. No real server or device is connected yet.'), banner, body);
 
   async function load() {
     try {
-      const [me, status, caps] = await Promise.all([get('/api/mon/me'), get('/api/mon/status'), get('/api/mon/capabilities')]);
+      const [me, status, caps, assets] = await Promise.all([get('/api/mon/me'), get('/api/mon/status'), get('/api/mon/capabilities'), get('/api/mon/assets')]);
       let people = null;
       try { people = await get('/api/mon/grants'); } catch { /* only administrators may see this panel */ }
       if (dead) return;
-      draw(me, status, caps, people);
+      draw(me, status, caps, people, assets);
     } catch (e) { if (!dead) { banner.replaceChildren(); body.replaceChildren(errorBlock(e, load)); } }
   }
 
@@ -64,7 +65,7 @@ export function mountMonitoring(root) {
 
   function coverage(caps) {
     const rows = caps.rows.map((r) => h('tr', null, h('td', null, r.adapter_label), h('td', null, r.metric), h('td', null, r.unit), h('td', null, `${r.interval_s} s`),
-      h('td', null, h('span', { class: 'badge mute' }, icon('time'), r.status === 'planned' ? `Planned (${r.delivered_in})` : 'Available')), h('td', null, r.limits || '—')));
+      h('td', null, h('span', { class: 'badge mute' }, icon(r.status === 'simulated' ? 'in-progress' : 'time'), r.status === 'simulated' ? 'Simulated only' : r.status === 'planned' ? `Planned (${r.delivered_in})` : 'Available')), h('td', null, r.limits || '—')));
     return panel('Coverage: what can be monitored', { cls: 'span-12', flush: true, hint: caps.status_note }, table(['Source', 'Metric', 'Unit', 'Default interval', 'Status', 'Limits'], rows));
   }
 
@@ -81,9 +82,38 @@ export function mountMonitoring(root) {
     return panel('Who may do what', { cls: 'span-12', flush: true, hint: 'administrators only; every change is written to the activity log' }, table(['Person', 'Monitoring access', ''], rows));
   }
 
-  function draw(me, status, caps, people) {
+  const DATA = { fresh: ['ok', 'checkmark--filled', 'Data arriving'], stale: ['warn', 'warning', 'Stale - data stopped'], unknown: ['mute', 'help', 'Unknown - nothing received'], unmonitored: ['mute', 'close--outline', 'Not monitored'] };
+  const QUALITY = { ok: '', denied: 'Permission denied', unsupported: 'Not supported', failed: 'Failed', partial: 'Partial' };
+  const dataBadge = (k) => { const d = DATA[k]; return h('span', { class: 'badge ' + d[0] }, icon(d[1]), d[2]); };
+  const num = (m) => (m.value == null ? '—' : m.unit === 'bytes' ? `${(m.value / 1024 ** 3).toFixed(1)} GB` : m.unit === 'seconds' ? `${(m.value / 86400).toFixed(1)} days` : m.unit === 'bool' ? (m.value ? 'Yes' : 'No') : m.unit === 'state' ? (m.value ? 'Running' : 'Not running') : `${Math.round(m.value * 10) / 10} ${m.unit}`);
+
+  async function openAsset(a) {
+    try {
+      const d = await get(`/api/mon/assets/${a.asset_id}`);
+      const mrows = d.metrics.map((m) => h('tr', null, h('td', null, m.name, m.instance ? ` (${m.instance})` : ''), h('td', null, m.quality === 'ok' ? num(m) : h('span', { class: 'badge warn' }, icon('warning'), QUALITY[m.quality] || m.quality)),
+        h('td', null, when(m.ts)), h('td', null, h('span', { class: 'badge ' + (m.freshness === 'ok' ? 'ok' : 'warn') }, m.freshness === 'ok' ? 'Current' : 'Stale')), h('td', null, m.source === 'simulated' ? h('span', { class: 'badge mute' }, 'Simulated') : m.source)));
+      const frows = d.facts.map((f) => h('tr', null, h('td', null, f.key), h('td', null, f.value), h('td', null, f.source === 'simulated' ? 'Simulated' : f.source), h('td', null, when(f.observed_at))));
+      const t = d.targets[0];
+      openModal({ title: d.asset.hostname, lead: d.mode === 'demo' ? 'Demo asset - every number below is simulated.' : 'Latest value of each measurement, with where and when it came from.', wide: true,
+        body: h('div', null,
+          t ? h('p', { class: 'muted small' }, `Polling every ${t.interval_s} s. Last attempt: ${t.last_poll_at ? when(t.last_poll_at) : 'never'}. Last success: ${t.last_ok_at ? when(t.last_ok_at) : 'never'}.`, t.last_error ? ` Last error: ${t.last_error}` : '') : h('p', { class: 'muted small' }, 'No monitoring is set up for this asset.'),
+          mrows.length ? table(['Measurement', 'Value', 'Measured', 'Freshness', 'Source'], mrows) : h('p', { class: 'empty' }, 'No measurements received in the last 24 hours.'),
+          frows.length ? [h('h3', null, 'What the source reported about it'), table(['Item', 'Value', 'Source', 'Seen'], frows)] : null,
+          h('p', { class: 'muted small' }, 'Health states (healthy / warning / critical) arrive with alert rules; until then this view shows only what was measured and how recent it is.')) });
+    } catch (e) { toast(e.message, 'bad'); }
+  }
+
+  function assetsPanel(assets) {
+    const rows = assets.rows.map((a) => h('tr', null,
+      h('td', null, h('button', { class: 'link-btn', type: 'button', onClick: () => openAsset(a) }, a.hostname)), h('td', null, BYTYPE[a.asset_type] || a.asset_type), h('td', null, a.os_name || '—'),
+      h('td', null, a.last_sample_at ? when(a.last_sample_at) : 'Never'), h('td', null, dataBadge(a.data)), h('td', null, a.last_error ? `${a.last_error} (${a.consecutive_failures} in a row)` : '—')));
+    return panel('Assets', { cls: 'span-12', flush: true, hint: `${assets.total} in ${assets.mode} mode - ${assets.note}` },
+      rows.length ? table(['Name', 'Type', 'Operating system', 'Last data', 'Data', 'Last poll problem'], rows) : h('p', { class: 'empty' }, 'No assets yet. Switch to demo data to see how this page will look.'));
+  }
+
+  function draw(me, status, caps, people, assets) {
     banner.replaceChildren(modeBanner(status, me.grants.includes('admin') && !!people));
-    body.replaceChildren(summary(status), collectors(status), coverage(caps), ...(people ? [access(people)] : []));
+    body.replaceChildren(summary(status), assetsPanel(assets), collectors(status), coverage(caps), ...(people ? [access(people)] : []));
   }
 
   load();

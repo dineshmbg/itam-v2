@@ -16,9 +16,12 @@ import signal
 import socket
 import threading
 
-import psycopg
+import json
 
-from . import config, db, mon
+import psycopg
+from psycopg.rows import dict_row
+
+from . import config, db, mon, mon_transport, mon_windows
 
 log = logging.getLogger("itam.collector")
 BEAT_S = int(os.environ.get("MON_HEARTBEAT_S", "30"))
@@ -59,11 +62,45 @@ def heartbeat(con, started, error=None, version=None):
          "err": None if ok else str(error)[:300], "iv": BEAT_S})
 
 
+def due_targets(con):
+    """Enabled Windows targets whose turn has come. A failing target waits longer each time (interval x 2^failures, at most an hour) so one dead host never eats the cycle."""
+    with con.cursor(row_factory=dict_row) as cur:
+        cur.execute("""SELECT t.target_id, t.asset_id, t.interval_s, t.options, a.hostname, a.is_demo FROM mon.target t JOIN mon.asset a USING (asset_id)
+                       WHERE t.enabled AND t.adapter = 'windows'
+                         AND (t.last_poll_at IS NULL OR now() >= t.last_poll_at + make_interval(secs => LEAST(3600, t.interval_s * power(2, LEAST(t.consecutive_failures, 6)))))
+                       ORDER BY t.last_poll_at NULLS FIRST LIMIT 200""")
+        return cur.fetchall()
+
+
+def poll_target(con, t, now=None):
+    """Read one host and store what it said, in ONE transaction: all of it or none of it. Returns True on success; a failure is recorded on the target, never raised."""
+    now = (now or dt.datetime.now(dt.timezone.utc)).replace(microsecond=0)
+    transport = mon_transport.for_target(t)
+    try:
+        facts, samples = mon_windows.parse(transport.run(t, mon_windows.script_for(t["options"]), now), now)
+        with con.transaction():
+            for metric, instance, value, unit, quality in samples:
+                con.execute("""INSERT INTO mon.sample (asset_id, metric, ts, value, unit, quality, source, interval_s) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                               ON CONFLICT DO NOTHING""", (t["asset_id"], mon.metric_key(metric, instance), now, value, unit, quality, transport.source, t["interval_s"]))
+            for k, v in facts.items():
+                con.execute("""INSERT INTO mon.asset_fact (asset_id, key, value, source, observed_at) VALUES (%s,%s,%s,%s,%s)
+                               ON CONFLICT (asset_id, key, source) DO UPDATE SET value = EXCLUDED.value, observed_at = EXCLUDED.observed_at""", (t["asset_id"], k, v, transport.source, now))
+            con.execute("UPDATE mon.target SET last_poll_at = %s, last_ok_at = %s, last_error = NULL, consecutive_failures = 0 WHERE target_id = %s", (now, now, t["target_id"]))
+        return True
+    except Exception as e:  # noqa: BLE001 - one bad host must never stop the others
+        con.execute("UPDATE mon.target SET last_poll_at = %s, last_error = %s, consecutive_failures = consecutive_failures + 1 WHERE target_id = %s",
+                    (now, f"{type(e).__name__}: {e}"[:300], t["target_id"]))
+        log.warning("poll of %s failed: %s", t["hostname"], type(e).__name__)
+        return False
+
+
 def cycle(con, started):
-    """One pass. Today: keep partitions ready. Later phases: run due targets through their adapters, each with its own time budget."""
+    """One pass: keep partitions ready, then poll every target whose turn has come. A target that fails is recorded on the target; only infrastructure trouble marks the collector itself as failing."""
     error = None
     try:
         mon.ensure_sample_partitions(con, dt.datetime.now(dt.timezone.utc).date(), PARTITION_DAYS)
+        for t in due_targets(con):
+            poll_target(con, t)
     except Exception as e:  # noqa: BLE001 - a failed cycle is reported in the heartbeat, never fatal
         error = e
         log.exception("collector cycle failed")

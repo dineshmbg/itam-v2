@@ -1,8 +1,9 @@
 """What each monitoring adapter WILL be able to collect, declared in one place. The Monitoring > Coverage page is generated from this list, so it can
-never claim more than the code declares. Phase 1 has no working adapter: every row is status "planned" and the page says so.
-A row becomes "available" only in the phase that ships and tests that adapter (see docs/monitoring-portal/06-implementation-plan.md)."""
+never claim more than the code declares.
+A row is "simulated" once it is built and tested on SYNTHETIC data only, and becomes "available" only after it has been validated against a real host or
+device (the production stage, docs/monitoring-portal/06-implementation-plan.md). Nothing is "available" yet."""
 
-STATUSES = ("planned", "available")
+STATUSES = ("planned", "simulated", "available")
 
 # adapter: (label, how it reads, permissions it needs, phase that delivers it)
 ADAPTERS = {
@@ -41,11 +42,15 @@ CAPABILITIES = [
 ]
 
 
+# built and tested against synthetic documents; none has touched a real host
+SIMULATED = {("windows", m) for m in ("cpu_utilisation", "memory_used", "disk_free", "disk_latency", "service_state", "uptime", "time_offset", "pending_reboot")}
+
+
 def matrix():
-    """One row per declared capability, joined with its adapter. Honest by construction: everything is planned until an adapter ships."""
+    """One row per declared capability, joined with its adapter. Honest by construction: never "available" until validated on a real system."""
     out = []
     for adapter, metric, unit, interval, limits in CAPABILITIES:
         label, method, needs, phase = ADAPTERS[adapter]
         out.append({"adapter": adapter, "adapter_label": label, "method": method, "requires": needs, "metric": metric, "unit": unit,
-                    "interval_s": interval, "limits": limits, "status": "planned", "delivered_in": phase})
+                    "interval_s": interval, "limits": limits, "status": "simulated" if (adapter, metric) in SIMULATED else "planned", "delivered_in": phase})
     return out

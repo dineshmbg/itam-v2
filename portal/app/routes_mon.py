@@ -30,7 +30,18 @@ async def status(request):
 
 @_need("view")
 async def capabilities(request):
-    return json_response({"status_note": "Declared by the adapter code. 'planned' = not delivered yet; nothing on this page is collected today.", "rows": mon.capabilities()})
+    return json_response({"status_note": "Declared by the adapter code. 'simulated' = built and tested on synthetic data only, not yet validated against a real system. 'planned' = not built yet. Nothing is validated against real equipment yet.", "rows": mon.capabilities()})
+
+
+@_need("view")
+async def assets(request):
+    q = request.query_params
+    return json_response(await run_in_threadpool(mon.assets, int(q.get("limit", 100)), int(q.get("offset", 0))))
+
+
+@_need("view")
+async def asset_detail(request):
+    return json_response(await run_in_threadpool(mon.asset_detail, int(request.path_params["asset_id"])))
 
 
 async def grants_list(request):
@@ -59,6 +70,8 @@ routes = [
     Route("/api/mon/me", read(me)),
     Route("/api/mon/status", read(status)),
     Route("/api/mon/capabilities", read(capabilities)),
+    Route("/api/mon/assets", read(assets)),
+    Route("/api/mon/assets/{asset_id:int}", read(asset_detail)),
     Route("/api/mon/grants", read(grants_list, admin="strict")),
     Route("/api/mon/grants", write(grants_set, admin="strict"), methods=["POST"]),
     Route("/api/mon/mode", write(mode_set, admin="strict"), methods=["POST"]),

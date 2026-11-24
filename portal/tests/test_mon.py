@@ -102,7 +102,7 @@ def test_demo_rows_are_flagged_and_never_mixed_with_live(box):
     mon.set_mode("demo", "T")
     mon.set_mode("demo", "T")                      # idempotent
     s = mon.status()
-    assert s["mode"] == "demo" and s["assets"]["total"] == len(mon.DEMO_ASSETS)
+    assert s["mode"] == "demo" and s["assets"]["total"] == len(mon.DEMO_ASSETS) and s["assets"]["monitored"] == 4
     hosts = {r[0] for r in box.execute("SELECT hostname FROM mon.asset WHERE is_demo").fetchall()}
     assert hosts == {h for h, *_ in mon.DEMO_ASSETS} and all(h.startswith("DEMO-") for h in hosts)
     assert box.execute("SELECT is_demo FROM mon.asset WHERE asset_id = %s", (live,)).fetchone()[0] is False
@@ -174,7 +174,7 @@ def test_sample_quality_is_restricted(box):
 # ---------------------------------------------------------------- coverage matrix
 def test_matrix_claims_nothing_is_available_yet():
     rows = mon_adapters.matrix()
-    assert rows and all(r["status"] == "planned" for r in rows)
+    assert rows and all(r["status"] in ("planned", "simulated") for r in rows)
     assert all(r["unit"] and r["requires"] and r["method"] and r["delivered_in"] for r in rows)
     assert {r["adapter"] for r in rows} == set(mon_adapters.ADAPTERS) == set(mon.ADAPTER_NAMES)
     assert len({(r["adapter"], r["metric"]) for r in rows}) == len(rows)
@@ -200,7 +200,7 @@ def test_routes_enforce_grants_and_audit_changes(box, monkeypatch):
 
     fake_user(monkeypatch, role="ADMIN", username="ADM")
     r = c.get("/api/mon/capabilities").json()
-    assert r["rows"] and all(x["status"] == "planned" for x in r["rows"])
+    assert r["rows"] and all(x["status"] in ("planned", "simulated") for x in r["rows"])
     assert c.post("/api/mon/mode", json={"mode": "bogus"}, headers=HDR).status_code == 400
     assert c.post("/api/mon/mode", json={"mode": "demo"}, headers=HDR).json() == {"mode": "demo"}
     assert c.get("/api/mon/status").json()["mode"] == "demo"

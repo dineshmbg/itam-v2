@@ -52,6 +52,15 @@ DDL = [
     "ALTER TABLE mon.target DROP CONSTRAINT IF EXISTS target_snmp_safeguards",
     f"""ALTER TABLE mon.target ADD CONSTRAINT target_snmp_safeguards
           CHECK (adapter <> 'snmp' OR NOT enabled OR safeguards @> '{json.dumps({k: True for k in SNMP_SAFEGUARDS})}'::jsonb)""",
+    "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS options JSONB NOT NULL DEFAULT '{}'::jsonb",
+    "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_poll_at TIMESTAMPTZ",
+    "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_ok_at TIMESTAMPTZ",
+    "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_error TEXT",
+    "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS consecutive_failures INTEGER NOT NULL DEFAULT 0",
+    # what a source told us about an asset, kept per source so sources never overwrite each other (provenance)
+    """CREATE TABLE IF NOT EXISTS mon.asset_fact (
+          asset_id BIGINT NOT NULL REFERENCES mon.asset (asset_id), key TEXT NOT NULL, value TEXT, source TEXT NOT NULL,
+          observed_at TIMESTAMPTZ NOT NULL, PRIMARY KEY (asset_id, key, source))""",
     """CREATE TABLE IF NOT EXISTS mon.collector (
           collector_id TEXT PRIMARY KEY, name TEXT NOT NULL, version TEXT, host TEXT, started_at TIMESTAMPTZ,
           last_heartbeat_at TIMESTAMPTZ, last_success_at TIMESTAMPTZ, last_error TEXT, last_error_at TIMESTAMPTZ,
@@ -84,7 +93,9 @@ DEMO_SITE = "DEMO SITE"
 DEMO_ASSETS = [          # clearly fake: DEMO- host names, documentation-range addresses (RFC 5737), origin DEMO
     ("DEMO-HV-01", "HYPERVISOR", "192.0.2.11", "Windows Server 2022"), ("DEMO-VM-APP", "VIRTUAL_MACHINE", "192.0.2.21", "Windows Server 2019"),
     ("DEMO-SRV-DB", "PHYSICAL_SERVER", "192.0.2.12", "Windows Server 2016"), ("DEMO-SW-CORE", "NETWORK_DEVICE", "192.0.2.2", "Junos (example)"),
+    ("DEMO-SRV-OLD", "PHYSICAL_SERVER", "192.0.2.13", "Windows Server 2012 R2"),
 ]
+WINDOWS_TYPES = ("PHYSICAL_SERVER", "VIRTUAL_MACHINE", "HYPERVISOR")
 
 
 # ---------------------------------------------------------------- who may do what
@@ -162,6 +173,10 @@ def seed_demo(con):
     for host, typ, addr, os_name in DEMO_ASSETS:
         con.execute("INSERT INTO mon.asset (hostname, asset_type, site_id, mgmt_addr, os_name, origin, is_demo) VALUES (%s,%s,%s,%s,%s,'DEMO',TRUE) ON CONFLICT DO NOTHING",
                     (host, typ, sid, addr, os_name))
+    # simulated polling for the demo Windows hosts (the collector gives demo assets the simulator and nothing else)
+    con.execute("""INSERT INTO mon.target (asset_id, adapter, interval_s, enabled, options)
+                   SELECT asset_id, 'windows', 60, TRUE, '{"services": ["W32Time", "EventLog"]}'::jsonb FROM mon.asset
+                   WHERE is_demo AND asset_type = ANY(%s) ON CONFLICT (asset_id, adapter) DO NOTHING""", (list(WINDOWS_TYPES),))
 
 
 # ---------------------------------------------------------------- collector health
@@ -199,3 +214,48 @@ def capabilities():
 def ensure_sample_partitions(con, start, days):
     """Create one table per day (start .. start+days-1) if missing. The collector calls this daily so tomorrow's samples always have somewhere to go."""
     con.execute("SELECT mon.ensure_sample_partitions(%s, %s)", (start, days))
+
+
+# ---------------------------------------------------------------- assets and what we know about them
+def metric_key(metric, instance=""):
+    """One text column holds 'metric' or 'metric@instance' (e.g. disk_free@C:), so a volume or service is part of the series name, never free-form labels."""
+    return f"{metric}@{instance}" if instance else metric
+
+
+def data_state(enabled, last_sample_at, interval_s, now=None):
+    """What we can honestly say about an asset's data: unmonitored / unknown (switched on, nothing received) / stale / fresh. This is freshness, NOT health."""
+    if not enabled:
+        return "unmonitored"
+    if last_sample_at is None:
+        return "unknown"
+    return "fresh" if freshness(last_sample_at, interval_s, now) == "ok" else "stale"
+
+
+def assets(limit=100, offset=0):
+    limit, offset = max(1, min(int(limit), 200)), max(0, int(offset))
+    demo = mode() == "demo"
+    rows = db.query(
+        """SELECT a.asset_id, a.hostname, a.asset_type, a.os_name, a.lifecycle, a.origin, t.enabled, t.interval_s, t.last_poll_at, t.last_ok_at, t.last_error, t.consecutive_failures,
+                  (SELECT max(s.ts) FROM mon.sample s WHERE s.asset_id = a.asset_id AND s.ts > now() - interval '1 day') AS last_sample_at
+           FROM mon.asset a LEFT JOIN mon.target t ON t.asset_id = a.asset_id AND t.adapter = 'windows'
+           WHERE a.is_demo = %s ORDER BY a.hostname LIMIT %s OFFSET %s""", [demo, limit, offset])
+    for r in rows:
+        r["data"] = data_state(r["enabled"], r["last_sample_at"], r["interval_s"] or 60)
+    return {"mode": "demo" if demo else "live", "total": db.one("SELECT COUNT(*) n FROM mon.asset WHERE is_demo = %s", [demo])["n"], "limit": limit, "offset": offset, "rows": rows,
+            "note": "'Data' says whether numbers are arriving, not whether the asset is healthy. Health states arrive with alert rules (Phase 3)."}
+
+
+def asset_detail(asset_id):
+    demo = mode() == "demo"
+    a = db.one("SELECT * FROM mon.asset WHERE asset_id = %s AND is_demo = %s", [int(asset_id), demo])
+    if not a:
+        raise auth.AuthError("No such asset in this mode.", 404)
+    metrics = db.query(
+        """SELECT DISTINCT ON (metric) metric, ts, value, unit, quality, source, interval_s FROM mon.sample
+           WHERE asset_id = %s AND ts > now() - interval '1 day' ORDER BY metric, ts DESC""", [a["asset_id"]])
+    for m in metrics:
+        name, _, inst = m["metric"].partition("@")
+        m.update(name=name, instance=inst, freshness=freshness(m["ts"], m["interval_s"]))
+    return {"mode": "demo" if demo else "live", "asset": a, "metrics": metrics,
+            "facts": db.query("SELECT key, value, source, observed_at FROM mon.asset_fact WHERE asset_id = %s ORDER BY key, source", [a["asset_id"]]),
+            "targets": db.query("SELECT adapter, enabled, interval_s, last_poll_at, last_ok_at, last_error, consecutive_failures FROM mon.target WHERE asset_id = %s ORDER BY adapter", [a["asset_id"]])}
