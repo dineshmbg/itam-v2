@@ -217,3 +217,23 @@ I'll give a host (no host named yet)
 ### L-054 · 2026-11-24 19:45 · Assistant · Question - Details needed for the Phase 2 pilot host
 
 Asked for: (1) host name and address; (2) role: Hyper-V host, guest VM or other physical Windows server, and exact Windows version; (3) domain-joined or not; (4) whether WinRM is already enabled and on which port, and whether the VM 10.205.64.25 can reach it; (5) who will create the read-only account (the user runs the steps; no password is ever typed into chat); (6) confirmation of the database host address (Q-01 default still unconfirmed); (7) explicit OK for read-only queries from the collector against that one host. Nothing will be enabled, installed or contacted until these are answered.
+
+### L-055 · 2026-11-24 19:54 · User · Request - Change of approach
+
+first developed full working portal on this dev machine, then will go for production environment for testing
+
+### L-056 · 2026-11-24 19:54 · Assistant · Decision - Dev-first, two stages
+
+Accepted. Stage 1 (now): build and test every phase on the dev PC against simulated sources; simulator limited to flagged demo assets; everything simulated is labelled 'Simulated'; coverage says 'Simulated only', never 'Available'. Stage 2 (later, with authorisation): implement and validate the real WinRM and SNMPv2c transports on ONE named host/device at a time, read-only. No pilot host is needed now. Recorded as A-21 and a revised-approach section in 06-implementation-plan.md.
+
+### L-057 · 2026-11-24 19:54 · Assistant · Action - Built Phase 2 (Windows part) on simulated data
+
+Added app/mon_windows.py (fixed read-only PowerShell script, strict parser, service-name validation), app/mon_transport.py (SimTransport for demo assets only; WinRMTransport deliberately not implemented), collector polling with per-target transaction and exponential back-off, asset list and detail API (/api/mon/assets), asset_fact provenance table, target polling columns, column-level grants for the collector role, Monitoring page Assets panel + detail window, coverage status 'Simulated only'. Five fictional demo hosts: one refuses CPU, one lacks a disk counter, one always unreachable, one switch not monitored.
+
+### L-058 · 2026-11-24 19:54 · Assistant · Action - Verified in the browser against the real dev database
+
+Reactivated MONTEST (the account the user approved), ran the collector once in demo mode: 3 hosts stored 10 measurements each, DEMO-SRV-OLD failed alone with 0 rows and 1 recorded failure. Page shows 'Data arriving' for three, 'Unknown - nothing received' with its error for the failed one, 'Not monitored' for the switch; detail window shows value, unit, time, freshness, 'Simulated' on every row; refused CPU shows 'denied' with no value. One stale screenshot was caused by a cached render, not a bug (API and reloaded page agree). Mode switched back to live; MONTEST deactivated again (not deleted); 8431 server stopped; 8420 untouched.
+
+### L-059 · 2026-11-24 19:54 · Assistant · Action - Left in the dev database
+
+Flagged demo data from the verification run: 5 demo assets, 4 demo targets, simulated samples and facts (daily partition tables for the next 7 days), collector row collector-dev-sim, inactive MONTEST. All invisible in live mode.

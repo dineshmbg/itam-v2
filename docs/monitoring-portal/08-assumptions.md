@@ -24,9 +24,10 @@ These are **assumptions, not verified facts**. Each is configurable and must be 
 | A-18 | Phased delivery P0-P8 with a gate after each. | Q-18 | each gate |
 | A-19 | Standards: short reference table only, not a certification claim. | Q-19 | P8 |
 | A-20 | Docs commit to main after your review; build on branch `feature/monitoring`. | Q-20 | now |
+| A-21 | Dev-first: the whole portal is built and tested on the dev PC against simulated sources; real WinRM/SNMP are implemented and validated later, one named host/device at a time, with your authorisation. Anything unproven on real equipment is labelled "Simulated only". | your message 2026-11-24 | production validation stage |
 
-## Still needed from you before Phase 0 can touch anything real
-Defaults cannot supply these, so P0 stays **paused** until you give them:
+## Still needed from you before anything REAL is touched (production validation stage only - see A-21)
+Not needed for the dev stage, which runs on simulators. Defaults cannot supply these, so real contact stays **paused** until you give them:
 1. Name of **one pilot Windows/Hyper-V host**, and permission to create the read-only WinRM account (you run the steps).
 2. Name of **one Juniper and one Cisco pilot device**, with the SNMP safeguards done on them.
 3. Confirmation of the database host address (A-01), if my default is wrong.

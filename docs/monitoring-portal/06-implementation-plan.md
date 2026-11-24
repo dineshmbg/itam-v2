@@ -1,7 +1,18 @@
 # 06 - Implementation plan
 
-Status: plan only. Effort is relative (S small, M medium, L large); no calendar promises until counts, access and pilots are known.
-Rule: **do not start a phase until the previous gate is accepted by you.**
+## Revised approach (2026-11-24, your instruction): develop the whole portal on the dev PC first, then test in production
+
+Original plan: each phase ended with a real pilot host or device. **Now two stages:**
+
+1. **Dev stage (this PC, no real equipment):** every phase is built and tested against *simulated* sources. The simulator exists only for the flagged demo assets, every simulated number is labelled "Simulated", and the coverage page says "Simulated only" (never "Available") for anything not yet seen on real equipment.
+2. **Production validation stage (later, with your authorisation):** the real transports (WinRM, SNMPv2c) are implemented and tried on ONE named host / device at a time, read-only. A capability moves from "Simulated only" to "Available" only after that. The old P0 (verification spike) becomes the first step of this stage.
+
+What this changes: no pilot host is needed now; the real WinRM and SNMP transports are *deliberately not implemented* and fail honestly with "not implemented yet"; the original gates still apply, but "pilot data shown" is replaced by "simulated data shown and labelled". What it does NOT change: read-only, allowlisted scanning, secrets by reference, no production change without authorisation.
+
+Dev-stage progress: **P1 done. P2 partly done** (Windows adapter, simulator, polling with back-off, assets list and detail). Still to do in the dev stage: Hyper-V adapter, reachability, alerts and email, SNMP adapter on recorded walks, scanner on a fake network, topology, logs/capacity/reports, hardening. Then the production validation stage.
+
+Status of the rest of this file: the phase table below is still the order of work; read "pilot" as "simulator" for the dev stage. Effort is relative (S small, M medium, L large); no calendar promises.
+Rule: **do not start a phase until the previous gate is accepted by you.** (You asked for the dev stage to proceed; each phase is still reported at its end.)
 
 ## Dependency overview
 
