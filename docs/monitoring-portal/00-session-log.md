@@ -237,3 +237,39 @@ Reactivated MONTEST (the account the user approved), ran the collector once in d
 ### L-059 · 2026-11-24 19:54 · Assistant · Action - Left in the dev database
 
 Flagged demo data from the verification run: 5 demo assets, 4 demo targets, simulated samples and facts (daily partition tables for the next 7 days), collector row collector-dev-sim, inactive MONTEST. All invisible in live mode.
+
+### L-060 · 2026-11-24 20:32 · User · Answer - Continue?
+
+Yes, continue
+
+### L-061 · 2026-11-24 20:32 · Assistant · Action - Hyper-V adapter (simulated)
+
+Added app/mon_hyperv.py (fixed read-only script, strict parser), simulated guests for DEMO-HV-01 (running, off, old checkpoint 45 days, replication warning), generic collector polling for windows and hyperv targets. Coverage metrics renamed to vm_cpu_used_pct, vm_memory_used_pct, checkpoint_age, replication_health; all 'Simulated only'.
+
+### L-062 · 2026-11-24 20:32 · Assistant · Action - Alert engine, notifications, e-mail (Phase 3)
+
+Added app/mon_alerts.py and routes_mon_alerts.py: rules with for-duration and hysteresis, DB-enforced de-duplication, reopen window, flap suppression, maintenance windows, ack/assign/note/resolve, append-only alert_event, notification outbox (portal always; e-mail only when SMTP on + recipients + successful test + switched on), critical immediate / warning digest, retry with back-off and give-up, demo never e-mailed, 6 starter rules installed OFF. Runs from the portal scheduler (job monitoring_alerts) because the portal holds the SMTP secret.
+
+### L-063 · 2026-11-24 20:32 · Assistant · Action - Browser verification (Alerts page)
+
+With MONTEST reactivated: demo mode, collector run (3 windows hosts + hyper-v host polled, SRV-OLD failed), starter rules added from the UI, 'Host sends no data' switched on through the dialog, checkpoint rule through the same API, rules evaluated: critical no-data alert for DEMO-SRV-OLD (email 'Not sent: Demo data is never e-mailed') and warning for DEMO-VM-OLD (45 days). Alert detail shows history and who was told; Acknowledge changed the state; e-mail panel says 'Set-up needed' with reasons. 0 e-mails sent.
+
+### L-064 · 2026-11-24 20:32 · Assistant · Finding - Test-data coupling found and fixed twice
+
+Two of my tests depended on polling state my own browser runs left in the dev database (target failure counts, no-data alerts for demo targets). Fixed by resetting that state inside each test's rolled-back transaction. Rule: tests must not assume dev data.
+
+### L-065 · 2026-11-24 20:32 · Assistant · Action - Cleanup and what is left in the dev database
+
+All rules switched off, mode back to live, MONTEST inactive (not deleted), 8431 server stopped, 8420 untouched. Left (demo-flagged, invisible in live): demo assets/targets/samples/facts/partitions, collector row collector-dev-sim, 6 starter rules (off), 2 demo alerts with their events/notifications (events are append-only by design), inactive MONTEST.
+
+### L-066 · 2026-11-24 20:32 · Assistant · Finding - Not verified in a browser
+
+The small change that disables the Measurement/Threshold boxes for a 'no data' rule was added after the browser run and only built, not viewed.
+
+### L-067 · 2026-11-24 20:42 · User · Answer - Q-01 database host + continue
+
+yes 10.205.64.47
+
+### L-068 · 2026-11-24 20:42 · Assistant · Decision - Database host confirmed
+
+Physical database server is 10.205.64.47 (Windows Server 2019), as in the project notes. The prompt's 10.205.65.47 / Windows Server 2022 is rejected. A-01 and F-02 closed. Host and port stay in configuration only. The 'yes' also answers 'carry on with reachability, silence check and SNMP next?'.

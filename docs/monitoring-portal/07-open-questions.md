@@ -9,7 +9,7 @@ Each has a recommended default. If you reply "accept defaults", the defaults are
 - **Question:** Which is right for the physical database server: 10.205.64.47 / Windows Server 2019 (project CLAUDE.md) or 10.205.65.47 / Windows Server 2022 (the prompt)?
 - **Why it matters:** Different subnet changes firewall rules and routing between the VM and the DB; the OS changes PostgreSQL service and backup details.
 - **Recommended default:** Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only.
-- **Answer:** Accepted recommended default: Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only.
+- **Answer:** 10.205.64.47 (Windows Server 2019) - confirmed by the user 2026-11-24
 
 ## B. Architecture
 

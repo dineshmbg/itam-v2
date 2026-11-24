@@ -1,0 +1,6 @@
+{"log":[
+{"who":"User","kind":"Answer","topic":"Q-01 database host + continue","text":"yes 10.205.64.47"},
+{"who":"Assistant","kind":"Decision","topic":"Database host confirmed","text":"Physical database server is 10.205.64.47 (Windows Server 2019), as in the project notes. The prompt's 10.205.65.47 / Windows Server 2022 is rejected. A-01 and F-02 closed. Host and port stay in configuration only. The 'yes' also answers 'carry on with reachability, silence check and SNMP next?'."}
+],
+"questions":[{"id":"Q-01","status":"Answered","answer":"10.205.64.47 (Windows Server 2019) - confirmed by the user 2026-11-24"}],
+"findings":[{"id":"F-02","status":"Closed","action":"Closed: user confirmed 10.205.64.47 / Windows Server 2019."}]}

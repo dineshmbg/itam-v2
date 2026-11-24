@@ -4,7 +4,7 @@ These are **assumptions, not verified facts**. Each is configurable and must be 
 
 | # | Assumption | Source | Check in |
 |---|---|---|---|
-| A-01 | Database host is 10.205.64.47 / Windows Server 2019 (project notes), not 10.205.65.47 / WS2022. Host and port live in config only. | Q-01 | P0 read-only connectivity check; **you may still correct this** |
+| A-01 | **CONFIRMED by you (2026-11-24):** database host is 10.205.64.47 / Windows Server 2019, not 10.205.65.47 / WS2022. Host and port live in config only. | Q-01 | production validation: read-only connectivity check |
 | A-02 | Monitoring is a module of the existing ITAM portal (shared login, UI shell, release pipeline); new schema `mon`. | Q-02 | P1 |
 | A-03 | Collectors run in a separate container on the Ubuntu VM; a Windows-side helper only if WinRM proves insufficient. | Q-03 | P0 |
 | A-04 | WinRM over HTTPS with one dedicated read-only account; nothing is enabled on any server by the tool - you run the steps. | Q-04 | P0 pilot host |
