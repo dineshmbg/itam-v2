@@ -23,11 +23,11 @@ export function mountMonitoring(root) {
 
   async function load() {
     try {
-      const [me, status, caps, assets] = await Promise.all([get('/api/mon/me'), get('/api/mon/status'), get('/api/mon/capabilities'), get('/api/mon/assets')]);
+      const [me, status, caps, assets, health] = await Promise.all([get('/api/mon/me'), get('/api/mon/status'), get('/api/mon/capabilities'), get('/api/mon/assets'), get('/api/mon/selfcheck')]);
       let people = null;
       try { people = await get('/api/mon/grants'); } catch { /* only administrators may see this panel */ }
       if (dead) return;
-      draw(me, status, caps, people, assets);
+      draw(me, status, caps, people, assets, health);
     } catch (e) { if (!dead) { banner.replaceChildren(); body.replaceChildren(errorBlock(e, load)); } }
   }
 
@@ -99,7 +99,7 @@ export function mountMonitoring(root) {
           t ? h('p', { class: 'muted small' }, `Polling every ${t.interval_s} s. Last attempt: ${t.last_poll_at ? when(t.last_poll_at) : 'never'}. Last success: ${t.last_ok_at ? when(t.last_ok_at) : 'never'}.`, t.last_error ? ` Last error: ${t.last_error}` : '') : h('p', { class: 'muted small' }, 'No monitoring is set up for this asset.'),
           mrows.length ? table(['Measurement', 'Value', 'Measured', 'Freshness', 'Source'], mrows) : h('p', { class: 'empty' }, 'No measurements received in the last 24 hours.'),
           frows.length ? [h('h3', null, 'What the source reported about it'), table(['Item', 'Value', 'Source', 'Seen'], frows)] : null,
-          h('p', { class: 'muted small' }, 'Health states (healthy / warning / critical) arrive with alert rules; until then this view shows only what was measured and how recent it is.')) });
+          h('p', { class: 'muted small' }, 'This view shows only what was measured and how recent it is. Problems are raised as alerts (see the Alerts page), according to the rules switched on there.')) });
     } catch (e) { toast(e.message, 'bad'); }
   }
 
@@ -111,9 +111,31 @@ export function mountMonitoring(root) {
       rows.length ? table(['Name', 'Type', 'Operating system', 'Last data', 'Data', 'Last poll problem'], rows) : h('p', { class: 'empty' }, 'No assets yet. Switch to demo data to see how this page will look.'));
   }
 
-  function draw(me, status, caps, people, assets) {
+  const ago = (s) => (s == null ? 'never' : s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${(s / 3600).toFixed(1)} h ago`);
+  const mb = (b) => (b < 1024 ** 2 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
+  function healthPanel(hl) {
+    const ok = (t) => h('span', { class: 'badge ok' }, icon('checkmark--filled'), t), warn = (t) => h('span', { class: 'badge warn' }, icon('warning'), t), bad = (t) => h('span', { class: 'badge bad' }, icon('error--filled'), t), mute = (t) => h('span', { class: 'badge mute' }, icon('help'), t);
+    const e = hl.engine, q = hl.queue, t = hl.targets, d = hl.data, s = hl.silence_check, c = hl.collectors;
+    const engAge = e.last_tick_at ? (Date.now() - Date.parse(e.last_tick_at)) / 1000 : null;
+    const row = (what, badge, detail) => h('tr', null, h('td', null, what), h('td', null, badge), h('td', null, detail));
+    const rows = [
+      row('Collector', !c.length ? mute('None yet') : c.some((x) => x.freshness === 'ok') ? ok('Reporting') : bad('Silent'), c.length ? c.map((x) => `${x.name}: last heartbeat ${x.last_heartbeat_at ? when(x.last_heartbeat_at) : 'never'}`).join('; ') : 'No collector has ever reported.'),
+      row('Alert engine', !e.rules_enabled ? mute('No rules on') : e.last_tick_at == null ? bad('Never ran') : engAge > 300 ? bad('Silent') : e.ok === false ? bad('Last run failed') : ok('Running'),
+        e.rules_enabled ? `${e.rules_enabled} rule(s) on; last run ${ago(engAge)}${e.error ? ` - ${e.error}` : ''}` : 'Switch on at least one rule on the Alerts page for alerts to be raised.'),
+      row('E-mail queue', q.email_failed_24h ? bad(`${q.email_failed_24h} failed`) : q.email_pending ? warn(`${q.email_pending} waiting`) : ok('Empty'),
+        `${q.email_pending} waiting${q.oldest_pending_age_s ? ` (oldest ${ago(q.oldest_pending_age_s)})` : ''}; ${q.email_failed_24h} failed and ${q.email_skipped_24h} not sent in the last 24 h`),
+      row('Polling', t.failing ? warn(`${t.failing} failing`) : t.enabled ? ok('All answering') : mute('Nothing on'), `${t.enabled} switched on; ${t.failing} failing; ${t.never_polled} not tried yet`),
+      row('Data', d.partition_days_ahead < 2 ? warn('Storage not prepared') : ok('Prepared'), `${d.samples_last_hour} measurements in the last hour; storage ready for ${d.partition_days_ahead} more day(s); monitoring tables use ${mb(d.mon_schema_bytes)}`),
+      row('Independent "portal silent" check', s.state === 'ok' ? ok('Seen') : s.state === 'stale' ? bad('Not heard lately') : warn('Not in place'),
+        s.state === 'never' ? 'No outside check has ever contacted this portal. Until one runs on ANOTHER machine, a dead server means no alert at all. Set it up: deploy/host/Check-MonitoringPulse.ps1.'
+          : `Last contact ${when(s.last_seen_at)} from ${s.from || 'unknown'}.${s.state === 'stale' ? ' It should call every few minutes - is its scheduled task running?' : ''}`),
+      row('Old data clean-up', mute('Not built'), hl.retention)];
+    return panel('Is monitoring itself working?', { cls: 'span-12', flush: true, hint: 'checks the checker' }, table(['Part', 'State', 'Detail'], rows));
+  }
+
+  function draw(me, status, caps, people, assets, health) {
     banner.replaceChildren(modeBanner(status, me.grants.includes('admin') && !!people));
-    body.replaceChildren(summary(status), assetsPanel(assets), collectors(status), coverage(caps), ...(people ? [access(people)] : []));
+    body.replaceChildren(summary(status), healthPanel(health), assetsPanel(assets), collectors(status), coverage(caps), ...(people ? [access(people)] : []));
   }
 
   load();

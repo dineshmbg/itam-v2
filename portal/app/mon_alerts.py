@@ -12,7 +12,9 @@ import re
 
 from psycopg.rows import dict_row
 
-from . import auth, db, mailer, mon_adapters
+import time
+
+from . import auth, db, mailer, mon, mon_adapters
 
 CONDITIONS = ("gt", "lt", "eq", "no_data")
 SEVERITIES = ("warning", "critical")
@@ -439,9 +441,16 @@ def dispatch(now=None):
 
 
 def tick():
-    """The scheduler's one call: evaluate every enabled rule, then send what is queued."""
-    evaluate()
-    dispatch()
+    """The scheduler's one call: evaluate every enabled rule, then send what is queued. Records that it ran (and whether it worked) so a silent engine is noticed."""
+    t0, n, err = time.monotonic(), 0, None
+    try:
+        n = evaluate()
+        dispatch()
+    except Exception as e:  # noqa: BLE001 - recorded, then re-raised so the scheduler logs it as before
+        err = f"{type(e).__name__}: {e}"[:300]
+        raise
+    finally:
+        mon.record_engine(err is None, n, err, (time.monotonic() - t0) * 1000)
 
 
 # ---------------------------------------------------------------- reading

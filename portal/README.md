@@ -913,3 +913,13 @@ Everything runs on this PC against a **simulator**; no server is contacted. Real
 - **Starter rules** (6, installed switched OFF from the Alerts page): host sends no data, disk low, CPU high, clock far off, VM checkpoint over 30 days, VM replication unhealthy.
 - **Pages**: Monitoring > Alerts (open alerts with evidence and history, rules, maintenance windows, e-mail set-up). Menu entry is administrators-only for now; granted Users can use the API.
 - **Tests**: `tests/test_mon_hyperv.py`, `tests/test_mon_alerts.py`.
+
+## Is monitoring itself working? (2026-11-24, dev stage)
+
+The portal and its database share one physical host, so if that host dies nothing inside the portal can say so. Two pieces cover that:
+
+- **Pulse** (`GET /api/mon/pulse`, public on purpose, like `/api/health`): `200` when monitoring is alive, `503` when a collector has gone silent, the alert engine has not run for 5 minutes (or its last run failed), or the database cannot be reached. It names nothing about the estate (only ok / configured / problems / time). Each call is remembered (at most once a minute) so the page can say whether an outside check is really in place.
+- **Outside check** (`deploy/host/Check-MonitoringPulse.ps1`) for a machine that is NOT the portal VM or its database host: asks the pulse every few minutes, e-mails after 2 bad checks in a row, repeats every 6 h while bad, and says when it recovers. Pin the portal's self-signed certificate with `-CertThumbprint` (only that certificate is trusted). No password is stored; use `-DryRun` to test. Tried here on PowerShell 7 and Windows PowerShell 5.1 against a local portal (closed port, 503, healthy, recovery, right / wrong / no thumbprint); **not** tried on PowerShell 4 or a 2012 R2 server, with a real mail relay, or from Task Scheduler.
+- **Self-check panel** (Monitoring page, `GET /api/mon/selfcheck`): collector heartbeat, alert-engine last run, e-mail queue (waiting / failed / not sent), polling failures, data and storage readiness, whether the outside check has been seen, and a plain note that old data is not deleted yet (the clean-up job is not built).
+- The alert engine records every run (`mon_engine` setting) so "stopped running" can be told from "nothing to report".
+- Tests: `tests/test_mon_health.py`.

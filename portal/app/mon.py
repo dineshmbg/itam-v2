@@ -244,7 +244,7 @@ def assets(limit=100, offset=0):
     for r in rows:
         r["data"] = data_state(r["enabled"], r["last_sample_at"], r["interval_s"] or 60)
     return {"mode": "demo" if demo else "live", "total": db.one("SELECT COUNT(*) n FROM mon.asset WHERE is_demo = %s", [demo])["n"], "limit": limit, "offset": offset, "rows": rows,
-            "note": "'Data' says whether numbers are arriving, not whether the asset is healthy. Health states arrive with alert rules (Phase 3)."}
+            "note": "'Data' says whether numbers are arriving, not whether the asset is healthy. Problems are raised as alerts (see the Alerts page)."}
 
 
 def asset_detail(asset_id):
@@ -261,3 +261,84 @@ def asset_detail(asset_id):
     return {"mode": "demo" if demo else "live", "asset": a, "metrics": metrics,
             "facts": db.query("SELECT key, value, source, observed_at FROM mon.asset_fact WHERE asset_id = %s ORDER BY key, source", [a["asset_id"]]),
             "targets": db.query("SELECT adapter, enabled, interval_s, last_poll_at, last_ok_at, last_error, consecutive_failures FROM mon.target WHERE asset_id = %s ORDER BY adapter", [a["asset_id"]])}
+
+
+# ---------------------------------------------------------------- is monitoring itself working?
+ENGINE_KEY, PULSE_KEY = "mon_engine", "mon_pulse_seen"
+ENGINE_STALE_S = 300             # the alert engine runs about every 30 s; silent for 5 minutes = a problem
+SILENCE_CHECK_STALE_S = 900      # an outside check that has not called for 15 minutes is not doing its job
+
+
+def _setting(key):
+    r = db.one("SELECT value FROM portal_setting WHERE key = %s", [key])
+    return r["value"] if r else {}
+
+
+def _put_setting(key, value, by):
+    with db.write() as con:
+        con.execute("INSERT INTO portal_setting (key, value, updated_by) VALUES (%s,%s::jsonb,%s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), updated_by = EXCLUDED.updated_by",
+                    (key, json.dumps(value, default=str), by))
+
+
+def record_engine(ok, evaluated, error, duration_ms, now=None):
+    """The alert engine writes this every time it runs (also when it fails), so 'it stopped running' can be told apart from 'nothing to report'."""
+    _put_setting(ENGINE_KEY, {"last_tick_at": (now or dt.datetime.now(dt.timezone.utc)).isoformat(), "ok": bool(ok), "evaluated": int(evaluated), "error": error, "duration_ms": int(duration_ms)}, "engine")
+
+
+def engine_state(now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    s = _setting(ENGINE_KEY)
+    at = dt.datetime.fromisoformat(s["last_tick_at"]) if s.get("last_tick_at") else None
+    return {"last_tick_at": at, "age_s": None if at is None else (now - at).total_seconds(), "ok": s.get("ok"), "error": s.get("error"), "evaluated": s.get("evaluated"), "duration_ms": s.get("duration_ms"),
+            "rules_enabled": db.one("SELECT COUNT(*) n FROM mon.alert_rule WHERE enabled")["n"]}
+
+
+def pulse(now=None):
+    """What an independent outside check asks: is monitoring alive? Deliberately tiny and free of names or numbers about the estate.
+    Raises if the database is unreachable (the route turns that into 503, which is also 'silent')."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    problems = []
+    cols = collectors()
+    eng = engine_state(now)
+    if cols and not any(c["freshness"] == "ok" for c in cols):
+        problems.append("No collector has reported recently.")
+    if eng["rules_enabled"]:
+        if eng["last_tick_at"] is None:
+            problems.append("The alert engine has never run.")
+        elif eng["age_s"] > ENGINE_STALE_S:
+            problems.append(f"The alert engine has not run for {int(eng['age_s'] // 60)} minutes.")
+        elif eng["ok"] is False:
+            problems.append("The alert engine's last run failed.")
+    return {"ok": not problems, "configured": bool(cols) or bool(eng["rules_enabled"]), "problems": problems, "checked_at": now.isoformat()}
+
+
+def record_pulse_seen(ip, now=None):
+    """Remember that an outside check called (at most once a minute), so the page can say whether the 'portal went silent' check is really in place."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    last = _setting(PULSE_KEY)
+    if last.get("at") and (now - dt.datetime.fromisoformat(last["at"])).total_seconds() < 60:
+        return False
+    _put_setting(PULSE_KEY, {"at": now.isoformat(), "from": str(ip or "")[:64]}, "pulse")
+    return True
+
+
+def selfcheck(now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    one = lambda sql, p=None: db.one(sql, p)           # noqa: E731
+    seen = _setting(PULSE_KEY)
+    seen_at = dt.datetime.fromisoformat(seen["at"]) if seen.get("at") else None
+    silence = "never" if seen_at is None else "ok" if (now - seen_at).total_seconds() <= SILENCE_CHECK_STALE_S else "stale"
+    q = one("""SELECT COUNT(*) FILTER (WHERE status = 'pending') pending, EXTRACT(EPOCH FROM (%s - MIN(created_at) FILTER (WHERE status = 'pending'))) oldest,
+                      COUNT(*) FILTER (WHERE status = 'failed' AND created_at > %s - interval '1 day') failed, COUNT(*) FILTER (WHERE status = 'skipped' AND created_at > %s - interval '1 day') skipped
+               FROM mon.notification WHERE channel = 'email'""", [now, now, now])
+    t = one("""SELECT COUNT(*) enabled, COUNT(*) FILTER (WHERE consecutive_failures > 0) failing, COUNT(*) FILTER (WHERE last_poll_at IS NULL) never,
+                      EXTRACT(EPOCH FROM (%s - MIN(last_ok_at))) oldest_ok FROM mon.target WHERE enabled""", [now])
+    return {"collectors": collectors(), "engine": engine_state(now),
+            "queue": {"email_pending": q["pending"], "oldest_pending_age_s": q["oldest"], "email_failed_24h": q["failed"], "email_skipped_24h": q["skipped"]},
+            "targets": {"enabled": t["enabled"], "failing": t["failing"], "never_polled": t["never"], "oldest_success_age_s": t["oldest_ok"]},
+            "data": {"samples_last_hour": one("SELECT COUNT(*) n FROM mon.sample WHERE ts > %s - interval '1 hour'", [now])["n"],
+                     "partition_days_ahead": one("""SELECT COUNT(*) n FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid WHERE i.inhparent = 'mon.sample'::regclass AND c.relname ~ '^sample_[0-9]{8}$'
+                                                    AND to_date(substr(c.relname, 8), 'YYYYMMDD') >= (%s AT TIME ZONE 'UTC')::date""", [now])["n"],
+                     "mon_schema_bytes": int(one("SELECT COALESCE(SUM(pg_total_relation_size(c.oid)), 0) b FROM pg_class c WHERE c.relnamespace = 'mon'::regnamespace AND c.relkind = 'r'")["b"])},
+            "silence_check": {"state": silence, "last_seen_at": seen_at, "from": seen.get("from")},
+            "retention": "Old measurements are not deleted yet: the clean-up job is not built, so the data table only grows."}
