@@ -102,7 +102,7 @@ def test_demo_rows_are_flagged_and_never_mixed_with_live(box):
     mon.set_mode("demo", "T")
     mon.set_mode("demo", "T")                      # idempotent
     s = mon.status()
-    assert s["mode"] == "demo" and s["assets"]["total"] == len(mon.DEMO_ASSETS) and s["assets"]["monitored"] == 4
+    assert s["mode"] == "demo" and s["assets"]["total"] == len(mon.DEMO_ASSETS) and s["assets"]["monitored"] == 5
     hosts = {r[0] for r in box.execute("SELECT hostname FROM mon.asset WHERE is_demo").fetchall()}
     assert hosts == {h for h, *_ in mon.DEMO_ASSETS} and all(h.startswith("DEMO-") for h in hosts)
     assert box.execute("SELECT is_demo FROM mon.asset WHERE asset_id = %s", (live,)).fetchone()[0] is False

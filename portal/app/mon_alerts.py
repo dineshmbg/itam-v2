@@ -73,6 +73,10 @@ STARTER_RULES = [   # all installed DISABLED: an administrator reviews and switc
          description="The host's clock differs from the collector's by over a minute (includes network delay). Wrong time makes logs and certificates unreliable."),
     dict(name="VM checkpoint older than 30 days", metric="checkpoint_age", condition="gt", threshold=30, clear_threshold=29, for_s=0, severity="warning",
          description="An old checkpoint slows the VM and can fill the disk."),
+    dict(name="Switch port down (switched on)", metric="interface_state", condition="lt", threshold=1, clear_threshold=1, for_s=120, severity="warning", email=True,
+         description="A port that is switched on has had no link for 2 minutes. Ports an administrator switched off are never counted."),
+    dict(name="Switch port errors", metric="interface_errors", condition="gt", threshold=10, clear_threshold=2, for_s=600, severity="warning",
+         description="More than 10 errors a second for 10 minutes: usually a bad cable, a duplex mismatch or a failing transceiver."),
     dict(name="VM replication unhealthy", metric="replication_health", condition="lt", threshold=1, clear_threshold=1, for_s=600, severity="warning", email=True,
          description="A replicated VM reports a replication health other than Normal for 10 minutes."),
 ]

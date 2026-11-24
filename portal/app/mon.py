@@ -57,6 +57,12 @@ DDL = [
     "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_ok_at TIMESTAMPTZ",
     "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_error TEXT",
     "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS consecutive_failures INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS state JSONB NOT NULL DEFAULT '{}'::jsonb",       # what the adapter needs to remember between polls (counter readings)
+    # what the network says about itself: neighbours and address tables. Never overwritten with guesses; staleness is read from last_seen.
+    """CREATE TABLE IF NOT EXISTS mon.evidence (
+          asset_id BIGINT NOT NULL REFERENCES mon.asset (asset_id), kind TEXT NOT NULL CHECK (kind IN ('lldp','cdp','arp','mac')), key TEXT NOT NULL,
+          local_if TEXT, remote TEXT, detail JSONB NOT NULL DEFAULT '{}'::jsonb, source TEXT NOT NULL, first_seen TIMESTAMPTZ NOT NULL, last_seen TIMESTAMPTZ NOT NULL,
+          PRIMARY KEY (asset_id, kind, key))""",
     # what a source told us about an asset, kept per source so sources never overwrite each other (provenance)
     """CREATE TABLE IF NOT EXISTS mon.asset_fact (
           asset_id BIGINT NOT NULL REFERENCES mon.asset (asset_id), key TEXT NOT NULL, value TEXT, source TEXT NOT NULL,
@@ -179,6 +185,9 @@ def seed_demo(con):
                    WHERE is_demo AND asset_type = ANY(%s) ON CONFLICT (asset_id, adapter) DO NOTHING""", (list(WINDOWS_TYPES),))
     con.execute("""INSERT INTO mon.target (asset_id, adapter, interval_s, enabled) SELECT asset_id, 'hyperv', 60, TRUE FROM mon.asset
                    WHERE is_demo AND asset_type = 'HYPERVISOR' ON CONFLICT (asset_id, adapter) DO NOTHING""")
+    # the demo switch is "simulated-safe": its four safeguards are marked confirmed only because nothing real is ever contacted for a demo asset
+    con.execute("""INSERT INTO mon.target (asset_id, adapter, interval_s, enabled, safeguards) SELECT asset_id, 'snmp', 60, TRUE, %s::jsonb FROM mon.asset
+                   WHERE is_demo AND asset_type = 'NETWORK_DEVICE' ON CONFLICT (asset_id, adapter) DO NOTHING""", (json.dumps({k: True for k in SNMP_SAFEGUARDS}),))
 
 
 # ---------------------------------------------------------------- collector health
@@ -239,7 +248,7 @@ def assets(limit=100, offset=0):
     rows = db.query(
         """SELECT a.asset_id, a.hostname, a.asset_type, a.os_name, a.lifecycle, a.origin, t.enabled, t.interval_s, t.last_poll_at, t.last_ok_at, t.last_error, t.consecutive_failures,
                   (SELECT max(s.ts) FROM mon.sample s WHERE s.asset_id = a.asset_id AND s.ts > now() - interval '1 day') AS last_sample_at
-           FROM mon.asset a LEFT JOIN mon.target t ON t.asset_id = a.asset_id AND t.adapter = 'windows'
+           FROM mon.asset a LEFT JOIN LATERAL (SELECT * FROM mon.target x WHERE x.asset_id = a.asset_id ORDER BY x.enabled DESC, x.interval_s LIMIT 1) t ON TRUE
            WHERE a.is_demo = %s ORDER BY a.hostname LIMIT %s OFFSET %s""", [demo, limit, offset])
     for r in rows:
         r["data"] = data_state(r["enabled"], r["last_sample_at"], r["interval_s"] or 60)
@@ -260,7 +269,9 @@ def asset_detail(asset_id):
         m.update(name=name, instance=inst, freshness=freshness(m["ts"], m["interval_s"]))
     return {"mode": "demo" if demo else "live", "asset": a, "metrics": metrics,
             "facts": db.query("SELECT key, value, source, observed_at FROM mon.asset_fact WHERE asset_id = %s ORDER BY key, source", [a["asset_id"]]),
-            "targets": db.query("SELECT adapter, enabled, interval_s, last_poll_at, last_ok_at, last_error, consecutive_failures FROM mon.target WHERE asset_id = %s ORDER BY adapter", [a["asset_id"]])}
+            "targets": db.query("SELECT adapter, enabled, interval_s, last_poll_at, last_ok_at, last_error, consecutive_failures FROM mon.target WHERE asset_id = %s ORDER BY adapter", [a["asset_id"]]),
+            "evidence": db.query("SELECT kind, local_if, remote, detail, source, first_seen, last_seen FROM mon.evidence WHERE asset_id = %s ORDER BY kind, local_if, remote LIMIT 300", [a["asset_id"]]),
+            "evidence_counts": {r["kind"]: r["n"] for r in db.query("SELECT kind, COUNT(*) n FROM mon.evidence WHERE asset_id = %s GROUP BY kind", [a["asset_id"]])}}
 
 
 # ---------------------------------------------------------------- is monitoring itself working?

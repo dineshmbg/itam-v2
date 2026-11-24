@@ -15,6 +15,15 @@ class TransportError(Exception):
     pass
 
 
+class SnmpTransport:
+    """The real SNMPv2c reader. NOT implemented. When it is, it may only issue GET / GETNEXT / GETBULK (mon_snmp.assert_read_only) and gets the community
+    from a Podman secret named by the target's credential reference - never from the database, a URL or a log."""
+    source = "snmp"
+
+    def run(self, target, script, now):
+        raise TransportError("The SNMP transport is not implemented yet (it is validated against a real device in the production stage).")
+
+
 class WinRMTransport:
     source = "winrm"
 
@@ -52,6 +61,8 @@ class SimTransport:
     def run(self, target, script, now):
         if target.get("adapter") == "hyperv":
             return _hyperv(target, now)
+        if target.get("adapter") == "snmp":
+            return _snmp(target, now)
         p = PROFILES.get(target["hostname"])
         if p is None:
             raise TransportError("No simulated profile for this demo host.")
@@ -86,6 +97,37 @@ def _hyperv(target, now):
 
 
 
+# DEMO-SW-CORE: (port, admin, oper, speed Mb/s, in Mb/s, out Mb/s, input errors per second)
+SWITCHES = {
+    "DEMO-SW-CORE": [("ge-0/0/0", "up", "up", 1000, 300, 120, 0), ("ge-0/0/1", "up", "up", 1000, 50, 600, 0), ("ge-0/0/2", "up", "up", 1000, 10, 10, 2),
+                     ("ge-0/0/3", "up", "down", 1000, 0, 0, 0), ("ge-0/0/4", "down", "down", 1000, 0, 0, 0), ("ge-0/0/5", "up", "up", 1000, 1, 1, 0),
+                     ("xe-0/1/0", "up", "up", 10000, 2000, 1500, 0), ("ae0", "up", "up", 20000, 3000, 4000, 0)],
+}
+
+
+def _snmp(target, now):
+    ports = SWITCHES.get(target["hostname"])
+    if ports is None:
+        raise TransportError("This simulated host is not a network device.")
+    t = now.timestamp()
+    ifs = [{"name": n, "admin": a, "oper": o, "speed_mbps": sp, "in_octets": int(i * 1e6 / 8 * t), "out_octets": int(u * 1e6 / 8 * t), "in_errors": int(e * t), "out_errors": 0}
+           for n, a, o, sp, i, u, e in ports]
+    mac = lambda n: "02:00:00:00:00:%02x" % n
+    return json.dumps({
+        "schema": 1, "collected_at": now.isoformat(), "counter_bits": 64,
+        "system": {"name": target["hostname"].lower(), "descr": "Juniper Networks, Inc. (simulated switch)", "vendor": "juniper", "uptime_s": 87 * 86400 + 3600},
+        "interfaces": ifs,
+        "health": {"cpu_pct": round(14 + _wave(target["hostname"], now, 5, 6), 1), "memory_pct": 38.0, "temperatures": [{"name": "Routing Engine", "celsius": 41}, {"name": "PSU 0", "celsius": 36}],
+                   "supplies": [{"name": "0", "ok": True}, {"name": "1", "ok": True}], "fans": [{"name": "Tray 0", "ok": True}]},
+        "lldp": [{"local_if": "ge-0/0/0", "chassis_id": mac(11), "port_id": "ens1", "sys_name": "DEMO-HV-01"}, {"local_if": "xe-0/1/0", "chassis_id": mac(99), "port_id": "xe-0/1/1", "sys_name": "DEMO-SW-EDGE"}],
+        "cdp": {"error": "unsupported"},
+        "arp": [{"ip": "192.0.2.11", "mac": mac(11), "if": "ge-0/0/0"}, {"ip": "192.0.2.12", "mac": mac(12), "if": "ge-0/0/1"}, {"ip": "192.0.2.21", "mac": mac(21), "if": "ge-0/0/0"}],
+        "mac_table": [{"mac": mac(11), "vlan": 10, "port": "ge-0/0/0"}, {"mac": mac(21), "vlan": 10, "port": "ge-0/0/0"}, {"mac": mac(12), "vlan": 20, "port": "ge-0/0/1"}, {"mac": mac(99), "vlan": 1, "port": "xe-0/1/0"}],
+    })
+
+
 def for_target(target):
-    return SimTransport() if target["is_demo"] else WinRMTransport()
+    if target["is_demo"]:
+        return SimTransport()
+    return SnmpTransport() if target.get("adapter") == "snmp" else WinRMTransport()
 

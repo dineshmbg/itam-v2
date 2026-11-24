@@ -31,10 +31,14 @@ CAPABILITIES = [
     ("hyperv", "checkpoint_age", "days", 300, "Oldest checkpoint of each VM; a VM with none has no value (absent, not zero)"),
     ("hyperv", "replication_health", "state", 300, "Only where replication is configured; 1 = normal, 0.5 = warning, 0 = critical"),
     ("hyperv", "cluster_state", "state", 300, "Only on clustered hosts"),
-    ("snmp", "interface_state", "state", 60, ""),
-    ("snmp", "interface_utilisation", "%", 60, "64-bit counters; wrap handled"),
-    ("snmp", "interface_errors", "count/s", 60, ""),
-    ("snmp", "device_health", "state", 300, "CPU, memory, temperature, power, fans - only where the vendor MIB exposes them"),
+    ("snmp", "interface_state", "state", 60, "1 = up, 0 = down while switched on, 2 = switched off by an administrator (never alert on 2)"),
+    ("snmp", "interface_utilisation", "%", 60, "Busiest direction against link speed. Needs two polls and a known speed; 64-bit counters only; a counter reset skips one round"),
+    ("snmp", "interface_errors", "count/s", 60, "Input plus output errors per second, derived from counters"),
+    ("snmp", "uptime", "seconds", 300, ""),
+    ("snmp", "device_cpu_pct", "%", 300, "Only where the vendor MIB exposes it"),
+    ("snmp", "device_memory_pct", "%", 300, "Only where the vendor MIB exposes it"),
+    ("snmp", "device_temperature", "celsius", 300, "Per sensor, only where exposed"),
+    ("snmp", "device_power_fan_state", "state", 300, "Per power supply or fan: 1 = ok, 0 = fault; only where exposed"),
     ("snmp", "lldp_cdp_neighbours", "evidence", 600, "Used as topology evidence"),
     ("snmp", "arp_mac_tables", "evidence", 600, "Used as topology and subnet evidence"),
     ("icmp_tcp", "reachability", "state", 60, "No reply is 'No response', never 'Down' on its own"),
@@ -43,7 +47,9 @@ CAPABILITIES = [
 
 
 # built and tested against synthetic documents; none has touched a real host
-SIMULATED = {("windows", m) for m in ("cpu_utilisation", "memory_used", "disk_free", "disk_latency", "service_state", "uptime", "time_offset", "pending_reboot")} | {("hyperv", m) for m in ("vm_state", "vm_cpu_used_pct", "vm_memory_used_pct", "checkpoint_age", "replication_health")}
+SIMULATED = {("windows", m) for m in ("cpu_utilisation", "memory_used", "disk_free", "disk_latency", "service_state", "uptime", "time_offset", "pending_reboot")} | {("hyperv", m) for m in ("vm_state", "vm_cpu_used_pct", "vm_memory_used_pct", "checkpoint_age", "replication_health")} \
+    | {("snmp", m) for m in ("interface_state", "interface_utilisation", "interface_errors", "uptime", "device_cpu_pct", "device_memory_pct", "device_temperature",
+                              "device_power_fan_state", "lldp_cdp_neighbours", "arp_mac_tables")}
 
 
 def matrix():

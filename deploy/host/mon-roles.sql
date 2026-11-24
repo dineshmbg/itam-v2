@@ -23,6 +23,7 @@ GRANT SELECT ON mon.asset, mon.site, mon.target, mon.credential_ref, mon.kpi_reg
 GRANT SELECT, INSERT, UPDATE ON mon.collector TO mon_collector;
 GRANT SELECT, INSERT, UPDATE ON mon.asset_fact TO mon_collector;
 -- the collector may only record how its own polls went; it can never change what is monitored or how
-GRANT UPDATE (last_poll_at, last_ok_at, last_error, consecutive_failures) ON mon.target TO mon_collector;
+GRANT UPDATE (last_poll_at, last_ok_at, last_error, consecutive_failures, state) ON mon.target TO mon_collector;
+GRANT SELECT, INSERT, UPDATE ON mon.evidence TO mon_collector;
 GRANT INSERT ON mon.sample TO mon_collector;
 GRANT EXECUTE ON FUNCTION mon.ensure_sample_partitions(date, integer) TO mon_collector;

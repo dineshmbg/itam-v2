@@ -85,19 +85,46 @@ export function mountMonitoring(root) {
   const DATA = { fresh: ['ok', 'checkmark--filled', 'Data arriving'], stale: ['warn', 'warning', 'Stale - data stopped'], unknown: ['mute', 'help', 'Unknown - nothing received'], unmonitored: ['mute', 'close--outline', 'Not monitored'] };
   const QUALITY = { ok: '', denied: 'Permission denied', unsupported: 'Not supported', failed: 'Failed', partial: 'Partial' };
   const dataBadge = (k) => { const d = DATA[k]; return h('span', { class: 'badge ' + d[0] }, icon(d[1]), d[2]); };
-  const num = (m) => (m.value == null ? '—' : m.unit === 'bytes' ? `${(m.value / 1024 ** 3).toFixed(1)} GB` : m.unit === 'seconds' ? `${(m.value / 86400).toFixed(1)} days` : m.unit === 'bool' ? (m.value ? 'Yes' : 'No') : m.unit === 'state' ? (m.value ? 'Running' : 'Not running') : `${Math.round(m.value * 10) / 10} ${m.unit}`);
+  const STATE_TEXT = (m) => (m.name === 'replication_health' ? (m.value === 1 ? 'Normal' : m.value === 0.5 ? 'Warning' : 'Critical')
+    : m.name === 'device_power_fan_state' ? (m.value ? 'OK' : 'Fault') : (m.value ? 'Running' : 'Not running'));
+  const num = (m) => (m.value == null ? '—' : m.unit === 'bytes' ? `${(m.value / 1024 ** 3).toFixed(1)} GB` : m.unit === 'seconds' ? `${(m.value / 86400).toFixed(1)} days` : m.unit === 'bool' ? (m.value ? 'Yes' : 'No') : m.unit === 'state' ? STATE_TEXT(m) : `${Math.round(m.value * 10) / 10} ${m.unit}`);
+
+  const PORT_STATE = { 1: ['ok', 'Up'], 0: ['bad', 'Down'], 2: ['mute', 'Switched off'] };
+  function ifaceTable(d) {
+    const ports = {};
+    for (const m of d.metrics.filter((x) => x.name.startsWith('interface_') && x.instance)) (ports[m.instance] ||= {})[m.name] = m;
+    const names = Object.keys(ports).sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+    if (!names.length) return null;
+    const rows = names.map((n) => { const p = ports[n], st = p.interface_state, u = p.interface_utilisation, er = p.interface_errors;
+      return h('tr', null, h('td', null, n), h('td', null, st ? h('span', { class: 'badge ' + PORT_STATE[st.value][0] }, PORT_STATE[st.value][1]) : '—'),
+        h('td', null, u && u.value != null ? `${Math.round(u.value * 10) / 10} %` : '—'), h('td', null, er && er.value != null ? `${Math.round(er.value * 100) / 100} /s` : '—'),
+        h('td', null, st ? when(st.ts) : '—')); });
+    return h('div', null, h('h3', null, 'Ports'), table(['Port', 'Link', 'Busiest direction', 'Errors', 'Measured'], rows),
+      h('p', { class: 'muted small' }, '"Switched off" ports are never treated as a problem. A dash means there is no value (the first poll, an unknown link speed, or a counter reset) - never zero.'));
+  }
+
+  function evidenceTable(d) {
+    const nb = d.evidence.filter((e) => e.kind === 'lldp' || e.kind === 'cdp');
+    const c = d.evidence_counts || {};
+    if (!nb.length && !c.arp && !c.mac) return null;
+    const rows = nb.map((e) => h('tr', null, h('td', null, e.local_if || '—'), h('td', null, e.remote || '—'), h('td', null, e.detail.port_id || '—'), h('td', null, e.kind.toUpperCase()), h('td', null, when(e.last_seen))));
+    return h('div', null, h('h3', null, 'What the device says it is connected to'),
+      rows.length ? table(['Local port', 'Neighbour', 'Neighbour port', 'Learned by', 'Last seen'], rows) : null,
+      h('p', { class: 'muted small' }, `Address tables seen: ${c.arp || 0} ARP and ${c.mac || 0} MAC entries. Neighbours are what the device reported, not proof of how traffic travels.`));
+  }
 
   async function openAsset(a) {
     try {
       const d = await get(`/api/mon/assets/${a.asset_id}`);
-      const mrows = d.metrics.map((m) => h('tr', null, h('td', null, m.name, m.instance ? ` (${m.instance})` : ''), h('td', null, m.quality === 'ok' ? num(m) : h('span', { class: 'badge warn' }, icon('warning'), QUALITY[m.quality] || m.quality)),
+      const mrows = d.metrics.filter((m) => !m.name.startsWith('interface_')).map((m) => h('tr', null, h('td', null, m.name, m.instance ? ` (${m.instance})` : ''), h('td', null, m.quality === 'ok' ? num(m) : h('span', { class: 'badge warn' }, icon('warning'), QUALITY[m.quality] || m.quality)),
         h('td', null, when(m.ts)), h('td', null, h('span', { class: 'badge ' + (m.freshness === 'ok' ? 'ok' : 'warn') }, m.freshness === 'ok' ? 'Current' : 'Stale')), h('td', null, m.source === 'simulated' ? h('span', { class: 'badge mute' }, 'Simulated') : m.source)));
       const frows = d.facts.map((f) => h('tr', null, h('td', null, f.key), h('td', null, f.value), h('td', null, f.source === 'simulated' ? 'Simulated' : f.source), h('td', null, when(f.observed_at))));
       const t = d.targets[0];
       openModal({ title: d.asset.hostname, lead: d.mode === 'demo' ? 'Demo asset - every number below is simulated.' : 'Latest value of each measurement, with where and when it came from.', wide: true,
         body: h('div', null,
           t ? h('p', { class: 'muted small' }, `Polling every ${t.interval_s} s. Last attempt: ${t.last_poll_at ? when(t.last_poll_at) : 'never'}. Last success: ${t.last_ok_at ? when(t.last_ok_at) : 'never'}.`, t.last_error ? ` Last error: ${t.last_error}` : '') : h('p', { class: 'muted small' }, 'No monitoring is set up for this asset.'),
-          mrows.length ? table(['Measurement', 'Value', 'Measured', 'Freshness', 'Source'], mrows) : h('p', { class: 'empty' }, 'No measurements received in the last 24 hours.'),
+          mrows.length || ifaceTable(d) ? [mrows.length ? table(['Measurement', 'Value', 'Measured', 'Freshness', 'Source'], mrows) : null, ifaceTable(d)] : h('p', { class: 'empty' }, 'No measurements received in the last 24 hours.'),
+          evidenceTable(d),
           frows.length ? [h('h3', null, 'What the source reported about it'), table(['Item', 'Value', 'Source', 'Seen'], frows)] : null,
           h('p', { class: 'muted small' }, 'This view shows only what was measured and how recent it is. Problems are raised as alerts (see the Alerts page), according to the rules switched on there.')) });
     } catch (e) { toast(e.message, 'bad'); }

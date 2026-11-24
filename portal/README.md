@@ -923,3 +923,14 @@ The portal and its database share one physical host, so if that host dies nothin
 - **Self-check panel** (Monitoring page, `GET /api/mon/selfcheck`): collector heartbeat, alert-engine last run, e-mail queue (waiting / failed / not sent), polling failures, data and storage readiness, whether the outside check has been seen, and a plain note that old data is not deleted yet (the clean-up job is not built).
 - The alert engine records every run (`mon_engine` setting) so "stopped running" can be told from "nothing to report".
 - Tests: `tests/test_mon_health.py`.
+
+## SNMP switches (Juniper / Cisco, SNMPv2c) - dev stage, simulated data (2026-11-25)
+
+- **Read-only by construction** (`app/mon_snmp.py`): only GET / GETNEXT / GETBULK exist; any other operation (SET, INFORM, TRAP, anything unknown, in any spelling) is refused before a request could be built (`assert_read_only`). No transport has a write method (tested).
+- **Safeguards enforced twice**: the database refuses to switch an SNMP target on unless unique community, read-only view, collector-only source address and isolated management network are all confirmed; the collector checks again and sends nothing if one is missing. Community strings are never stored (a target holds only a credential NAME) and are scrubbed from error text.
+- **The real SNMP transport is NOT implemented** (a real device fails with "not implemented yet"). The adapter works on a normalised walk document (IF-MIB 64-bit counters, health, LLDP, CDP, ARP, MAC table); turning real OIDs into that document is the part that must be proven on a real device in the production stage. Everything else is tested on synthetic documents only.
+- **Rates from counters**: utilisation (busiest direction against link speed) and errors per second need two polls; a counter that goes down, a device that restarted (uptime went back), a gap of more than 5 intervals, an unknown link speed, or a device with only 32-bit counters gives NO value - never a negative, giant or zero number. Ports an administrator switched off show as "Switched off" (value 2) and are never treated as down.
+- **Evidence** (`mon.evidence`): LLDP / CDP neighbours and ARP / MAC entries, kept with first / last seen, bounded (512 neighbours, 5000 ARP, 5000 MAC entries per device) and with unsupported / denied recorded as such. Device-supplied text is stripped of control characters and length-limited, and shown as text, never HTML. Neighbours are what the device reported, not proof of how traffic travels.
+- Asset detail now shows a Ports table and "what the device says it is connected to". Starter rules added (off): switch port down (only ports switched on), switch port errors.
+- **Not built yet**: a screen to add a real device, its safeguards and its credential name (today targets exist only for the demo switch). That is the next thing needed before the production stage.
+- Tests: `tests/test_mon_snmp.py`.
