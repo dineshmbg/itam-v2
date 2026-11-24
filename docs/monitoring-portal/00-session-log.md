@@ -273,3 +273,23 @@ yes 10.205.64.47
 ### L-068 · 2026-11-24 20:42 · Assistant · Decision - Database host confirmed
 
 Physical database server is 10.205.64.47 (Windows Server 2019), as in the project notes. The prompt's 10.205.65.47 / Windows Server 2022 is rejected. A-01 and F-02 closed. Host and port stay in configuration only. The 'yes' also answers 'carry on with reachability, silence check and SNMP next?'.
+
+### L-069 · 2026-11-24 20:49 · User · Answer - Next piece
+
+Silence check + self-monitor
+
+### L-070 · 2026-11-24 20:49 · Assistant · Action - Built pulse, outside check and self-check
+
+mon.pulse / GET /api/mon/pulse (public, minimal, 200 or 503), alert engine records every run, record_pulse_seen so the page shows whether an outside check exists, GET /api/mon/selfcheck and an 'Is monitoring itself working?' panel, deploy/host/Check-MonitoringPulse.ps1 (e-mails after 2 bad checks, reminds every 6 h, announces recovery, pins the self-signed certificate by thumbprint, -DryRun).
+
+### L-071 · 2026-11-24 20:49 · Assistant · Finding - Defect caught by trying the script
+
+First version pinned the certificate with a PowerShell script block; with the correct thumbprint it rejected its own certificate on PowerShell 7. Replaced by a small compiled callback (Add-Type). Re-tested on PowerShell 7 and Windows PowerShell 5.1: right thumbprint accepted, wrong thumbprint rejected, self-signed without a thumbprint rejected.
+
+### L-072 · 2026-11-24 20:49 · Assistant · Action - Browser check of the new panel
+
+MONTEST reactivated, panel viewed: collector 'Silent' (it really had stopped), alert engine 'No rules on', e-mail queue empty, polling 1 failing, data prepared, outside check 'Seen' (from my own test), clean-up 'Not built'. Stale wording ('Phase 3') fixed afterwards. MONTEST deactivated again; 8431 and 8432 test servers stopped; 8420 untouched.
+
+### L-073 · 2026-11-24 20:49 · Assistant · Finding - Known limits of the silence check
+
+Not tested on PowerShell 4 / Windows Server 2012 R2, with a real SMTP relay, or from Task Scheduler. The pulse is public and does a few cheap queries per call (no rate limit). If the OUTSIDE machine also dies nothing tells you; it is one extra layer, not a guarantee. No clean-up job for old measurements exists yet.
