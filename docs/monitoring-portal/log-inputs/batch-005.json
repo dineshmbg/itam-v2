@@ -1,0 +1,6 @@
+{"log":[
+{"who":"User","kind":"Request","topic":"Commit docs","text":"Commit docs"},
+{"who":"Assistant","kind":"Action","topic":"Committed planning pack","text":"Committed 17 files on local main as ec48e7b, then returned to redesign/ui-ux-pro-max. Push held back: GitHub repo is public and the docs contain internal IPs and network details."},
+{"who":"Assistant","kind":"Question","topic":"Push?","text":"Push main, keep local, or redact IPs first?"},
+{"who":"User","kind":"Answer","topic":"Push?","text":"Keep local"},
+{"who":"Assistant","kind":"Decision","topic":"Docs stay local","text":"main stays unpushed. Note: the docs exist only on main; checking out redesign/ui-ux-pro-max hides docs/monitoring-portal/. Switch to main to read or extend them."}]}

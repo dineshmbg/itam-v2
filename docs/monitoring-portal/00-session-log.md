@@ -145,3 +145,23 @@ Accepted recommended default: Commit docs to main after you review; build on a n
 ### L-036 · 2026-11-24 19:24 · Assistant · Action - Defaults recorded
 
 All 20 questions marked Answered with 'Accepted recommended default'. Wrote 08-assumptions.md (A-01..A-20). Stated what defaults cannot supply and Phase 0 still needs: pilot Windows/Hyper-V host, pilot Juniper and Cisco device with SNMP safeguards done, confirmation of DB host address, OK to commit docs. Phase 0 and any contact with real systems remain paused; nothing built.
+
+### L-037 · 2026-11-24 19:26 · User · Request - Commit docs
+
+Commit docs
+
+### L-038 · 2026-11-24 19:26 · Assistant · Action - Committed planning pack
+
+Committed 17 files on local main as ec48e7b, then returned to redesign/ui-ux-pro-max. Push held back: GitHub repo is public and the docs contain internal IPs and network details.
+
+### L-039 · 2026-11-24 19:26 · Assistant · Question - Push?
+
+Push main, keep local, or redact IPs first?
+
+### L-040 · 2026-11-24 19:26 · User · Answer - Push?
+
+Keep local
+
+### L-041 · 2026-11-24 19:26 · Assistant · Decision - Docs stay local
+
+main stays unpushed. Note: the docs exist only on main; checking out redesign/ui-ux-pro-max hides docs/monitoring-portal/. Switch to main to read or extend them.
