@@ -45,6 +45,7 @@ const VIEWS = {
   'admin/backup': () => import('./views/admin-backup.js').then((m) => m.mountBackup),
   'admin/update': () => import('./views/admin-update.js').then((m) => m.mountUpdate),
   'admin/monitoring-alerts': () => import('./views/admin-monitoring-alerts.js').then((m) => m.mountMonitoringAlerts),
+  'admin/monitoring-inventory': () => import('./views/admin-monitoring-inventory.js').then((m) => m.mountMonitoringInventory),
   'admin/monitoring': () => import('./views/admin-monitoring.js').then((m) => m.mountMonitoring),
   'admin/email': () => import('./views/admin-email.js').then((m) => m.mountEmail),
   'admin/users': () => import('./views/admin-users.js').then((m) => m.mountUsers),

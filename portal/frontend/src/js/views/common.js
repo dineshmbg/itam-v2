@@ -6,6 +6,9 @@ import { colorVar } from '../ui/charts.js';
 /** Bookkeeping tables: a live-update that touches only these never changes anything a dashboard shows. */
 export const NOISE = new Set(['portal_activity', 'portal_session', 'portal_backup', 'notify_log', 'portal_import']);
 
+/** A checkbox the way the portal draws them: the native input stays (keyboard, screen readers), the Carbon glyphs are what people see. */
+export const checkOpt = (input, text) => h('label', { class: 'opt' }, input, icon('checkbox', 'glyph off'), icon('checkbox--checked--filled', 'glyph on'), h('span', { class: 'name' }, text));
+
 export function pageHead(title, sub, right) {
   return h('div', { class: 'page-head' }, h('div', null, h('h1', null, title), sub ? h('div', { class: 'sub', 'data-sub': '' }, sub) : null), right ? h('div', { class: 'page-tools' }, right) : null);
 }

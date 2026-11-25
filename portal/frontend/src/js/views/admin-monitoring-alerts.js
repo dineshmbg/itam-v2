@@ -5,7 +5,7 @@ import { h, icon } from '../core/dom.js';
 import { when } from '../core/format.js';
 import { toast } from '../ui/toast.js';
 import { openModal } from '../ui/modal.js';
-import { errorBlock, pageHead, panel } from './common.js';
+import { checkOpt, errorBlock, pageHead, panel } from './common.js';
 
 const STATE = { pending: ['warn', 'pending', 'Pending'], firing: ['bad', 'warning--filled', 'Firing'], acknowledged: ['mute', 'checkmark--outline', 'Acknowledged'], resolved: ['ok', 'checkmark--filled', 'Resolved'] };
 const SEV = { critical: ['bad', 'Critical'], warning: ['warn', 'Warning'] };
@@ -78,7 +78,7 @@ export function mountMonitoringAlerts(root) {
     openModal({ title: r.rule_id ? 'Edit rule' : 'New rule', lead: 'Rules only read measurements; they never change a server.', body: h('div', null,
       field('Name', name), field('Measurement', metric, 'Ignored for "sends no data".'), field('Condition', cond), field('Threshold', thr, 'Units are those of the measurement (bytes, %, ms, days).'),
       field('Clear threshold', clr, 'Optional. The alert only clears beyond this value, so it does not flap.'), field('For how long (seconds)', dur, 'The condition must hold this long before the alert fires. For "no data": how long without a successful poll.'),
-      field('Severity', sev), field('Runbook link', run), h('label', { class: 'opt' }, on, ' Rule is on'), h('label', { class: 'opt' }, mail, ' Also e-mail (critical at once, warnings in a digest)')),
+      field('Severity', sev), field('Runbook link', run), checkOpt(on, ' Rule is on'), checkOpt(mail, ' Also e-mail (critical at once, warnings in a digest)')),
     actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: () => send('/api/mon/rules', { rule_id: r.rule_id, name: name.value, metric: cond.value === 'no_data' ? '' : metric.value, condition: cond.value, threshold: num(thr), clear_threshold: num(clr),
       for_s: dur.value, severity: sev.value, enabled: on.checked, email: mail.checked, runbook: run.value }).then(() => { toast('Rule saved'); load(); }) }] });
   }
@@ -116,7 +116,7 @@ export function mountMonitoringAlerts(root) {
       em.ready ? h('p', null, h('span', { class: 'badge ok' }, icon('checkmark--filled'), 'Ready'), ` Test message succeeded ${when(em.verified_at)}.`)
         : h('div', { class: 'mon-banner live', role: 'status' }, icon('information'), h('div', null, h('strong', null, 'Not sending yet. '), em.needs.join(' '))),
       field('Recipients (comma-separated)', to, 'Changing them means sending a new test message.'), field('Warning digest every (minutes)', dig, 'Critical alerts are sent at once; warnings are collected into one message.'),
-      h('label', { class: 'opt' }, on, ' Send alert e-mail'), h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'button', onClick: save }, icon('save'), 'Save'),
+      checkOpt(on, ' Send alert e-mail'), h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'button', onClick: save }, icon('save'), 'Save'),
         h('button', { class: 'btn', type: 'button', onClick: () => act(() => send('/api/mon/alert-email/test', {}), 'Test message sent') }, icon('send'), 'Send test message')),
       h('p', { class: 'muted small' }, 'Uses the mail server set up under Administration > E-mail. Alerts from demo data are never e-mailed.'));
   }
