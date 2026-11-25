@@ -47,6 +47,9 @@ LABEL = {"responded": "Responded", "no_response": "No response (not proof the ad
          "not_seen": "Not seen in any address table"}
 
 
+NEVER = ("0.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "240.0.0.0/4")      # this-network, loopback, link-local, multicast, reserved
+
+
 def _net(cidr, what="Range"):
     try:
         n = ipaddress.ip_network(str(cidr or "").strip(), strict=True)
@@ -54,7 +57,8 @@ def _net(cidr, what="Range"):
         _bad(f"{what} must be an IPv4 range written like 10.205.64.0/24 (the network address, no host bits).")
     if n.version != 4:
         _bad(f"{what} must be IPv4.")
-    if not n.is_private or n.is_loopback or n.is_link_local or n.is_multicast or n.is_reserved or n.is_unspecified:
+    # the is_* flags describe a single address; a SHORT prefix such as 0.0.0.0/8 only 'overlaps' the special blocks, so check that too
+    if not n.is_private or any(n.overlaps(ipaddress.ip_network(b)) for b in NEVER) or n.is_loopback or n.is_link_local or n.is_multicast or n.is_reserved or n.is_unspecified:
         _bad(f"{what} must be a private network range. Public or third-party ranges are never scanned.")
     return n
 

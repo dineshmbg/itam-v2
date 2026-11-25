@@ -30,7 +30,8 @@ from portal.app import backup, config, db  # noqa: E402
 
 PREFIX = "ongc_ank_drill_"
 # Tables the running portal writes to all the time: a small difference is normal between the moment of the dump and the moment we count.
-VOLATILE = {"portal_activity", "portal_session", "portal_audit", "portal_backup", "notify_log", "portal_job", "portal_import_job"}
+VOLATILE = {"portal_activity", "portal_session", "portal_audit", "portal_backup", "notify_log", "portal_job", "portal_import_job",
+            "mon.sample", "mon.collector", "mon.evidence", "mon.asset_fact", "mon.target", "mon.scan_result"}      # the monitoring collector writes these continuously
 
 
 class DrillError(Exception):
@@ -63,7 +64,20 @@ def _counts(con):
         for n in names:
             cur.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(n)))
             out[n] = cur.fetchone()[0]
+        # the monitoring schema: ordinary tables and partitioned parents (a parent counts its daily partitions, so the partitions themselves are skipped)
+        mon_tables = []
+        if _has_mon(cur):
+            cur.execute("SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'mon'::regnamespace AND c.relkind IN ('r','p') AND NOT c.relispartition ORDER BY 1")
+            mon_tables = [r[0] for r in cur.fetchall()]
+        for n in mon_tables:
+            cur.execute(sql.SQL("SELECT count(*) FROM mon.{}").format(sql.Identifier(n)))
+            out["mon." + n] = cur.fetchone()[0]
     return out
+
+
+def _has_mon(cur):
+    cur.execute("SELECT to_regnamespace('mon') IS NOT NULL")
+    return cur.fetchone()[0]
 
 
 def run(backup_file=None, admin_user="postgres", keep=False, say=print):
@@ -104,7 +118,7 @@ def run(backup_file=None, admin_user="postgres", keep=False, say=print):
             admin.execute(sql.SQL("ALTER DATABASE {} OWNER TO {}").format(sql.Identifier(scratch), owner))
             with drill.cursor() as cur:
                 cur.execute("SELECT n.nspname, c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-                            "WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S') ORDER BY c.relkind = 'S'")
+                            "WHERE n.nspname IN ('public', 'mon') AND c.relkind IN ('r','p','v','m','S') AND NOT c.relispartition ORDER BY c.relkind = 'S'")
                 for nsp, rel, kind in cur.fetchall():
                     word = {"r": "TABLE", "p": "TABLE", "v": "VIEW", "m": "MATERIALIZED VIEW", "S": "SEQUENCE"}[kind]
                     drill.execute(sql.SQL("ALTER {} {}.{} OWNER TO {}").format(sql.SQL(word), sql.Identifier(nsp), sql.Identifier(rel), owner))
@@ -132,6 +146,20 @@ def run(backup_file=None, admin_user="postgres", keep=False, say=print):
                 cur.execute("SELECT count(*) FROM pg_views WHERE schemaname = 'public'")
                 if cur.fetchone()[0] != views_restored:
                     result["mismatch"].append("the number of views differs between live and the restored copy")
+            with live.cursor() as lc, drill.cursor() as dc:     # monitoring: the functions, the retention policy and the daily partitions must have come back as they were
+                if _has_mon(lc):
+                    for fn in ("mon.apply_retention()", "mon.retention_plan()", "mon.ensure_sample_partitions(date, integer)"):
+                        dc.execute("SELECT to_regprocedure(%s) IS NOT NULL", (fn,))
+                        if not dc.fetchone()[0]:
+                            result["mismatch"].append(f"monitoring function {fn} is missing from the restored copy")
+                    lc.execute("SELECT keep_days, enabled FROM mon.retention WHERE key = 'samples'")
+                    dc.execute("SELECT keep_days, enabled FROM mon.retention WHERE key = 'samples'")
+                    if lc.fetchone() != dc.fetchone():
+                        result["mismatch"].append("the monitoring retention policy differs between live and the restored copy")
+                    for c in (lc, dc):
+                        c.execute("SELECT count(*) FROM pg_inherits WHERE inhparent = 'mon.sample'::regclass")
+                    if lc.fetchone()[0] != dc.fetchone()[0]:
+                        result["warnings"].append("the number of daily sample partitions differs (the collector may have added one since the dump)")
             with drill.cursor() as cur:         # the restored data must be usable, not just present
                 cur.execute("SELECT count(*) FROM asset a JOIN svc_call c ON c.asset_key = a.asset_key WHERE a.is_current = 1")
                 cur.fetchone()
