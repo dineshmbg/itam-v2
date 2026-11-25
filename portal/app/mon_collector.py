@@ -21,7 +21,7 @@ import json
 import psycopg
 from psycopg.rows import dict_row
 
-from . import config, db, mon, mon_hyperv, mon_snmp, mon_transport, mon_windows
+from . import config, db, mon, mon_hyperv, mon_scan, mon_snmp, mon_transport, mon_windows
 
 log = logging.getLogger("itam.collector")
 BEAT_S = int(os.environ.get("MON_HEARTBEAT_S", "30"))
@@ -118,6 +118,7 @@ def cycle(con, started):
         mon.ensure_sample_partitions(con, dt.datetime.now(dt.timezone.utc).date(), PARTITION_DAYS)
         for t in due_targets(con):
             poll_target(con, t)
+        mon_scan.work(con)      # advances a running subnet scan, if any (allowlist re-checked inside)
     except Exception as e:  # noqa: BLE001 - a failed cycle is reported in the heartbeat, never fatal
         error = e
         log.exception("collector cycle failed")
