@@ -1,0 +1,28 @@
+{
+"log": [
+{
+"who": "User",
+"kind": "Answer",
+"topic": "Next piece",
+"text": "Retention job"
+},
+{
+"who": "Assistant",
+"kind": "Decision",
+"topic": "Retention is built but ships OFF",
+"text": "Your standing rule is that no data is removed without your explicit consent, so the clean-up cannot be silent. It is a policy that is OFF by default; nothing is removed anywhere until an administrator switches it on in the portal with the typed phrase CONFIRM DELETE OLD-SAMPLES. I removed nothing from the dev database and did not switch it on."
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "Built the retention job (dev stage)",
+"text": "app/mon_retention.py (policy table, run log, two database functions: retention_plan = what would go, apply_retention = removal only if ON; both take no arguments), routes_mon_retention.py, views/admin-monitoring-retention.js (Monitoring > Data retention), collector calls apply_retention each cycle, self-monitor text says whether it is on, collector role may only call apply_retention (mon-roles.sql, not run). Minimum keep 30 days (database CHECK); only whole days older than the period; every removed day logged in mon.retention_run; covers measurements only."
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "Verified",
+"text": "13 new tests in tests/test_mon_retention.py, all inside the rolled-back transaction (partitions created and removed there never exist outside it): off removes nothing even for 900-day-old data; on removes only whole days older than the period and logs rows; 29- and 31-day edge; the database refuses under 30 days; typed phrase needed to switch on or shorten, not to lengthen or switch off; admin-only. Browser on the 8431 copy: page shows OFF / 8 days stored / nothing would be removed; switching on without the phrase was refused and the policy stayed OFF. Cleaned up: server stopped, MONTEST inactive, dev policy still OFF with 0 removals and 8 partitions intact."
+}
+]
+}

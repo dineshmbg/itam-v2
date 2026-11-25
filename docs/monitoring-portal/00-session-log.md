@@ -377,3 +377,19 @@ app/mon_topology.py + routes_mon_topology.py (GET /api/mon/topology, view grant)
 ### L-094 · 2026-11-25 20:51 · Assistant · Action - Verified
 
 6 new tests in tests/test_mon_topology.py. Browser walkthrough on the 8431 copy in demo mode after one collector cycle: 6 devices, 2 links both 'one end only' (the hypervisor and the edge switch do not report back), DEMO-SW-EDGE drawn as not in the inventory, DEMO-SRV-DB on an access port, DEMO-HV-01 and DEMO-VM-APP via uplink. Cleaned up: server stopped, MONTEST inactive, mode live, 8420 still 200. Dark theme and narrow width not checked.
+
+### L-095 · 2026-11-25 21:00 · User · Answer - Next piece
+
+Retention job
+
+### L-096 · 2026-11-25 21:00 · Assistant · Decision - Retention is built but ships OFF
+
+Your standing rule is that no data is removed without your explicit consent, so the clean-up cannot be silent. It is a policy that is OFF by default; nothing is removed anywhere until an administrator switches it on in the portal with the typed phrase CONFIRM DELETE OLD-SAMPLES. I removed nothing from the dev database and did not switch it on.
+
+### L-097 · 2026-11-25 21:00 · Assistant · Action - Built the retention job (dev stage)
+
+app/mon_retention.py (policy table, run log, two database functions: retention_plan = what would go, apply_retention = removal only if ON; both take no arguments), routes_mon_retention.py, views/admin-monitoring-retention.js (Monitoring > Data retention), collector calls apply_retention each cycle, self-monitor text says whether it is on, collector role may only call apply_retention (mon-roles.sql, not run). Minimum keep 30 days (database CHECK); only whole days older than the period; every removed day logged in mon.retention_run; covers measurements only.
+
+### L-098 · 2026-11-25 21:00 · Assistant · Action - Verified
+
+13 new tests in tests/test_mon_retention.py, all inside the rolled-back transaction (partitions created and removed there never exist outside it): off removes nothing even for 900-day-old data; on removes only whole days older than the period and logs rows; 29- and 31-day edge; the database refuses under 30 days; typed phrase needed to switch on or shorten, not to lengthen or switch off; admin-only. Browser on the 8431 copy: page shows OFF / 8 days stored / nothing would be removed; switching on without the phrase was refused and the policy stayed OFF. Cleaned up: server stopped, MONTEST inactive, dev policy still OFF with 0 removals and 8 partitions intact.
