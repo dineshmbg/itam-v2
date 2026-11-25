@@ -429,3 +429,15 @@ The drill's own default is to drop its scratch database; because your rule is th
 ### L-107 · 2026-11-25 22:03 · Assistant · Action - Not done in hardening
 
 Independent backup target (Q-14), update and rollback drill through the release updater (nothing from this branch has been released), penetration test by someone else, production-server hardware numbers, concurrent-user load.
+
+### L-108 · 2026-11-25 22:10 · User · Answer - Next step
+
+Plan production stage
+
+### L-109 · 2026-11-25 22:10 · Assistant · Action - Wrote the production validation plan
+
+docs/monitoring-portal/10-production-validation-plan.md: ground rules (read-only, one named target at a time, written authorisation phrase per step AUTHORISE <STEP> <TARGET>, no secret in chat/git/db, kill switch and evidence for every step, shadow mode first), eight decisions for you (D1-D8), steps V0-V8 (pre-flight, database role on the production server, collector container on the VM with a capability test, reachability to one host, WinRM then Hyper-V on one host each, SNMP on one Juniper then one Cisco, scanner pilot on one /28, two-week shadow mode, widening in batches), risks, evidence per step, and draft host-side steps for WinRM and the four SNMP safeguards. Nothing was started and nothing real was contacted.
+
+### L-110 · 2026-11-25 22:10 · Assistant · Decision - Open for you
+
+D4: the release pipeline needs this branch merged; the branch is local only and the GitHub repository is public. D8: Hyper-V Administrators is not read-only, so Hyper-V reading needs a constrained endpoint. Both need your decision before V2 / V4b.
