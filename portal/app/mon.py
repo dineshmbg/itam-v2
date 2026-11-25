@@ -280,6 +280,12 @@ def asset_detail(asset_id):
             "evidence_counts": {r["kind"]: r["n"] for r in db.query("SELECT kind, COUNT(*) n FROM mon.evidence WHERE asset_id = %s GROUP BY kind", [a["asset_id"]])}}
 
 
+def retention_note():
+    r = db.one("SELECT keep_days, enabled FROM mon.retention WHERE key = 'samples'")
+    return (f"Old measurements are removed after {r['keep_days']} days (switched on)." if r and r["enabled"]
+            else "Old measurements are kept: the clean-up is switched off, so the data table only grows. An administrator can switch it on under Monitoring > Data retention.")
+
+
 # ---------------------------------------------------------------- is monitoring itself working?
 ENGINE_KEY, PULSE_KEY = "mon_engine", "mon_pulse_seen"
 ENGINE_STALE_S = 300             # the alert engine runs about every 30 s; silent for 5 minutes = a problem
@@ -358,4 +364,4 @@ def selfcheck(now=None):
                                                     AND to_date(substr(c.relname, 8), 'YYYYMMDD') >= (%s AT TIME ZONE 'UTC')::date""", [now])["n"],
                      "mon_schema_bytes": int(one("SELECT COALESCE(SUM(pg_total_relation_size(c.oid)), 0) b FROM pg_class c WHERE c.relnamespace = 'mon'::regnamespace AND c.relkind = 'r'")["b"])},
             "silence_check": {"state": silence, "last_seen_at": seen_at, "from": seen.get("from")},
-            "retention": "Old measurements are not deleted yet: the clean-up job is not built, so the data table only grows."}
+            "retention": retention_note()}

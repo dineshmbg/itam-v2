@@ -114,7 +114,7 @@ def test_selfcheck_counts_the_queue_the_targets_and_the_data(box, clean):
     box.execute("INSERT INTO mon.sample (asset_id, metric, ts, value, unit, quality, source, interval_s) VALUES (%s,'cpu_utilisation',%s,1,'%%','ok','t',60)", (a, NOW - 10 * MIN))
     s2 = mon.selfcheck(NOW)
     assert s2["data"]["samples_last_hour"] == base["data"]["samples_last_hour"] + 1 and s2["data"]["partition_days_ahead"] >= 3 and s2["data"]["mon_schema_bytes"] > 0
-    assert "not deleted yet" in s2["retention"]                      # said plainly: there is no clean-up job yet
+    assert "kept" in s2["retention"] or "removed after" in s2["retention"]      # said plainly whether the clean-up is on
 
 
 def test_selfcheck_queue_numbers(box, clean):

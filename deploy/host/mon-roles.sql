@@ -27,6 +27,8 @@ GRANT UPDATE (last_poll_at, last_ok_at, last_error, consecutive_failures, state)
 GRANT SELECT, INSERT, UPDATE ON mon.evidence TO mon_collector;
 GRANT INSERT ON mon.sample TO mon_collector;
 GRANT EXECUTE ON FUNCTION mon.ensure_sample_partitions(date, integer) TO mon_collector;
+-- retention: the collector may CALL the clean-up, which takes no arguments and does nothing unless an administrator switched it on in the portal
+GRANT EXECUTE ON FUNCTION mon.apply_retention() TO mon_collector;
 -- subnet scanner: the collector reads the allowlist and exclusions, moves a scan along, and writes results. It can never add a range to the allowlist.
 GRANT SELECT ON mon.subnet, mon.scan_exclusion TO mon_collector;
 GRANT SELECT ON mon.scan TO mon_collector;
