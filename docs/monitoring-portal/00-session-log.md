@@ -409,3 +409,23 @@ The redaction hid the safeguard flag community_unique (a true/false flag, not a 
 ### L-102 · 2026-11-25 21:50 · Assistant · Action - Verified
 
 16 new tests in tests/test_mon_reports.py (steady drain bracket, no-history, growing/flat, noise refused, horizon cap, redaction, CSV safety, audit filtering, capacity, every export, route grants, audit export needs both grants). Browser on the 8431 copy: page shows the capacity banner and empty-state, exports section, 31 audit entries with redaction; the assets export returned CSV and wrote a MON_EXPORT audit row. Forecast with real history could only be tested on synthetic points: the dev database has about one day of samples. Cleaned up: server stopped, MONTEST inactive, mode live.
+
+### L-103 · 2026-11-25 22:03 · User · Answer - Next piece
+
+Start hardening
+
+### L-104 · 2026-11-25 22:03 · Assistant · Action - Hardening stage (P8)
+
+Security tests (tests/test_mon_security.py, 50 cases): route matrix over all 51 monitoring route/method pairs (401 anonymous, 403 without a grant, portal header on every POST), scanner allowlist bypass attempts, hostile asset names and addresses, no shell / no SNMP SET / no write method on any transport, no secret-looking literal in the source. Scale test (portal/db/mon_scale_test.py, rolled back, nothing left behind): 2.3 million measurements in 13.8 s, forecast for 400 disks 0.77 s, detail and chart queries under 0.1 s. Restore drill extended to the mon schema (21 tables, functions, retention policy); run: PASSED, 72 tables. Documents: 09-hardening-and-final-report.md (real vs simulated, results, threat model, standards table, limits).
+
+### L-105 · 2026-11-25 22:03 · Assistant · Finding - Security bug found by the new tests
+
+The scanner allowlist accepted 0.0.0.0/8 (and would have accepted any short prefix overlapping loopback, link-local, multicast or reserved space) because Python's is_unspecified / is_loopback flags describe single addresses only. Fixed: any range that overlaps 0/8, 127/8, 169.254/16, 224/4 or 240/4 is refused.
+
+### L-106 · 2026-11-25 22:03 · Assistant · Decision - Restore drill scratch database kept
+
+The drill's own default is to drop its scratch database; because your rule is that nothing is deleted without CONFIRM DELETE, I ran it with --keep and left the scratch database for you to drop or keep.
+
+### L-107 · 2026-11-25 22:03 · Assistant · Action - Not done in hardening
+
+Independent backup target (Q-14), update and rollback drill through the release updater (nothing from this branch has been released), penetration test by someone else, production-server hardware numbers, concurrent-user load.
