@@ -353,3 +353,15 @@ A rate of 0 was silently turned into the default of 10 (Python 'or'). It is now 
 ### L-088 · 2026-11-25 14:39 · Assistant · Finding - Not real yet
 
 No packet is ever sent on a real network: the real active probe is not implemented. Evidence scans have no real ARP data until a real switch is monitored. CSV export of results is not built.
+
+### L-089 · 2026-11-25 20:44 · User · Answer - Next piece
+
+Reachability probe
+
+### L-090 · 2026-11-25 20:44 · Assistant · Action - Built the reachability adapter (dev stage)
+
+app/mon_reach.py (parse, options), simulator profiles and a not-implemented real ReachTransport in mon_transport.py, collector wiring, matrix rows reachability / reach_rtt / tcp_port (status simulated), demo targets for all five demo assets, inventory support (method 'Reachability', ports, no credential) and the dialog in Monitoring > Inventory. Silence is 'no response', never 'down'; a refused TCP connect proves the host answered; an unasked check is absent, not zero. Options are validated (ports 1-65535, at most 10, at least one check). No packet is sent anywhere.
+
+### L-091 · 2026-11-25 20:44 · Assistant · Action - Verified
+
+New tests in tests/test_mon_reach.py (parsing, hostile documents, honesty rules, demo polling, real target fails honestly with no samples, inventory rules). Full suite result recorded in the next batch if different.

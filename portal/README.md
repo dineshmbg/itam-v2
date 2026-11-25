@@ -952,3 +952,8 @@ The portal and its database share one physical host, so if that host dies nothin
 - The worker runs in the collector (`mon_scan.work`) and re-checks the allowlist every time. `deploy/host/mon-roles.sql` gives the collector read on the allowlist and write on results only (not run).
 - Results are Responded / No response (never "down") / Excluded / Error / Seen / Not seen, joined with the inventory (filter "not in the inventory") and compared with the previous scan of the same range.
 - Not built: CSV export of results, port probing. Tests: `tests/test_mon_scan.py`.
+
+### Monitoring reachability checks (dev stage)
+- Adapter `icmp_tcp` (`app/mon_reach.py`): per asset, an optional ICMP echo and up to 10 TCP ports. Any asset kind; **no credential** and no safeguards; set up from Monitoring > Inventory (method "Reachability"), saved switched off like every target.
+- Metrics: `reachability` (1 = something answered, 0 = **no response - never "down"**), `reach_rtt` (fastest answer, absent when none), `tcp_port@N` (1 open, 0 closed or silent; the exact state - open / closed / no_response - is kept as an asset fact). A **refused** connect still counts as an answer: the host itself replied. A check nobody asked for is absent, never zero.
+- Demo assets each have a simulated profile (e.g. DEMO-SRV-DB drops echoes but answers TCP; DEMO-SRV-OLD says nothing). The real transport (`ReachTransport`) is **not implemented**: a real target fails with that message and sends nothing; the first real packet needs your authorisation for one named host (production stage). Note the real transport will also need the asset's management address passed to it.
