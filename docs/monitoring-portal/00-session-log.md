@@ -365,3 +365,15 @@ app/mon_reach.py (parse, options), simulator profiles and a not-implemented real
 ### L-091 · 2026-11-25 20:44 · Assistant · Action - Verified
 
 New tests in tests/test_mon_reach.py (parsing, hostile documents, honesty rules, demo polling, real target fails honestly with no samples, inventory rules). Full suite result recorded in the next batch if different.
+
+### L-092 · 2026-11-25 20:51 · User · Answer - Next piece
+
+Topology map
+
+### L-093 · 2026-11-25 20:51 · Assistant · Action - Built the network map (dev stage)
+
+app/mon_topology.py + routes_mon_topology.py (GET /api/mon/topology, view grant) + views/admin-monitoring-topology.js (Monitoring > Network map, SVG drawn offline). Evidence only: LLDP/CDP links confirmed only when both ends report each other, otherwise one-end-only (dashed); evidence older than an hour is 'old' not 'down'; unknown neighbours are 'not in the inventory'; MACs on ports with a neighbour behind them are 'via uplink'; endpoints named via ARP + management address. Demo and live apart; retired assets omitted.
+
+### L-094 · 2026-11-25 20:51 · Assistant · Action - Verified
+
+6 new tests in tests/test_mon_topology.py. Browser walkthrough on the 8431 copy in demo mode after one collector cycle: 6 devices, 2 links both 'one end only' (the hypervisor and the edge switch do not report back), DEMO-SW-EDGE drawn as not in the inventory, DEMO-SRV-DB on an access port, DEMO-HV-01 and DEMO-VM-APP via uplink. Cleaned up: server stopped, MONTEST inactive, mode live, 8420 still 200. Dark theme and narrow width not checked.

@@ -1,0 +1,22 @@
+{
+"log": [
+{
+"who": "User",
+"kind": "Answer",
+"topic": "Next piece",
+"text": "Topology map"
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "Built the network map (dev stage)",
+"text": "app/mon_topology.py + routes_mon_topology.py (GET /api/mon/topology, view grant) + views/admin-monitoring-topology.js (Monitoring > Network map, SVG drawn offline). Evidence only: LLDP/CDP links confirmed only when both ends report each other, otherwise one-end-only (dashed); evidence older than an hour is 'old' not 'down'; unknown neighbours are 'not in the inventory'; MACs on ports with a neighbour behind them are 'via uplink'; endpoints named via ARP + management address. Demo and live apart; retired assets omitted."
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "Verified",
+"text": "6 new tests in tests/test_mon_topology.py. Browser walkthrough on the 8431 copy in demo mode after one collector cycle: 6 devices, 2 links both 'one end only' (the hypervisor and the edge switch do not report back), DEMO-SW-EDGE drawn as not in the inventory, DEMO-SRV-DB on an access port, DEMO-HV-01 and DEMO-VM-APP via uplink. Cleaned up: server stopped, MONTEST inactive, mode live, 8420 still 200. Dark theme and narrow width not checked."
+}
+]
+}
