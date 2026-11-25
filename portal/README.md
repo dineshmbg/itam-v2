@@ -967,3 +967,9 @@ The portal and its database share one physical host, so if that host dies nothin
 - Switching ON, or shortening the period while on, needs an administrator **and** the typed phrase `CONFIRM DELETE OLD-SAMPLES`; switching off or lengthening is free. The page always shows exactly what *would* go (days, rows, size). Every removed day is recorded in `mon.retention_run` (kept after the data is gone) and the policy change is in the activity log (`MON_RETENTION_SET`).
 - Dev note: nothing has been removed from the dev database; the policy there is still OFF.
 
+### Monitoring reports (dev stage)
+- **Monitoring > Reports** (`app/mon_reports.py`, `app/routes_mon_reports.py`, `views/admin-monitoring-reports.js`).
+- **Audit trail** (`audit` grant): read-only view of the activity log, only `MON_*` actions, filter by action / user / text, 50 per page. Secret-looking values (password, secret, community, token, key, hash) are replaced by `[redacted]`; true/false flags and credential *names* (`*_ref`) are kept.
+- **Capacity** (`view`): per disk, free space now, change over the history, and a forecast of when **free space reaches zero** - only with at least 7 days and 48 hourly points of history and a clear straight-line trend (fit 0.3 or better). It names its method, gives a *range* (middle estimate plus a soon / late bracket from the trend's uncertainty, open-ended on the late side when uncertain), is capped at 365 days, and otherwise says why there is no forecast. It is a straight-line estimate, not a promise; it needs no disk size.
+- **Exports** (`export` grant; the audit export also needs `audit`): CSV of assets, alerts (last 90 days), capacity, audit. Every export writes `MON_EXPORT` (kind, rows, mode) to the activity log; cells that could be read as spreadsheet formulas are prefixed with an apostrophe. Demo and live are kept apart.
+

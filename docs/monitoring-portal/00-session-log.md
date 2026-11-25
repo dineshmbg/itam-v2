@@ -393,3 +393,19 @@ app/mon_retention.py (policy table, run log, two database functions: retention_p
 ### L-098 · 2026-11-25 21:00 · Assistant · Action - Verified
 
 13 new tests in tests/test_mon_retention.py, all inside the rolled-back transaction (partitions created and removed there never exist outside it): off removes nothing even for 900-day-old data; on removes only whole days older than the period and logs rows; 29- and 31-day edge; the database refuses under 30 days; typed phrase needed to switch on or shorten, not to lengthen or switch off; admin-only. Browser on the 8431 copy: page shows OFF / 8 days stored / nothing would be removed; switching on without the phrase was refused and the policy stayed OFF. Cleaned up: server stopped, MONTEST inactive, dev policy still OFF with 0 removals and 8 partitions intact.
+
+### L-099 · 2026-11-25 21:50 · User · Answer - Next piece
+
+Logs/capacity/reports
+
+### L-100 · 2026-11-25 21:50 · Assistant · Action - Built reports (dev stage, P7)
+
+Monitoring > Reports: audit-trail viewer (audit grant, MON_* only, filters, paging, secret-looking values redacted), disk capacity with an honest forecast (needs 7 days / 48 hourly points and a clear trend; method named; a range, not a date; capped at 365 days; otherwise says why not), and CSV exports of assets, alerts, capacity and audit (export grant, audit export also needs audit, each export audited, formula-like cells neutralised).
+
+### L-101 · 2026-11-25 21:50 · Assistant · Finding - Found in the browser
+
+The redaction hid the safeguard flag community_unique (a true/false flag, not a secret). Fixed: only real values under secret-looking names are hidden; flags and empty values are kept.
+
+### L-102 · 2026-11-25 21:50 · Assistant · Action - Verified
+
+16 new tests in tests/test_mon_reports.py (steady drain bracket, no-history, growing/flat, noise refused, horizon cap, redaction, CSV safety, audit filtering, capacity, every export, route grants, audit export needs both grants). Browser on the 8431 copy: page shows the capacity banner and empty-state, exports section, 31 audit entries with redaction; the assets export returned CSV and wrote a MON_EXPORT audit row. Forecast with real history could only be tested on synthetic points: the dev database has about one day of samples. Cleaned up: server stopped, MONTEST inactive, mode live.
