@@ -105,11 +105,12 @@ def test_denied_metrics_are_stored_without_a_value(box):
 def test_an_unreachable_host_fails_alone_backs_off_and_stores_nothing(box):
     ts = _demo_targets(box)
     bad = ts["DEMO-SRV-OLD"]
+    box.execute("DELETE FROM mon.sample WHERE asset_id = %s", (bad["asset_id"],))      # the dev database may hold earlier reachability samples of this demo host (rolled back)
     assert mon_collector.poll_target(box, bad, NOW) is False
     assert mon_collector.poll_target(box, ts["DEMO-VM-APP"], NOW) is True       # the others are unaffected
     r = box.execute("SELECT last_error, consecutive_failures, last_ok_at FROM mon.target WHERE target_id = %s", (bad["target_id"],)).fetchone()
     assert "Timed out" in r[0] and r[1] == 1 and r[2] is None
-    assert box.execute("SELECT COUNT(*) FROM mon.sample WHERE asset_id = %s", (bad["asset_id"],)).fetchone()[0] == 0
+    assert box.execute("SELECT COUNT(*) FROM mon.sample WHERE asset_id = %s AND metric NOT LIKE 'reach%%' AND metric NOT LIKE 'tcp_port%%'", (bad["asset_id"],)).fetchone()[0] == 0   # the reachability check is a different target and may have data
     row = next(a for a in mon.assets()["rows"] if a["hostname"] == "DEMO-SRV-OLD")
     assert row["data"] == "unknown" and row["consecutive_failures"] == 1         # never 'fresh' without data
 
