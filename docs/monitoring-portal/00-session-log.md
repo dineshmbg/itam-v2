@@ -333,3 +333,23 @@ The portal draws checkboxes with its own glyphs and hides the native box, so the
 ### L-083 · 2026-11-25 14:26 · Assistant · Finding - Still not real
 
 Nothing contacts real equipment: the Windows and SNMP readers are still 'not implemented yet'. A real target that is switched on will fail honestly and back off.
+
+### L-084 · 2026-11-25 14:39 · User · Answer - Next piece
+
+Subnet scanner
+
+### L-085 · 2026-11-25 14:39 · Assistant · Action - Built the subnet scanner (dev stage)
+
+app/mon_scan.py + routes_mon_scan.py + views/admin-monitoring-scan.js (menu: Monitoring > Scanner). Allowlist: only private IPv4 ranges of at most a /22 can be listed; a new range is NOT allowed until an administrator allows it; the range to scan must lie inside an allowed range. Exclusions (single address or range) are subtracted at launch and re-checked before every address; they are switched off, never deleted. Dry-run reports addresses / excluded / to check / estimated time and touches nothing (it is audited). One scan at a time (enforced by a unique database index), rate limit 1-50 addresses/s, pause / resume / cancel, resumable (progress is the stored results). The worker runs inside the collector, re-checks the allowlist every time, and stops honestly if the range was un-allowed. Two methods: 'evidence' reads ARP tables other devices already reported and sends nothing; 'active' probes, but the real probe is NOT implemented - it fails with an explanation - so only the simulated demo network (192.0.2.0/24) can be probed. Results: Responded / No response (never 'down') / Excluded / Error / Seen / Not seen; address table joins the inventory and ARP evidence, filter 'not in the inventory', and each scan is compared with the previous one (newly answering / no longer answering, not 'down'). Grants: allowlist and exclusions need admin; dry-run, launch and controls need scan; reading needs view. Every change is in the activity log. Collector role gets read on the allowlist and write on results only (deploy/host/mon-roles.sql, not run).
+
+### L-086 · 2026-11-25 14:39 · Assistant · Finding - Bug caught by a test
+
+A rate of 0 was silently turned into the default of 10 (Python 'or'). It is now rejected; only an empty value means default.
+
+### L-087 · 2026-11-25 14:39 · Assistant · Action - Verified
+
+31 new tests (private-only/strict/size, not allowed by default, outside-range refused, exact dry-run counts and no rows created, one-at-a-time and the state machine, exclusion added after launch never probed, allowlist removed mid-scan stops before probing, real probe fails honestly with zero results, pause/resume without re-probing, evidence scan, compare, demo kept apart from live, exclusions never deleted, every route refused without the grant and admin-only routes refused for scan-only users). Browser against the dev database: a public range (8.8.8.0/24) was refused with a clear message; a private range was added, allowed, dry-run (254 addresses, no traffic), launched, and the collector finished it (254 'not seen', nothing sent); in demo mode a simulated active scan found the demo hosts, showed the known-but-silent host as 'no response', and flagged 192.0.2.50 as 'not in the inventory'. Mode restored to live, my test range switched off (not deleted), no scan left running, MONTEST deactivated, 8431 stopped, 8420 untouched (the demo-mode switch was briefly visible to it).
+
+### L-088 · 2026-11-25 14:39 · Assistant · Finding - Not real yet
+
+No packet is ever sent on a real network: the real active probe is not implemented. Evidence scans have no real ARP data until a real switch is monitored. CSV export of results is not built.

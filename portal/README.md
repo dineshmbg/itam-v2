@@ -943,3 +943,12 @@ The portal and its database share one physical host, so if that host dies nothin
 - Retiring an asset switches its targets off. **Nothing here deletes anything.** Demo rows cannot be edited here.
 - Nothing contacts a device; the real Windows and SNMP readers are still "not implemented yet".
 - Tests: `tests/test_mon_inventory.py`.
+
+### Monitoring subnet scanner (dev stage)
+- **Monitoring > Scanner** (`app/mon_scan.py`, `app/routes_mon_scan.py`, `views/admin-monitoring-scan.js`). All rules are enforced on the server.
+- **Allowlist** (admin): only private IPv4 ranges up to a /22 can be listed; a new range is *not allowed* until an administrator allows it; a scan must lie inside an allowed range. **Exclusions** (admin) are subtracted at launch and re-checked before each address; they are switched off, never deleted.
+- **Dry-run** (scan grant) shows the addresses, exclusions, count to check and estimated time and touches nothing; it is audited like a launch. One scan at a time (unique index), 1-50 addresses/s, pause / resume / cancel, resumable.
+- **Methods:** *evidence* reads ARP tables other devices already reported and sends nothing; *active* would probe, but the real probe is **not implemented** (it fails with an explanation). Only the simulated demo network (192.0.2.0/24) can be probed.
+- The worker runs in the collector (`mon_scan.work`) and re-checks the allowlist every time. `deploy/host/mon-roles.sql` gives the collector read on the allowlist and write on results only (not run).
+- Results are Responded / No response (never "down") / Excluded / Error / Seen / Not seen, joined with the inventory (filter "not in the inventory") and compared with the previous scan of the same range.
+- Not built: CSV export of results, port probing. Tests: `tests/test_mon_scan.py`.
