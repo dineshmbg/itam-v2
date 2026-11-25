@@ -188,6 +188,10 @@ def seed_demo(con):
     # the demo switch is "simulated-safe": its four safeguards are marked confirmed only because nothing real is ever contacted for a demo asset
     con.execute("""INSERT INTO mon.target (asset_id, adapter, interval_s, enabled, safeguards) SELECT asset_id, 'snmp', 60, TRUE, %s::jsonb FROM mon.asset
                    WHERE is_demo AND asset_type = 'NETWORK_DEVICE' ON CONFLICT (asset_id, adapter) DO NOTHING""", (json.dumps({k: True for k in SNMP_SAFEGUARDS}),))
+    from . import mon_transport
+    for host, (_, ports) in mon_transport.REACH.items():       # reachability checks for every demo asset, on the ports its simulated profile has
+        con.execute("""INSERT INTO mon.target (asset_id, adapter, interval_s, enabled, options) SELECT asset_id, 'icmp_tcp', 60, TRUE, %s::jsonb FROM mon.asset
+                       WHERE is_demo AND hostname = %s ON CONFLICT (asset_id, adapter) DO NOTHING""", (json.dumps({"icmp": True, "tcp_ports": sorted(ports)}), host))
     from . import mon_scan      # late import: mon_scan needs mon
     mon_scan.seed_demo(con)
 

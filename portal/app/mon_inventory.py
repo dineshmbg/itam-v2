@@ -8,12 +8,12 @@ import re
 import psycopg.errors
 from psycopg.rows import dict_row
 
-from . import auth, db, mon
+from . import auth, db, mon, mon_reach
 from .mon import ADAPTER_NAMES, ASSET_TYPES, SNMP_SAFEGUARDS
 
 HOST_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$")
-KIND_FOR = {"snmp": "SNMP_V2C_COMMUNITY", "windows": "WINRM_ACCOUNT", "hyperv": "WINRM_ACCOUNT"}
-TYPES_FOR = {"snmp": {"NETWORK_DEVICE"}, "windows": {"PHYSICAL_SERVER", "VIRTUAL_MACHINE", "HYPERVISOR"}, "hyperv": {"HYPERVISOR"}}
+KIND_FOR = {"snmp": "SNMP_V2C_COMMUNITY", "windows": "WINRM_ACCOUNT", "hyperv": "WINRM_ACCOUNT", "icmp_tcp": None}     # None: needs no credential
+TYPES_FOR = {"snmp": {"NETWORK_DEVICE"}, "windows": {"PHYSICAL_SERVER", "VIRTUAL_MACHINE", "HYPERVISOR"}, "hyperv": {"HYPERVISOR"}, "icmp_tcp": set(ASSET_TYPES)}
 LIFECYCLES = ("ACTIVE", "RETIRED")
 MIN_INTERVAL = 30
 
@@ -82,14 +82,14 @@ def add_credential(b, by):
 def inventory():
     """Live (non-demo) assets with their targets, for the inventory screen."""
     assets = db.query("SELECT asset_id, hostname, asset_type, site_id, mgmt_addr, vendor, model, os_name, lifecycle, origin FROM mon.asset WHERE NOT is_demo ORDER BY hostname LIMIT 500")
-    targets = db.query("""SELECT t.target_id, t.asset_id, t.adapter, t.interval_s, t.enabled, t.credential_ref, t.safeguards, t.notes, t.last_poll_at, t.last_ok_at, t.last_error
+    targets = db.query("""SELECT t.target_id, t.asset_id, t.adapter, t.interval_s, t.enabled, t.credential_ref, t.safeguards, t.options, t.notes, t.last_poll_at, t.last_ok_at, t.last_error
                           FROM mon.target t JOIN mon.asset a USING (asset_id) WHERE NOT a.is_demo ORDER BY t.target_id""")
     by = {}
     for t in targets:
         by.setdefault(t["asset_id"], []).append(t)
     for a in assets:
         a["targets"] = by.get(a["asset_id"], [])
-    return {"assets": assets, "sites": sites(), "credentials": credentials(), "asset_types": list(ASSET_TYPES), "adapters": {k: {"kinds": KIND_FOR.get(k), "types": sorted(TYPES_FOR.get(k, ()))} for k in ("windows", "hyperv", "snmp")},
+    return {"assets": assets, "sites": sites(), "credentials": credentials(), "asset_types": list(ASSET_TYPES), "adapters": {k: {"kinds": KIND_FOR.get(k), "types": sorted(TYPES_FOR.get(k, ()))} for k in ("windows", "hyperv", "snmp", "icmp_tcp")},
             "safeguards": list(SNMP_SAFEGUARDS), "min_interval": MIN_INTERVAL}
 
 
@@ -142,7 +142,7 @@ def save_target(asset_id, b, by):
     """Create or update the target for (asset, adapter). Always (re)saved SWITCHED OFF and with safeguards untouched unless the settings that matter changed."""
     adapter = str(b.get("adapter") or "")
     if adapter not in KIND_FOR:
-        _bad("Choose Windows, Hyper-V or SNMP.")
+        _bad("Choose Windows, Hyper-V, SNMP or reachability.")
     a = db.one("SELECT asset_type, mgmt_addr, lifecycle FROM mon.asset WHERE asset_id = %s AND NOT is_demo", [int(asset_id)])
     if not a:
         _bad("No such asset.", 404)
@@ -157,6 +157,14 @@ def save_target(asset_id, b, by):
     if interval < MIN_INTERVAL or interval > 86400:
         _bad(f"Interval must be between {MIN_INTERVAL} and 86400 seconds.")
     cred = str(b.get("credential_ref") or "") or None
+    options = {}
+    if adapter == "icmp_tcp":
+        if cred:
+            _bad("Reachability checks need no credential.")
+        try:
+            options = mon_reach.clean_options(b)
+        except ValueError as e:
+            _bad(str(e))
     if cred:
         c = db.one("SELECT kind FROM mon.credential_ref WHERE ref_name = %s", [cred])
         if not c:
@@ -164,9 +172,10 @@ def save_target(asset_id, b, by):
         if c["kind"] != KIND_FOR[adapter]:
             _bad("That credential is the wrong kind for this adapter.")
     with db.write() as con:
-        row = _one(con, """INSERT INTO mon.target (asset_id, adapter, interval_s, credential_ref, notes) VALUES (%s,%s,%s,%s,%s)
+        row = _one(con, """INSERT INTO mon.target (asset_id, adapter, interval_s, credential_ref, notes, options) VALUES (%s,%s,%s,%s,%s,%s::jsonb)
                              ON CONFLICT (asset_id, adapter) DO UPDATE SET interval_s = EXCLUDED.interval_s, credential_ref = EXCLUDED.credential_ref, notes = EXCLUDED.notes,
-                             enabled = FALSE RETURNING target_id""", (int(asset_id), adapter, interval, cred, _text(b, "notes", 300)))
+                             options = CASE WHEN EXCLUDED.options = '{}'::jsonb THEN mon.target.options ELSE EXCLUDED.options END,
+                             enabled = FALSE RETURNING target_id""", (int(asset_id), adapter, interval, cred, _text(b, "notes", 300), json.dumps(options)))
     return row["target_id"]
 
 
@@ -199,7 +208,7 @@ def set_enabled(target_id, enabled, by):
         if enabled:
             if t["lifecycle"] != "ACTIVE":
                 _bad("A retired asset cannot be monitored.")
-            if not t["credential_ref"]:
+            if KIND_FOR[t["adapter"]] and not t["credential_ref"]:
                 _bad("Choose a credential name first.")
             if t["adapter"] == "snmp":
                 missing = [k for k in SNMP_SAFEGUARDS if not (t["safeguards"] or {}).get(k)]

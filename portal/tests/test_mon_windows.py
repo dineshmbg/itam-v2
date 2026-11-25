@@ -118,9 +118,9 @@ def test_a_failing_target_waits_longer_each_time(box):
     bad = _demo_targets(box)["DEMO-SRV-OLD"]
     for _ in range(3):
         mon_collector.poll_target(box, bad, dt.datetime.now(dt.timezone.utc))
-    assert "DEMO-SRV-OLD" not in {t["hostname"] for t in mon_collector.due_targets(box)}      # 3 failures x 60 s x 2^3 = 8 minutes of waiting
+    assert "DEMO-SRV-OLD" not in {t["hostname"] for t in mon_collector.due_targets(box) if t["adapter"] == "windows"}      # 3 failures x 60 s x 2^3 = 8 minutes of waiting
     box.execute("UPDATE mon.target SET last_poll_at = now() - interval '30 minutes' WHERE target_id = %s", (bad["target_id"],))
-    assert "DEMO-SRV-OLD" in {t["hostname"] for t in mon_collector.due_targets(box)}
+    assert "DEMO-SRV-OLD" in {t["hostname"] for t in mon_collector.due_targets(box) if t["adapter"] == "windows"}
 
 
 def test_a_real_target_fails_honestly_with_no_data(box):

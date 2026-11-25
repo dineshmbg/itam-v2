@@ -21,11 +21,11 @@ import json
 import psycopg
 from psycopg.rows import dict_row
 
-from . import config, db, mon, mon_hyperv, mon_scan, mon_snmp, mon_transport, mon_windows
+from . import config, db, mon, mon_hyperv, mon_reach, mon_scan, mon_snmp, mon_transport, mon_windows
 
 log = logging.getLogger("itam.collector")
 BEAT_S = int(os.environ.get("MON_HEARTBEAT_S", "30"))
-ADAPTER_MODULES = {"windows": mon_windows, "hyperv": mon_hyperv, "snmp": mon_snmp}
+ADAPTER_MODULES = {"windows": mon_windows, "hyperv": mon_hyperv, "snmp": mon_snmp, "icmp_tcp": mon_reach}
 PARTITION_DAYS = 7           # how many days ahead the sample table is kept ready
 MAX_BACKOFF_S = 120
 

@@ -24,6 +24,14 @@ class SnmpTransport:
         raise TransportError("The SNMP transport is not implemented yet (it is validated against a real device in the production stage).")
 
 
+class ReachTransport:
+    """The real ICMP / TCP-connect checker. NOT implemented: the first packet it sends must be to one named host, with the owner's authorisation."""
+    source = "reach"
+
+    def run(self, target, script, now):
+        raise TransportError("The reachability transport is not implemented yet (it is validated against a real host in the production stage).")
+
+
 class WinRMTransport:
     source = "winrm"
 
@@ -49,6 +57,29 @@ HYPERV_VMS = {
 }
 
 
+# DEMO host -> (ICMP rtt ms or None = no reply, {port: (state, rtt ms)}). DEMO-SRV-DB drops echoes yet answers TCP; DEMO-SRV-OLD says nothing at all.
+REACH = {
+    "DEMO-HV-01": (0.7, {5986: ("open", 1.1)}),
+    "DEMO-VM-APP": (0.9, {5986: ("open", 1.3), 3389: ("closed", 0.9)}),
+    "DEMO-SRV-DB": (None, {5986: ("open", 2.4)}),
+    "DEMO-SRV-OLD": (None, {5986: ("no_response", None)}),
+    "DEMO-SW-CORE": (0.5, {22: ("open", 0.8), 443: ("closed", 0.6)}),
+}
+
+
+def _reach(target, script, now):
+    if target["hostname"] not in REACH:
+        raise TransportError("No simulated reachability profile for this demo host.")
+    rtt, ports = REACH[target["hostname"]]
+    doc = {"schema": 1, "collected_at": now.isoformat(),
+           "icmp": {"state": "responded", "rtt_ms": round(rtt + abs(_wave(target["hostname"], now, 6, 0.2)), 2)} if rtt is not None else {"state": "no_response"}}
+    want = json.loads(script)         # only what the target asked for: a check nobody asked for is absent from the document
+    if not want["icmp"]:
+        del doc["icmp"]
+    doc["tcp"] = [{"port": p, "state": s, **({"rtt_ms": r} if r is not None else {})} for p, (s, r) in ports.items() if p in want["tcp_ports"]]
+    return json.dumps(doc)
+
+
 def _wave(host, now, period_min, amp):
     """Deterministic ripple, so repeated polls differ but tests are repeatable."""
     seed = sum(map(ord, host))
@@ -63,6 +94,8 @@ class SimTransport:
             return _hyperv(target, now)
         if target.get("adapter") == "snmp":
             return _snmp(target, now)
+        if target.get("adapter") == "icmp_tcp":
+            return _reach(target, script, now)
         p = PROFILES.get(target["hostname"])
         if p is None:
             raise TransportError("No simulated profile for this demo host.")
@@ -129,5 +162,5 @@ def _snmp(target, now):
 def for_target(target):
     if target["is_demo"]:
         return SimTransport()
-    return SnmpTransport() if target.get("adapter") == "snmp" else WinRMTransport()
+    return {"snmp": SnmpTransport, "icmp_tcp": ReachTransport}.get(target.get("adapter"), WinRMTransport)()
 

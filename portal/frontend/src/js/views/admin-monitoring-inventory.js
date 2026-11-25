@@ -13,7 +13,7 @@ const field = (label, input, hint) => { const id = 'inv-f' + (++fid); input.id =
 const inp = (v = '', props = {}) => h('input', { type: 'text', value: String(v ?? ''), ...props });
 const sel = (opts, cur, blank) => h('select', null, blank ? h('option', { value: '' }, blank) : null, ...opts.map(([v, t]) => h('option', { value: v, selected: String(v) === String(cur ?? '') }, t)));
 const TYPE = { PHYSICAL_SERVER: 'Physical server', VIRTUAL_MACHINE: 'Virtual machine', HYPERVISOR: 'Hyper-V host', NETWORK_DEVICE: 'Network device (switch)', STORAGE: 'Storage' };
-const ADAPTER = { windows: 'Windows (WinRM)', hyperv: 'Hyper-V (WinRM)', snmp: 'Switch (SNMPv2c)' };
+const ADAPTER = { windows: 'Windows (WinRM)', hyperv: 'Hyper-V (WinRM)', snmp: 'Switch (SNMPv2c)', icmp_tcp: 'Reachability (ping / TCP port)' };
 const CRED = { SNMP_V2C_COMMUNITY: 'SNMP community', WINRM_ACCOUNT: 'Windows read-only account' };
 const SAFE = { community_unique: 'The community string is unique to this device (not "public", not shared)', readonly_view: 'The community is limited to a read-only view on the device',
   source_acl: 'The device only answers SNMP from the collector\'s address', mgmt_isolated: 'The device is on an isolated management network (SNMPv2c is clear text)' };
@@ -59,9 +59,15 @@ export function mountMonitoringInventory(root) {
     const fill = () => cred.replaceChildren(h('option', { value: '' }, 'Choose a credential name'), ...inv.credentials.filter((c) => c.kind === inv.adapters[ad.value].kinds).map((c) => h('option', { value: c.ref_name, selected: c.ref_name === t.credential_ref }, c.ref_name)));
     ad.addEventListener('change', fill); fill();
     const iv = inp(t.interval_s, { inputmode: 'numeric' }), notes = inp(t.notes);
-    openModal({ title: 'Monitoring for ' + a.hostname, lead: 'Saving always leaves the target switched OFF.', body: h('div', null, field('Method', ad), field('Credential name', cred, 'Add the name under "Credential names" first. The secret itself is put on the collector, not here.'),
+    const ports = inp((t.options?.tcp_ports || []).join(', '), { placeholder: 'e.g. 22, 443' }), icmp = h('input', { type: 'checkbox', checked: t.options?.icmp !== false });
+    const icmpOpt = checkOpt(icmp, ' Send a ping (ICMP echo)');
+    const reachBox = h('div', null, h('div', { class: 'frow' }, icmpOpt), field('TCP ports', ports, 'Up to 10, comma separated. A refused connection still proves the host answered; silence is "no response", never "down".'));
+    const credBox = field('Credential name', cred, 'Add the name under "Credential names" first. The secret itself is put on the collector, not here.');
+    const flip = () => { const r = ad.value === 'icmp_tcp'; reachBox.hidden = !r; credBox.hidden = r; };
+    ad.addEventListener('change', flip); flip();
+    openModal({ title: 'Monitoring for ' + a.hostname, lead: 'Saving always leaves the target switched OFF.', body: h('div', null, field('Method', ad), credBox, reachBox,
       field('Poll every (seconds)', iv, `At least ${inv.min_interval}.`), field('Notes', notes)),
-    actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: () => send(`/api/mon/inventory/assets/${a.asset_id}/target`, { adapter: ad.value, credential_ref: cred.value, interval_s: iv.value, notes: notes.value }).then(done('Target saved (switched off)')) }] });
+    actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: () => send(`/api/mon/inventory/assets/${a.asset_id}/target`, { adapter: ad.value, credential_ref: ad.value === 'icmp_tcp' ? '' : cred.value, interval_s: iv.value, notes: notes.value, icmp: icmp.checked, tcp_ports: ports.value }).then(done('Target saved (switched off)')) }] });
   }
 
   function safeguardDialog(a, t) {
@@ -77,7 +83,7 @@ export function mountMonitoringInventory(root) {
     const state = t.enabled ? h('span', { class: 'badge ok' }, 'On') : h('span', { class: 'badge mute' }, 'Off');
     const sg = t.adapter === 'snmp' ? ` - safeguards ${inv.safeguards.filter((k) => t.safeguards?.[k]).length}/4` : '';
     const btn = (label, fn, cls = 'btn ghost') => h('button', { class: cls, type: 'button', onClick: fn }, label);
-    return h('div', { class: 'mon-target' }, state, ` ${ADAPTER[t.adapter]} every ${t.interval_s} s, credential ${t.credential_ref || 'not chosen'}${sg}`, t.last_error ? h('div', { class: 'muted small' }, 'Last result: ' + t.last_error + (t.last_poll_at ? ' (' + when(t.last_poll_at) + ')' : '')) : null,
+    return h('div', { class: 'mon-target' }, state, ` ${ADAPTER[t.adapter]} every ${t.interval_s} s, ${t.adapter === 'icmp_tcp' ? 'checks ' + [t.options?.icmp !== false ? 'ping' : null, ...(t.options?.tcp_ports || []).map((p) => 'tcp/' + p)].filter(Boolean).join(', ') : 'credential ' + (t.credential_ref || 'not chosen')}${sg}`, t.last_error ? h('div', { class: 'muted small' }, 'Last result: ' + t.last_error + (t.last_poll_at ? ' (' + when(t.last_poll_at) + ')' : '')) : null,
       can('configure') ? h('div', { class: 'btn-row' }, btn('Edit', () => targetDialog(a, t)), t.adapter === 'snmp' ? btn('Safeguards', () => safeguardDialog(a, t)) : null,
         t.enabled ? btn('Switch off', () => act(() => send(`/api/mon/inventory/targets/${t.target_id}/enable`, { enabled: false }), 'Switched off'))
           : btn('Switch on', () => act(() => send(`/api/mon/inventory/targets/${t.target_id}/enable`, { enabled: true }), 'Switched on'), 'btn')) : null);

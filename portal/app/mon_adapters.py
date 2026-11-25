@@ -41,13 +41,15 @@ CAPABILITIES = [
     ("snmp", "device_power_fan_state", "state", 300, "Per power supply or fan: 1 = ok, 0 = fault; only where exposed"),
     ("snmp", "lldp_cdp_neighbours", "evidence", 600, "Used as topology evidence"),
     ("snmp", "arp_mac_tables", "evidence", 600, "Used as topology and subnet evidence"),
-    ("icmp_tcp", "reachability", "state", 60, "No reply is 'No response', never 'Down' on its own"),
+    ("icmp_tcp", "reachability", "state", 60, "1 = something answered, 0 = nothing answered ('No response', never 'Down' on its own). A refused TCP connect still counts as an answer"),
+    ("icmp_tcp", "reach_rtt", "ms", 60, "Fastest answer among the checks that replied; absent when nothing replied"),
+    ("icmp_tcp", "tcp_port", "state", 60, "Per port you choose: 1 = open, 0 = closed or no answer (the asset page shows which)"),
     ("tls_dns_ntp", "certificate_days_left", "days", 3600, ""),
 ]
 
 
 # built and tested against synthetic documents; none has touched a real host
-SIMULATED = {("windows", m) for m in ("cpu_utilisation", "memory_used", "disk_free", "disk_latency", "service_state", "uptime", "time_offset", "pending_reboot")} | {("hyperv", m) for m in ("vm_state", "vm_cpu_used_pct", "vm_memory_used_pct", "checkpoint_age", "replication_health")} \
+SIMULATED = {("icmp_tcp", m) for m in ("reachability", "reach_rtt", "tcp_port")} | {("windows", m) for m in ("cpu_utilisation", "memory_used", "disk_free", "disk_latency", "service_state", "uptime", "time_offset", "pending_reboot")} | {("hyperv", m) for m in ("vm_state", "vm_cpu_used_pct", "vm_memory_used_pct", "checkpoint_age", "replication_health")} \
     | {("snmp", m) for m in ("interface_state", "interface_utilisation", "interface_errors", "uptime", "device_cpu_pct", "device_memory_pct", "device_temperature",
                               "device_power_fan_state", "lldp_cdp_neighbours", "arp_mac_tables")}
 
