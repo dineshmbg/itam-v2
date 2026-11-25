@@ -623,6 +623,46 @@
    "text": "There is no screen or API to add a REAL asset, target, credential name or confirm the SNMP safeguards: only the demo seed creates targets. Inventory management (prompt section B) is the next piece needed before any real device can be tried.",
    "ts": "2026-11-25 01:10",
    "id": "L-078"
+  },
+  {
+   "who": "User",
+   "kind": "Answer",
+   "topic": "Next piece",
+   "text": "Inventory screens",
+   "ts": "2026-11-25 14:26",
+   "id": "L-079"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Built inventory management",
+   "text": "app/mon_inventory.py + routes_mon_inventory.py + views/admin-monitoring-inventory.js (menu: Monitoring > Inventory, needs the configure grant to change, view to read). Add/edit a real asset (origin MANUAL, never demo), sites, credential NAMES (no column can hold a secret), a monitoring target per asset (saved switched OFF; adapter must suit the asset kind; credential must be the right kind; interval 30 s to 24 h), SNMP safeguard confirmation (four boxes plus an explicit 'I have checked these on the device'; taking one back switches the target off), switch on/off (SNMP refused until all four are confirmed - the database also refuses), retire an asset (switches its targets off, deletes nothing). Every change is written to the activity log; demo rows cannot be touched here.",
+   "ts": "2026-11-25 14:26",
+   "id": "L-080"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Finding",
+   "topic": "Bug found in earlier work",
+   "text": "The portal draws checkboxes with its own glyphs and hides the native box, so the plain checkboxes I had used on the Alerts page (rule on, e-mail, send alert e-mail) were invisible. Fixed with one shared helper (checkOpt in views/common.js). Also: the information banner text was clipped at the right edge; it now wraps. Field labels on the new screen are tied to their inputs.",
+   "ts": "2026-11-25 14:26",
+   "id": "L-081"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Action",
+   "topic": "Verified",
+   "text": "18 new tests (input validation, adapter/kind matching, off by default, safeguards, retire, demo untouchable, every change route refused without the configure grant). In the browser against the dev database: added a credential name, an asset and a target; Switch On was refused with 0/4 safeguards; after ticking all four and confirming it switched on; over HTTP: un-ticking one was accepted without confirmation, switching on was then refused, a duplicate host name returned 409. Activity log shows each step. Test asset INVTEST-SW-1 was left switched off and RETIRED, with its credential name snmp-demo-test-cred - nothing deleted (needs your CONFIRM DELETE if you want them removed).",
+   "ts": "2026-11-25 14:26",
+   "id": "L-082"
+  },
+  {
+   "who": "Assistant",
+   "kind": "Finding",
+   "topic": "Still not real",
+   "text": "Nothing contacts real equipment: the Windows and SNMP readers are still 'not implemented yet'. A real target that is switched on will fail honestly and back off.",
+   "ts": "2026-11-25 14:26",
+   "id": "L-083"
   }
  ],
  "questions": [

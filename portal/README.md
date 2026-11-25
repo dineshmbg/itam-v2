@@ -932,5 +932,14 @@ The portal and its database share one physical host, so if that host dies nothin
 - **Rates from counters**: utilisation (busiest direction against link speed) and errors per second need two polls; a counter that goes down, a device that restarted (uptime went back), a gap of more than 5 intervals, an unknown link speed, or a device with only 32-bit counters gives NO value - never a negative, giant or zero number. Ports an administrator switched off show as "Switched off" (value 2) and are never treated as down.
 - **Evidence** (`mon.evidence`): LLDP / CDP neighbours and ARP / MAC entries, kept with first / last seen, bounded (512 neighbours, 5000 ARP, 5000 MAC entries per device) and with unsupported / denied recorded as such. Device-supplied text is stripped of control characters and length-limited, and shown as text, never HTML. Neighbours are what the device reported, not proof of how traffic travels.
 - Asset detail now shows a Ports table and "what the device says it is connected to". Starter rules added (off): switch port down (only ports switched on), switch port errors.
-- **Not built yet**: a screen to add a real device, its safeguards and its credential name (today targets exist only for the demo switch). That is the next thing needed before the production stage.
+- Inventory screens are now built (see the next section).
 - Tests: `tests/test_mon_snmp.py`.
+
+### Monitoring inventory (dev stage)
+- **Monitoring > Inventory** (`views/admin-monitoring-inventory.js`, `app/mon_inventory.py`, `app/routes_mon_inventory.py`). The `view` grant reads; every change needs `configure` and is written to the activity log.
+- Add or edit a real asset (`origin = MANUAL`), sites, **credential names** (a name only: the schema has no column that could hold a secret; the secret goes in a Podman secret on the collector), and one target per asset and method. A target is always saved **switched off**.
+- A method must suit the asset kind (SNMP for network devices, Windows for servers/VMs/hosts, Hyper-V for hosts) and the credential must be the right kind. Interval 30 s to 24 h.
+- SNMP safeguards: four boxes plus "I have checked these on the device". Un-ticking one needs no confirmation and switches the target off. Switching on is refused until all four are ticked (the database constraint also refuses).
+- Retiring an asset switches its targets off. **Nothing here deletes anything.** Demo rows cannot be edited here.
+- Nothing contacts a device; the real Windows and SNMP readers are still "not implemented yet".
+- Tests: `tests/test_mon_inventory.py`.
