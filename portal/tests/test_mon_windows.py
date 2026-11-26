@@ -90,6 +90,9 @@ def test_polling_stores_simulated_samples_and_provenance(box):
     assert {"cpu_utilisation", "memory_used", "disk_free@C:", "disk_free@D:", "service_state@W32Time", "uptime", "pending_reboot"} <= metrics
     assert box.execute("SELECT DISTINCT source FROM mon.asset_fact WHERE asset_id = %s", (hv["asset_id"],)).fetchall() == [("simulated",)]
     assert mon_collector.poll_target(box, hv, NOW) is True              # the same second again: no duplicate rows, no error
+    recent = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)    # the detail view shows only the last day, so it needs a poll from today, not the fixed NOW
+    mon.ensure_sample_partitions(box, recent.date(), 1)
+    assert mon_collector.poll_target(box, hv, recent) is True
     d = mon.asset_detail(hv["asset_id"])
     assert d["metrics"] and all(m["source"] == "simulated" and m["freshness"] in ("ok", "stale") for m in d["metrics"])
 
