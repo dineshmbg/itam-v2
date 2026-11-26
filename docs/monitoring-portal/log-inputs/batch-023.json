@@ -1,0 +1,16 @@
+{
+"log": [
+{
+"who": "User",
+"kind": "Answer",
+"topic": "Password in local history",
+"text": "CONFIRM DELETE PW-IN-B3896DF"
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "History rewritten (local only)",
+"text": "Rewrote the 5 local commits from the hardening commit onward so the test file carries a made-up string instead of the MONTEST password. Verified: the password no longer appears anywhere in feature/monitoring's history, and the branch tip's files are identical to before. Kept: backup/feature-monitoring-before-pw-rewrite and git's refs/original (both local, never pushed) still hold the old commits; deleting them needs your phrase. Nothing pushed."
+}
+]
+}

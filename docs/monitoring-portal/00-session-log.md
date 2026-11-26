@@ -449,3 +449,11 @@ D1 name at V4; D2 name at V5; D3 container on the VM; D4 check, push, merge (on 
 ### L-112 · 2026-11-26 20:53 · Assistant · Finding - Pre-push check found a password in a local commit
 
 The dev-only MONTEST password had been used as a 'bad credential' example in tests/test_mon_security.py (local commit b3896df, never pushed). Replaced with a made-up string in a new commit. It is still in the local history of b3896df; your choice whether to rewrite the unpushed history before pushing (needs your CONFIRM DELETE phrase) and/or to change that password. Other findings: only the already-public production addresses (10.205.64.47, .25), the prompt's 10.205.65.47, made-up test ranges and two example placeholders in the UI; no personal names, e-mail addresses or other secrets.
+
+### L-113 · 2026-11-26 20:55 · User · Answer - Password in local history
+
+CONFIRM DELETE PW-IN-B3896DF
+
+### L-114 · 2026-11-26 20:55 · Assistant · Action - History rewritten (local only)
+
+Rewrote the 5 local commits from the hardening commit onward so the test file carries a made-up string instead of the MONTEST password. Verified: the password no longer appears anywhere in feature/monitoring's history, and the branch tip's files are identical to before. Kept: backup/feature-monitoring-before-pw-rewrite and git's refs/original (both local, never pushed) still hold the old commits; deleting them needs your phrase. Nothing pushed.
