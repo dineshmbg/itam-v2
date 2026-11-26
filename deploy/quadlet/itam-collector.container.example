@@ -1,4 +1,5 @@
-# Monitoring collector (Phase 1 skeleton: heartbeat only, reads nothing from any server or device yet).
+# Monitoring collector: polls the monitoring targets (real transports are switched on one validated target at a time - see docs/monitoring-portal/10-production-validation-plan.md).
+# Note: DropCapability=ALL below means no ICMP echo (raw sockets); TCP checks work. Decide at step V3 whether to add NET_RAW.
 #
 # NOT installed by vm-install.sh. Install it by hand only after: (1) the portal has been updated to a release that contains monitoring,
 # (2) deploy/host/mon-roles.sql has been run on the database server and the mon_collector password set,

@@ -8,6 +8,8 @@
 -- Allow it in pg_hba.conf ONLY from the VM's address, with TLS (hostssl), e.g.:
 --     hostssl  ongc_ank  mon_collector  <VM address>/32  scram-sha-256
 --
+-- Afterwards check it (read-only, changes nothing):  psql -U postgres -d ongc_ank -f check-mon-roles.sql   - every line must say PASS.
+--
 -- What the collector may do: read monitoring configuration, write samples, record its own heartbeat, call the partition function.
 -- What it may NOT do: touch any ITAM table, create or drop anything, change configuration or grants.
 
