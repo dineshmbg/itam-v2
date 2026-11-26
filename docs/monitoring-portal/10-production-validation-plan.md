@@ -54,6 +54,22 @@ Draft 2026-11-25. **Nothing in this plan has been done and nothing starts withou
 | **V7** | Shadow mode, about two weeks: pilots polled, alerts in the portal only, no e-mail; send one test e-mail, then enable e-mail for **one** recipient; weekly review of every alert (true / false / why) | You review, I adjust thresholds | Continuous, read-only | No unexplained false positive for a week; no collector crash; no growth surprise in the database | Switch the targets off; stop the collector |
 | **V8** | Widen in batches you approve (each batch recorded in the audit trail); decide retention; independent backup target (Q-14); update + rollback drill through the real updater; final report v2 | You | Batches | Each batch clean for a week before the next | Per batch |
 
+## 2a. V1 runbook - the collector's database role (rehearsed 2026-11-26, NOT yet run on production)
+
+**Order correction:** the `mon` schema is created by the portal when it first starts a release that contains monitoring. So the portal half of V2 (deploy the signed release, no collector yet) comes **before** V1; the collector container comes after V1.
+
+**Rehearsal on the dev PC** (in the restore-drill scratch copy, not the dev database and not production): `mon-roles.sql` applied, `check-mon-roles.sql` gave **34 of 34 PASS**, then one real collector cycle ran *as* `mon_collector`: 72 measurements written, heartbeat recorded, the only error the expected simulated one (DEMO-SRV-OLD), and an attempt by the role to switch a target on was refused by PostgreSQL ("permission denied for table target").
+
+**On the production server (10.205.64.47), you run, as the database administrator, after the release is deployed:**
+1. `psql -U postgres -d ongc_ank -f mon-roles.sql` (creates the role with no password; grants as listed in the file).
+2. `psql -U postgres -c "\password mon_collector"` - type a long random password; it goes nowhere else except step 5.
+3. `pg_hba.conf`: one line allowing `mon_collector` to `ongc_ank` **only from 10.205.64.25**, `scram-sha-256`; `hostssl` if the server has TLS set up (check first: `SHOW ssl;` - if it is `off`, we decide together whether to enable TLS before going further, because otherwise the collector's password crosses the LAN in a TLS-less session). Reload PostgreSQL.
+4. `psql -U postgres -d ongc_ank -f check-mon-roles.sql` - every line must say PASS. Send me the output (it contains no secret).
+5. At V2, on the VM: `printf '%s' '<the password>' | podman secret create itam-mon-db-password -`
+Undo at any point: `ALTER ROLE mon_collector NOLOGIN;` (stops it instantly; nothing is deleted).
+
+**Found while rehearsing, for V3:** the collector's container unit drops all Linux capabilities (`DropCapability=ALL`), so it cannot send ICMP echo (ping needs raw sockets). TCP checks work. At V3 we either add only `NET_RAW` to the collector or use TCP checks only - your call then.
+
 ## 3. What can go wrong, and what I will watch
 
 - **Old Windows (2012 / 2012 R2):** TLS 1.2 and PowerShell 4 limits may break the query set; the transport must fail with a clear message, not silently return zeros.

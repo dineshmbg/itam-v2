@@ -1,0 +1,22 @@
+{
+"log": [
+{
+"who": "User",
+"kind": "Answer",
+"topic": "Start V0/V1",
+"text": "go"
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "V1 prepared and rehearsed (nothing run on production)",
+"text": "Wrote deploy/host/check-mon-roles.sql (34 read-only privilege checks: what the collector needs, and what it must not be able to do). Rehearsed in the restore-drill scratch copy on the dev PC: mon-roles.sql applied, 34/34 PASS, one real collector cycle as mon_collector (72 measurements, heartbeat, only the expected simulated error), and the role's attempt to switch a target on was refused by PostgreSQL. V1 runbook added to the plan."
+},
+{
+"who": "Assistant",
+"kind": "Finding",
+"topic": "Order and capability findings",
+"text": "(1) The mon schema exists on production only after a release with monitoring is deployed, so the portal half of V2 comes before V1. (2) The collector container drops all capabilities, so it cannot ping (raw sockets); TCP checks work - decide at V3 whether to add NET_RAW. (3) The role mon_collector now exists in the dev PostgreSQL cluster (roles are cluster-wide) with grants only in the scratch copy; its password is only in the session scratchpad. (4) Whether production PostgreSQL has TLS on is unknown - check before pg_hba."
+}
+]
+}
