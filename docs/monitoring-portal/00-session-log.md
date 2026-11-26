@@ -441,3 +441,11 @@ docs/monitoring-portal/10-production-validation-plan.md: ground rules (read-only
 ### L-110 · 2026-11-25 22:10 · Assistant · Decision - Open for you
 
 D4: the release pipeline needs this branch merged; the branch is local only and the GitHub repository is public. D8: Hyper-V Administrators is not read-only, so Hyper-V reading needs a constrained endpoint. Both need your decision before V2 / V4b.
+
+### L-111 · 2026-11-26 20:53 · User · Answer - Decisions D1-D8
+
+D1 name at V4; D2 name at V5; D3 container on the VM; D4 check, push, merge (on go); D5 portal's relay, recipient at V7; D6 decide at V6; D7 off until after shadow mode; D8 constrained endpoint.
+
+### L-112 · 2026-11-26 20:53 · Assistant · Finding - Pre-push check found a password in a local commit
+
+The dev-only MONTEST password had been used as a 'bad credential' example in tests/test_mon_security.py (local commit b3896df, never pushed). Replaced with a made-up string in a new commit. It is still in the local history of b3896df; your choice whether to rewrite the unpushed history before pushing (needs your CONFIRM DELETE phrase) and/or to change that password. Other findings: only the already-public production addresses (10.205.64.47, .25), the prompt's 10.205.65.47, made-up test ranges and two example placeholders in the UI; no personal names, e-mail addresses or other secrets.

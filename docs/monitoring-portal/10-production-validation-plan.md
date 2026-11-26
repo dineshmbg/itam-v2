@@ -25,6 +25,19 @@ Draft 2026-11-25. **Nothing in this plan has been done and nothing starts withou
 | D7 | Retention | Stays OFF until after V7; you pick the keep period |
 | D8 | Hyper-V read access (see V4b): constrained endpoint vs. the broad Hyper-V Administrators group | Constrained endpoint |
 
+### Your answers (2026-11-26)
+
+| # | Answer |
+|---|---|
+| D1 | Pilot Windows and Hyper-V hosts: named at V4 |
+| D2 | Juniper and Cisco pilots: named at V5 |
+| D3 | Collector: separate container on the Ubuntu VM |
+| D4 | Check the branch for real names / addresses / secrets, show the result, then push, merge and release on your go |
+| D5 | E-mail: the portal's existing SMTP relay; the one recipient named at V7 |
+| D6 | First scan range: decided at V6 |
+| D7 | Retention stays OFF until after shadow mode |
+| D8 | Hyper-V read through a constrained (JEA) endpoint that allows only read commands |
+
 ## 2. Steps
 
 | Step | What | Who acts | First real contact | Gate to pass | Kill switch |
