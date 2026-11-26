@@ -9,7 +9,7 @@ import os
 import threading
 import time
 
-from . import amcremoval, domain, auth, backup, db, mailer, pm, pmwo
+from . import amcremoval, domain, auth, backup, db, mailer, mon_alerts, pm, pmwo
 
 log = logging.getLogger("itam.scheduler")
 DEFAULT_BACKUP = {"enabled": True, "time": "02:00", "keep": 14}
@@ -100,6 +100,8 @@ def tick(now=None):
                 auth.log("SCHEDULER", None, "NOTIFY_RUN", None, {"sent": sum(1 for s in sent if s["status"] == "SENT"), "failed": sum(1 for s in sent if s["status"] == "FAILED")})
         job("notifications", do_rules)
         st["last_rules_ts"] = time.time(); changed = True
+
+    job("monitoring_alerts", mon_alerts.tick)       # cheap: reads the latest samples, sends only what is queued; state lives in the database
 
     if st.get("last_cleanup") != now.strftime("%Y-%m-%d %H"):
         def do_clean():

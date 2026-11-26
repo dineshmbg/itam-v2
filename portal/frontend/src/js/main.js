@@ -18,7 +18,7 @@ let view = null;
 let running = false;
 let lastPath = '';
 
-const TITLES = { pm: 'Preventive maintenance', cycles: 'PM cycles', history: 'Past quarters', work: 'PM work orders', wo: 'PM work order', findings: 'PM findings', checklists: 'PM checklists', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
+const TITLES = { pm: 'Preventive maintenance', cycles: 'PM cycles', history: 'Past quarters', work: 'PM work orders', wo: 'PM work order', findings: 'PM findings', checklists: 'PM checklists', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', monitoring: 'Monitoring', 'monitoring-alerts': 'Monitoring alerts', 'monitoring-topology': 'Network map', 'monitoring-retention': 'Data retention', 'monitoring-reports': 'Monitoring reports', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
   integrity: 'Data integrity', audit: 'Change log', users: 'Users and security', activity: 'Activity log' };
 
 // Views are loaded on demand so the first screen stays small.
@@ -44,6 +44,13 @@ const VIEWS = {
   'admin/import': () => import('./views/admin-import.js').then((m) => m.mountImport),
   'admin/backup': () => import('./views/admin-backup.js').then((m) => m.mountBackup),
   'admin/update': () => import('./views/admin-update.js').then((m) => m.mountUpdate),
+  'admin/monitoring-alerts': () => import('./views/admin-monitoring-alerts.js').then((m) => m.mountMonitoringAlerts),
+  'admin/monitoring-inventory': () => import('./views/admin-monitoring-inventory.js').then((m) => m.mountMonitoringInventory),
+  'admin/monitoring-topology': () => import('./views/admin-monitoring-topology.js').then((m) => m.mountMonitoringTopology),
+  'admin/monitoring-retention': () => import('./views/admin-monitoring-retention.js').then((m) => m.mountMonitoringRetention),
+  'admin/monitoring-reports': () => import('./views/admin-monitoring-reports.js').then((m) => m.mountMonitoringReports),
+  'admin/monitoring-scan': () => import('./views/admin-monitoring-scan.js').then((m) => m.mountMonitoringScan),
+  'admin/monitoring': () => import('./views/admin-monitoring.js').then((m) => m.mountMonitoring),
   'admin/email': () => import('./views/admin-email.js').then((m) => m.mountEmail),
   'admin/users': () => import('./views/admin-users.js').then((m) => m.mountUsers),
   'admin/activity': () => import('./views/admin-activity.js').then((m) => m.mountActivity),

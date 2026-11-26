@@ -882,3 +882,100 @@ Every Trend Micro Vision One match now marks each installed machine **Full suite
 - **Shared per person:** `trend_investigation.on_run` attaches it to the same e-mail as the investigation (an engineer: their own machines; the person who ran the analysis: all). Download: `POST /api/match/pack` with `kind: endpoint` (administrator / team lead: everything; engineer: the machines assigned to them; the demo account and unlinked users: refused).
 - Analysis rows now also keep `r_type` and `r_mgr` (object type and protection manager of the file row).
 
+
+## Monitoring - Phase 1 foundation (2026-11-24, branch feature/monitoring)
+
+Plan and design: `docs/monitoring-portal/`. This phase is the plumbing only: **nothing is collected from any server or device yet** and the page says so.
+
+- **Schema `mon`** (created by `db/setup.py` with the other tables; additive, safe to repeat): grants, sites, assets, credential *names*, targets, collector heartbeats, daily-partitioned samples, KPI definitions. Rules are in the database, not just in code: a credential row can only hold a NAME (no column for a secret); a target starts switched off; an SNMP target cannot be switched on until all four safeguards (unique community, read-only view, collector-only source address, isolated management network) are confirmed (`target_snmp_safeguards`); demo rows are flagged and cannot be marked live.
+- **Access** (`mon.user_grant`): view, acknowledge, configure, scan, administer, export, audit. Real administrators hold all; a User holds none until an administrator ticks them on *Monitoring > Who may do what*. Checked on the server for every route; every change goes to the activity log (`MON_GRANTS_SET`, `MON_MODE_SET`). The menu entry is shown to administrators only for now; a granted User can use the API but has no menu entry yet.
+- **Live / demo mode**: demo shows four fictional `DEMO-` devices behind a banner; live never shows them.
+- **Collector** (`python -m portal.app.mon_collector`): its own process and database role so a stuck poll cannot freeze the portal. Phase 1 only keeps tomorrow's partitions ready and sends a heartbeat; silence shows as Stale, never-seen as Unknown. Not installed automatically: see `deploy/quadlet/itam-collector.container.example` and `deploy/host/mon-roles.sql` (run by the database administrator; sets no password).
+- **Coverage page** is generated from `app/mon_adapters.py`; every row is "Planned" until an adapter ships and is tested.
+- **Tests**: `tests/test_mon.py` (rolled back, no real data).
+
+## Phase 2 (partly) - Windows adapter on simulated data (2026-11-24)
+
+Everything runs on this PC against a **simulator**; no server is contacted. Real WinRM is deliberately not implemented yet (a real target fails with "not implemented"); it is built and validated in the production stage.
+
+- `app/mon_windows.py`: one fixed read-only PowerShell script (a test refuses any changing verb; service names are validated so nothing can break out of the quotes) and a strict parser. A metric the host refuses or lacks is stored with quality denied/unsupported and NO value - never a zero.
+- `app/mon_transport.py`: `SimTransport` (synthetic hosts, demo assets only) and `WinRMTransport` (not implemented). A real asset can never get the simulator; a demo asset can never get the real transport.
+- Collector polls due targets one transaction each; a failing host backs off (interval x 2^failures, at most an hour) and never blocks the others.
+- Monitoring page: Assets list (data arriving / stale / unknown / not monitored - this is freshness, not health) and a detail window with value, unit, time, freshness and source; every simulated row says "Simulated". Coverage rows built on synthetic data say "Simulated only".
+- Demo mode now includes five fictional hosts: one refuses CPU, one lacks a disk counter, one is always unreachable, plus a switch with no monitoring.
+- Tests: `tests/test_mon_windows.py`.
+
+## Phase 2 finished (Hyper-V) and Phase 3: alerts and e-mail (2026-11-24, dev stage, simulated data)
+
+- **Hyper-V** (`app/mon_hyperv.py`): fixed read-only script (Get-VMHost, Get-VM, Get-VMSnapshot, Get-VMReplication), strict parser, simulator for the demo hypervisor. Per VM: state, CPU and memory use (running VMs only), oldest checkpoint age, replication health. A VM with no checkpoint or no replication has NO sample (absent, never zero). Still "Simulated only" until tried on a real host.
+- **Alert engine** (`app/mon_alerts.py`, runs in the portal scheduler every 30 s - the collector never holds the mail secret): rules (above / below / equals / no data) with for-duration, a separate clear threshold (hysteresis), one open alert per rule+asset+series (database-enforced de-duplication), reopen within 10 minutes, flap suppression (more than 3 firings in an hour = still shown, no more e-mail), maintenance windows (alert recorded, e-mail held), acknowledge / assign / note / resolve. A missing, refused, unsupported or stale sample neither raises nor clears an alert; silence is the job of the no-data rule. History is append-only (`mon.alert_event` refuses UPDATE and DELETE). A person cannot make a real problem go away: resolving by hand reopens it if it is still true.
+- **Notifications**: the portal always records the alert; e-mail is queued per rule. **Nothing is e-mailed until** the SMTP server is switched on, recipients are added, a test message has succeeded and alert e-mail is switched on. Critical goes at once, warnings in a digest (default hourly). Failed sends retry with back-off and give up after 5, with the reason on record. Demo alerts are never e-mailed. Recipients changed = test again.
+- **Starter rules** (6, installed switched OFF from the Alerts page): host sends no data, disk low, CPU high, clock far off, VM checkpoint over 30 days, VM replication unhealthy.
+- **Pages**: Monitoring > Alerts (open alerts with evidence and history, rules, maintenance windows, e-mail set-up). Menu entry is administrators-only for now; granted Users can use the API.
+- **Tests**: `tests/test_mon_hyperv.py`, `tests/test_mon_alerts.py`.
+
+## Is monitoring itself working? (2026-11-24, dev stage)
+
+The portal and its database share one physical host, so if that host dies nothing inside the portal can say so. Two pieces cover that:
+
+- **Pulse** (`GET /api/mon/pulse`, public on purpose, like `/api/health`): `200` when monitoring is alive, `503` when a collector has gone silent, the alert engine has not run for 5 minutes (or its last run failed), or the database cannot be reached. It names nothing about the estate (only ok / configured / problems / time). Each call is remembered (at most once a minute) so the page can say whether an outside check is really in place.
+- **Outside check** (`deploy/host/Check-MonitoringPulse.ps1`) for a machine that is NOT the portal VM or its database host: asks the pulse every few minutes, e-mails after 2 bad checks in a row, repeats every 6 h while bad, and says when it recovers. Pin the portal's self-signed certificate with `-CertThumbprint` (only that certificate is trusted). No password is stored; use `-DryRun` to test. Tried here on PowerShell 7 and Windows PowerShell 5.1 against a local portal (closed port, 503, healthy, recovery, right / wrong / no thumbprint); **not** tried on PowerShell 4 or a 2012 R2 server, with a real mail relay, or from Task Scheduler.
+- **Self-check panel** (Monitoring page, `GET /api/mon/selfcheck`): collector heartbeat, alert-engine last run, e-mail queue (waiting / failed / not sent), polling failures, data and storage readiness, whether the outside check has been seen, and a plain note that old data is not deleted yet (the clean-up job is not built).
+- The alert engine records every run (`mon_engine` setting) so "stopped running" can be told from "nothing to report".
+- Tests: `tests/test_mon_health.py`.
+
+## SNMP switches (Juniper / Cisco, SNMPv2c) - dev stage, simulated data (2026-11-25)
+
+- **Read-only by construction** (`app/mon_snmp.py`): only GET / GETNEXT / GETBULK exist; any other operation (SET, INFORM, TRAP, anything unknown, in any spelling) is refused before a request could be built (`assert_read_only`). No transport has a write method (tested).
+- **Safeguards enforced twice**: the database refuses to switch an SNMP target on unless unique community, read-only view, collector-only source address and isolated management network are all confirmed; the collector checks again and sends nothing if one is missing. Community strings are never stored (a target holds only a credential NAME) and are scrubbed from error text.
+- **The real SNMP transport is NOT implemented** (a real device fails with "not implemented yet"). The adapter works on a normalised walk document (IF-MIB 64-bit counters, health, LLDP, CDP, ARP, MAC table); turning real OIDs into that document is the part that must be proven on a real device in the production stage. Everything else is tested on synthetic documents only.
+- **Rates from counters**: utilisation (busiest direction against link speed) and errors per second need two polls; a counter that goes down, a device that restarted (uptime went back), a gap of more than 5 intervals, an unknown link speed, or a device with only 32-bit counters gives NO value - never a negative, giant or zero number. Ports an administrator switched off show as "Switched off" (value 2) and are never treated as down.
+- **Evidence** (`mon.evidence`): LLDP / CDP neighbours and ARP / MAC entries, kept with first / last seen, bounded (512 neighbours, 5000 ARP, 5000 MAC entries per device) and with unsupported / denied recorded as such. Device-supplied text is stripped of control characters and length-limited, and shown as text, never HTML. Neighbours are what the device reported, not proof of how traffic travels.
+- Asset detail now shows a Ports table and "what the device says it is connected to". Starter rules added (off): switch port down (only ports switched on), switch port errors.
+- Inventory screens are now built (see the next section).
+- Tests: `tests/test_mon_snmp.py`.
+
+### Monitoring inventory (dev stage)
+- **Monitoring > Inventory** (`views/admin-monitoring-inventory.js`, `app/mon_inventory.py`, `app/routes_mon_inventory.py`). The `view` grant reads; every change needs `configure` and is written to the activity log.
+- Add or edit a real asset (`origin = MANUAL`), sites, **credential names** (a name only: the schema has no column that could hold a secret; the secret goes in a Podman secret on the collector), and one target per asset and method. A target is always saved **switched off**.
+- A method must suit the asset kind (SNMP for network devices, Windows for servers/VMs/hosts, Hyper-V for hosts) and the credential must be the right kind. Interval 30 s to 24 h.
+- SNMP safeguards: four boxes plus "I have checked these on the device". Un-ticking one needs no confirmation and switches the target off. Switching on is refused until all four are ticked (the database constraint also refuses).
+- Retiring an asset switches its targets off. **Nothing here deletes anything.** Demo rows cannot be edited here.
+- Nothing contacts a device; the real Windows and SNMP readers are still "not implemented yet".
+- Tests: `tests/test_mon_inventory.py`.
+
+### Monitoring subnet scanner (dev stage)
+- **Monitoring > Scanner** (`app/mon_scan.py`, `app/routes_mon_scan.py`, `views/admin-monitoring-scan.js`). All rules are enforced on the server.
+- **Allowlist** (admin): only private IPv4 ranges up to a /22 can be listed; a new range is *not allowed* until an administrator allows it; a scan must lie inside an allowed range. **Exclusions** (admin) are subtracted at launch and re-checked before each address; they are switched off, never deleted.
+- **Dry-run** (scan grant) shows the addresses, exclusions, count to check and estimated time and touches nothing; it is audited like a launch. One scan at a time (unique index), 1-50 addresses/s, pause / resume / cancel, resumable.
+- **Methods:** *evidence* reads ARP tables other devices already reported and sends nothing; *active* would probe, but the real probe is **not implemented** (it fails with an explanation). Only the simulated demo network (192.0.2.0/24) can be probed.
+- The worker runs in the collector (`mon_scan.work`) and re-checks the allowlist every time. `deploy/host/mon-roles.sql` gives the collector read on the allowlist and write on results only (not run).
+- Results are Responded / No response (never "down") / Excluded / Error / Seen / Not seen, joined with the inventory (filter "not in the inventory") and compared with the previous scan of the same range.
+- Not built: CSV export of results, port probing. Tests: `tests/test_mon_scan.py`.
+
+### Monitoring reachability checks (dev stage)
+- Adapter `icmp_tcp` (`app/mon_reach.py`): per asset, an optional ICMP echo and up to 10 TCP ports. Any asset kind; **no credential** and no safeguards; set up from Monitoring > Inventory (method "Reachability"), saved switched off like every target.
+- Metrics: `reachability` (1 = something answered, 0 = **no response - never "down"**), `reach_rtt` (fastest answer, absent when none), `tcp_port@N` (1 open, 0 closed or silent; the exact state - open / closed / no_response - is kept as an asset fact). A **refused** connect still counts as an answer: the host itself replied. A check nobody asked for is absent, never zero.
+- Demo assets each have a simulated profile (e.g. DEMO-SRV-DB drops echoes but answers TCP; DEMO-SRV-OLD says nothing). The real transport (`ReachTransport`) is **not implemented**: a real target fails with that message and sends nothing; the first real packet needs your authorisation for one named host (production stage). Note the real transport will also need the asset's management address passed to it.
+### Monitoring network map (dev stage)
+- **Monitoring > Network map** (`app/mon_topology.py`, `app/routes_mon_topology.py`, `views/admin-monitoring-topology.js`; `view` grant, read-only). Drawn **only** from stored evidence (LLDP/CDP neighbours, MAC tables, ARP); it sends nothing and guesses nothing. Demo and live are kept apart; retired assets are left out.
+- A link is **confirmed** only when both ends report each other, otherwise "one end only" (drawn dashed: the other end may not speak LLDP/CDP). Evidence not refreshed for an hour is labelled **old** (grey) - never "down", never dropped. A neighbour matching no inventory asset is shown as **not in the inventory**. A device seen on a port that has a neighbour behind it is **via uplink**, not placed on that port; only access-port sightings are placed. Endpoints are named from ARP + the asset's management address.
+
+### Monitoring data retention (dev stage)
+- **Monitoring > Data retention** (`app/mon_retention.py`, `app/routes_mon_retention.py`, `views/admin-monitoring-retention.js`). Covers **measurements only** (daily `mon.sample` partitions); assets, targets, alerts, evidence and the activity log are never removed by it.
+- **Ships OFF.** Switched off, `mon.apply_retention()` does nothing. Keep period: at least 30 days (database CHECK), default 400. Only a **whole day** older than the period is removed, never a recent one. The two database functions take **no arguments** and read the policy themselves, so the collector (allowed to call `apply_retention`, see `deploy/host/mon-roles.sql`) cannot ask for more than the policy allows. The collector calls it each cycle.
+- Switching ON, or shortening the period while on, needs an administrator **and** the typed phrase `CONFIRM DELETE OLD-SAMPLES`; switching off or lengthening is free. The page always shows exactly what *would* go (days, rows, size). Every removed day is recorded in `mon.retention_run` (kept after the data is gone) and the policy change is in the activity log (`MON_RETENTION_SET`).
+- Dev note: nothing has been removed from the dev database; the policy there is still OFF.
+
+### Monitoring reports (dev stage)
+- **Monitoring > Reports** (`app/mon_reports.py`, `app/routes_mon_reports.py`, `views/admin-monitoring-reports.js`).
+- **Audit trail** (`audit` grant): read-only view of the activity log, only `MON_*` actions, filter by action / user / text, 50 per page. Secret-looking values (password, secret, community, token, key, hash) are replaced by `[redacted]`; true/false flags and credential *names* (`*_ref`) are kept.
+- **Capacity** (`view`): per disk, free space now, change over the history, and a forecast of when **free space reaches zero** - only with at least 7 days and 48 hourly points of history and a clear straight-line trend (fit 0.3 or better). It names its method, gives a *range* (middle estimate plus a soon / late bracket from the trend's uncertainty, open-ended on the late side when uncertain), is capped at 365 days, and otherwise says why there is no forecast. It is a straight-line estimate, not a promise; it needs no disk size.
+- **Exports** (`export` grant; the audit export also needs `audit`): CSV of assets, alerts (last 90 days), capacity, audit. Every export writes `MON_EXPORT` (kind, rows, mode) to the activity log; cells that could be read as spreadsheet formulas are prefixed with an apostrophe. Demo and live are kept apart.
+
+### Monitoring hardening checks (dev stage)
+- **Security tests:** `tests/test_mon_security.py` - every `/api/mon/*` route is refused to anonymous callers (401) and to users without a monitoring grant (403), every POST needs the portal header, the scanner allowlist refuses public / loopback / link-local / multicast / reserved / oversize ranges, hostile input is refused, no shell or SNMP SET exists, no secret-looking literal sits in the monitoring source.
+- **Scale test:** `python portal/db/mon_scale_test.py [--assets N]` - synthetic assets and a week of measurements in one transaction that is rolled back (nothing is committed or left behind); prints timings for this machine only.
+- **Restore drill:** `python portal/db/restore_drill.py` (or `check.ps1 -Drill`) now also compares the monitoring schema's tables, functions and retention policy. `--keep` leaves the scratch database for you to drop.
+- Full results, threat model, standards table and the real-versus-simulated list: `docs/monitoring-portal/09-hardening-and-final-report.md`.
+

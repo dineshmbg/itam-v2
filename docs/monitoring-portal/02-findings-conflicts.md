@@ -5,7 +5,7 @@ What was found while reading the prompt and inspecting the repository. Evidence 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
 | F-01 | Info | Existing portal stack is known, so the stack question in the prompt is answered | Verified |
-| F-02 | Blocker | Database host IP and OS differ between the prompt and the project notes | Open |
+| F-02 | Blocker | Database host IP and OS differ between the prompt and the project notes | Closed |
 | F-03 | High | 'Verify current guidance online' conflicts with the offline rule | Open |
 | F-04 | High | Role model mismatch | Open |
 | F-05 | High | No SNMP or WinRM client library is vendored; Python 3.14 compatibility unproven | Open |
@@ -30,7 +30,7 @@ What was found while reading the prompt and inspecting the repository. Evidence 
 
 - **Evidence:** Prompt sec.3/8: 10.205.65.47, Windows Server 2022. Project CLAUDE.md: 10.205.64.47, Windows Server 2019. VM 10.205.64.25 agrees in both.
 - **Impact:** Wrong IP = wrong firewall and DB connection; different subnet suggests either a typo or a routed path.
-- **Action / recommendation:** Ask user (Q-01). Keep host/port in config; verify with a read-only connectivity check from the VM before relying on either.
+- **Action / recommendation:** Closed: user confirmed 10.205.64.47 / Windows Server 2019.
 
 ### F-03 · High · 'Verify current guidance online' conflicts with the offline rule
 

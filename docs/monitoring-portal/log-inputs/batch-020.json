@@ -1,0 +1,34 @@
+{
+"log": [
+{
+"who": "User",
+"kind": "Answer",
+"topic": "Next piece",
+"text": "Start hardening"
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "Hardening stage (P8)",
+"text": "Security tests (tests/test_mon_security.py, 50 cases): route matrix over all 51 monitoring route/method pairs (401 anonymous, 403 without a grant, portal header on every POST), scanner allowlist bypass attempts, hostile asset names and addresses, no shell / no SNMP SET / no write method on any transport, no secret-looking literal in the source. Scale test (portal/db/mon_scale_test.py, rolled back, nothing left behind): 2.3 million measurements in 13.8 s, forecast for 400 disks 0.77 s, detail and chart queries under 0.1 s. Restore drill extended to the mon schema (21 tables, functions, retention policy); run: PASSED, 72 tables. Documents: 09-hardening-and-final-report.md (real vs simulated, results, threat model, standards table, limits)."
+},
+{
+"who": "Assistant",
+"kind": "Finding",
+"topic": "Security bug found by the new tests",
+"text": "The scanner allowlist accepted 0.0.0.0/8 (and would have accepted any short prefix overlapping loopback, link-local, multicast or reserved space) because Python's is_unspecified / is_loopback flags describe single addresses only. Fixed: any range that overlaps 0/8, 127/8, 169.254/16, 224/4 or 240/4 is refused."
+},
+{
+"who": "Assistant",
+"kind": "Decision",
+"topic": "Restore drill scratch database kept",
+"text": "The drill's own default is to drop its scratch database; because your rule is that nothing is deleted without CONFIRM DELETE, I ran it with --keep and left the scratch database for you to drop or keep."
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "Not done in hardening",
+"text": "Independent backup target (Q-14), update and rollback drill through the release updater (nothing from this branch has been released), penetration test by someone else, production-server hardware numbers, concurrent-user load."
+}
+]
+}

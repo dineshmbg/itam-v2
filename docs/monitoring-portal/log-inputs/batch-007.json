@@ -1,0 +1,7 @@
+{"log":[
+{"who":"User","kind":"Answer","topic":"Q-21 test account","text":"Make a test account"},
+{"who":"Assistant","kind":"Action","topic":"Temporary dev test account","text":"Created MONTEST (administrator, must_change off) in the dev database with a random password saved only in the session scratchpad (outside the repo, not printed). Used it on the 8431 copy of this branch."},
+{"who":"Assistant","kind":"Action","topic":"Browser verification of Monitoring page","text":"Verified in the browser pane: live mode shows 0 assets / 0 monitored / '0 of 0' collectors and 'planned' for every coverage row (nothing claimed healthy); demo switch shows a clear DEMO DATA banner and 4 fictional assets; switch back to live; access panel lists people and 'administrator has all access'; dark theme readable. Defect found and fixed: banner button clipped at narrow width (added flex-wrap); confirmed after a real reload (new stylesheet, no horizontal overflow). Console: one 401, consistent with the pre-login session check (not investigated further)."},
+{"who":"Assistant","kind":"Action","topic":"Cleanup","text":"MONTEST set inactive (NOT deleted: deletion needs CONFIRM DELETE). Port-8431 server stopped; always-on portal on 8420 still answering 200 and never restarted. Mode is back to live. Left behind in the dev database: 4 flagged demo assets and 1 demo site in mon.asset/mon.site (invisible in live mode), the inactive MONTEST row, and the mon_mode setting."}
+],
+"questions":[{"id":"Q-21","status":"Answered","answer":"Make a test account (done; MONTEST, now inactive)"}]}

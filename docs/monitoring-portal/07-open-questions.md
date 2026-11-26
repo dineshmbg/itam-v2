@@ -9,7 +9,7 @@ Each has a recommended default. If you reply "accept defaults", the defaults are
 - **Question:** Which is right for the physical database server: 10.205.64.47 / Windows Server 2019 (project CLAUDE.md) or 10.205.65.47 / Windows Server 2022 (the prompt)?
 - **Why it matters:** Different subnet changes firewall rules and routing between the VM and the DB; the OS changes PostgreSQL service and backup details.
 - **Recommended default:** Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only.
-- **Answer:** Accepted recommended default: Treat 10.205.64.47 / WS2019 as current (matches the repo and the same /24 as the VM) until you confirm. Keep host and port in config only.
+- **Answer:** 10.205.64.47 (Windows Server 2019) - confirmed by the user 2026-11-24
 
 ## B. Architecture
 
@@ -157,3 +157,10 @@ Each has a recommended default. If you reply "accept defaults", the defaults are
 - **Why it matters:** The current branch (redesign/ui-ux-pro-max) is unrelated UI work.
 - **Recommended default:** Commit docs to main after you review; build on a new branch `feature/monitoring`.
 - **Answer:** Accepted recommended default: Commit docs to main after you review; build on a new branch `feature/monitoring`.
+
+### Q-21 · High · Answered
+
+- **Question:** Please sign in on http://127.0.0.1:8431 in the browser pane with your own account (or tell me to create a temporary test account in the dev database) so I can check the Monitoring page visually.
+- **Why it matters:** The demo account is not available here and I will not guess or reset credentials.
+- **Recommended default:** You sign in; I then view Monitoring > light/dark, narrow width, keyboard.
+- **Answer:** Make a test account (done; MONTEST, now inactive)

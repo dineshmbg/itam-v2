@@ -1,0 +1,42 @@
+# Monitoring collector (Phase 1 skeleton: heartbeat only, reads nothing from any server or device yet).
+#
+# NOT installed by vm-install.sh. Install it by hand only after: (1) the portal has been updated to a release that contains monitoring,
+# (2) deploy/host/mon-roles.sql has been run on the database server and the mon_collector password set,
+# (3) the Podman secret exists:   printf '%s' 'the-password' | podman secret create itam-mon-db-password -
+# To install:  copy to /etc/containers/systemd/itam-collector.container, replace the @...@ values as in itam-portal.container, then
+#              systemctl daemon-reload && systemctl start itam-collector
+# Same image as the portal; it runs a different program and publishes no port.
+
+[Unit]
+Description=ITAM monitoring collector - separate from the portal so a stuck poll can never freeze it
+After=network-online.target itam-portal.service
+Wants=network-online.target
+
+[Container]
+Image=localhost/itam-portal:latest
+ContainerName=itam-collector
+Entrypoint=python
+Exec=-m portal.app.mon_collector
+WorkingDir=/app
+# The password file is mounted read-only by Podman; it is never an environment variable and never in this file.
+Secret=itam-mon-db-password,type=mount,target=/run/secrets/mon_db_password,mode=0400
+Environment=MON_PGPASSWORD_FILE=/run/secrets/mon_db_password
+Environment=MON_PGUSER=mon_collector
+Environment=MON_COLLECTOR_ID=collector-@VM_NAME@
+Environment=PGHOST=@DB_HOST@
+Environment=PGPORT=@DB_PORT@
+Environment=PGDATABASE=@DB_NAME@
+Environment=PGSSLMODE=@DB_SSLMODE@
+Environment=TZ=Asia/Kolkata
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+Tmpfs=/tmp
+HealthCmd=python -c "import sys; sys.exit(0)"
+
+[Service]
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

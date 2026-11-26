@@ -1,7 +1,18 @@
 # 06 - Implementation plan
 
-Status: plan only. Effort is relative (S small, M medium, L large); no calendar promises until counts, access and pilots are known.
-Rule: **do not start a phase until the previous gate is accepted by you.**
+## Revised approach (2026-11-24, your instruction): develop the whole portal on the dev PC first, then test in production
+
+Original plan: each phase ended with a real pilot host or device. **Now two stages:**
+
+1. **Dev stage (this PC, no real equipment):** every phase is built and tested against *simulated* sources. The simulator exists only for the flagged demo assets, every simulated number is labelled "Simulated", and the coverage page says "Simulated only" (never "Available") for anything not yet seen on real equipment.
+2. **Production validation stage (later, with your authorisation):** the real transports (WinRM, SNMPv2c) are implemented and tried on ONE named host / device at a time, read-only. A capability moves from "Simulated only" to "Available" only after that. The old P0 (verification spike) becomes the first step of this stage.
+
+What this changes: no pilot host is needed now; the real WinRM and SNMP transports are *deliberately not implemented* and fail honestly with "not implemented yet"; the original gates still apply, but "pilot data shown" is replaced by "simulated data shown and labelled". What it does NOT change: read-only, allowlisted scanning, secrets by reference, no production change without authorisation.
+
+Dev-stage progress: **P1 done. P2 done** (the reachability adapter is now built on the simulator): Windows and Hyper-V adapters, simulator, polling with back-off, assets list and detail. **P3 done** (alert engine, in-portal alerts, e-mail outbox, maintenance windows, starter rules, e-mail set-up page) and the independent dead-man's switch (pulse + outside script) and self-monitor panel are now built too. **P4 (SNMP adapter on simulated walks, evidence tables) is done**; **Inventory management (add a real asset / target / credential name / confirm safeguards) is done.** **The subnet scanner (P5) is done on the simulated network** (allowlist, exclusions, dry-run, evidence scans, resumable worker). **The reachability adapter (ICMP echo / TCP connect, simulated) is done.** **The topology map (from evidence only) is done.** **The old-data clean-up job is built (ships OFF).** **Logs/capacity/reports (audit viewer, disk forecast, CSV exports) are done.** **Hardening is done** (security tests, scale test, restore drill extended to the monitoring schema, threat model, standards table, final report: `09-hardening-and-final-report.md`). **The dev stage is complete.** Next: the production validation stage - the plan is `10-production-validation-plan.md` (steps V0-V8, decisions D1-D8); nothing in it has started.
+
+Status of the rest of this file: the phase table below is still the order of work; read "pilot" as "simulator" for the dev stage. Effort is relative (S small, M medium, L large); no calendar promises.
+Rule: **do not start a phase until the previous gate is accepted by you.** (You asked for the dev stage to proceed; each phase is still reported at its end.)
 
 ## Dependency overview
 
