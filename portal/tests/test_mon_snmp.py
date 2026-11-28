@@ -5,6 +5,7 @@ import json
 
 import psycopg
 import pytest
+from conftest import quiet_live_targets
 
 from portal.app import mon, mon_alerts, mon_collector, mon_snmp, mon_transport
 from portal.app.mon_windows import ParseError
@@ -148,6 +149,7 @@ def test_hostile_or_broken_documents_are_rejected(bad):
 def _sw(box):
     mon.set_mode("demo", "T")
     mon.ensure_sample_partitions(box, NOW.date(), 1)
+    quiet_live_targets(box)
     box.execute("UPDATE mon.target SET last_poll_at = NULL, last_ok_at = NULL, last_error = NULL, consecutive_failures = 0, state = '{}'::jsonb")
     t = next(t for t in mon_collector.due_targets(box) if t["adapter"] == "snmp")
     for table in ("mon.evidence", "mon.sample", "mon.asset_fact"):          # the dev database may hold earlier polls of this demo switch; none of it may matter (rolled back)
@@ -187,6 +189,7 @@ def test_poll_refuses_to_send_anything_without_all_safeguards(box, monkeypatch):
 
 
 def test_a_real_snmp_target_fails_honestly(box):
+    quiet_live_targets(box)      # only this test's own target may be due
     a = box.execute("INSERT INTO mon.asset (hostname, asset_type, origin) VALUES ('REAL-SW','NETWORK_DEVICE','CONFIGURED') RETURNING asset_id").fetchone()[0]
     box.execute("INSERT INTO mon.credential_ref (ref_name, kind, created_by) VALUES ('snmp-real-sw','SNMP_V2C_COMMUNITY','T') ON CONFLICT DO NOTHING")
     box.execute("INSERT INTO mon.target (asset_id, adapter, interval_s, enabled, credential_ref, safeguards) VALUES (%s,'snmp',60,TRUE,'snmp-real-sw',%s::jsonb)", (a, json.dumps(FULL)))

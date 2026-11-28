@@ -2,6 +2,7 @@
 import datetime as dt
 
 import pytest
+from conftest import quiet_live_targets
 
 from portal.app import mon, mon_collector, mon_hyperv, mon_transport
 from portal.app.mon_windows import ParseError
@@ -53,6 +54,7 @@ def test_hostile_or_broken_documents_are_rejected(bad):
 def _hv_target(box):
     mon.set_mode("demo", "T")
     mon.ensure_sample_partitions(box, NOW.date(), 1)
+    quiet_live_targets(box)
     box.execute("UPDATE mon.target SET last_poll_at = NULL, last_ok_at = NULL, last_error = NULL, consecutive_failures = 0")
     return next(t for t in mon_collector.due_targets(box) if t["adapter"] == "hyperv")
 
@@ -73,6 +75,7 @@ def test_a_non_hyperv_simulated_host_cannot_answer_for_hyperv(box):
 
 
 def test_real_hyperv_target_fails_honestly(box):
+    quiet_live_targets(box)      # only this test's own target may be due
     a = box.execute("INSERT INTO mon.asset (hostname, asset_type, origin) VALUES ('REAL-HV','HYPERVISOR','CONFIGURED') RETURNING asset_id").fetchone()[0]
     box.execute("INSERT INTO mon.target (asset_id, adapter, interval_s, enabled) VALUES (%s,'hyperv',60,TRUE)", (a,))
     t = next(x for x in mon_collector.due_targets(box) if x["asset_id"] == a)

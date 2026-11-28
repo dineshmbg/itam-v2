@@ -3,6 +3,7 @@ import datetime as dt
 import json
 
 import pytest
+from conftest import quiet_live_targets
 
 from portal.app import auth, db, mon, mon_adapters, mon_collector, mon_inventory as inv, mon_reach, mon_transport
 
@@ -74,6 +75,7 @@ def test_metrics_are_declared_simulated_never_available():
 def _targets(box):
     mon.set_mode("demo", "T")
     mon.ensure_sample_partitions(box, NOW.date(), 1)
+    quiet_live_targets(box)
     box.execute("UPDATE mon.target SET last_poll_at = NULL, last_ok_at = NULL, last_error = NULL, consecutive_failures = 0")
     return {t["hostname"]: t for t in mon_collector.due_targets(box) if t["adapter"] == "icmp_tcp"}
 
@@ -105,6 +107,7 @@ def test_only_the_checks_asked_for_are_made(box):
 
 
 def test_a_real_target_fails_honestly_and_sends_nothing(box):
+    quiet_live_targets(box)      # only this test's own target may be due
     a = box.execute("INSERT INTO mon.asset (hostname, asset_type, origin, mgmt_addr) VALUES ('REAL-RCH','PHYSICAL_SERVER','CONFIGURED','10.0.0.9') RETURNING asset_id").fetchone()[0]
     box.execute("INSERT INTO mon.target (asset_id, adapter, interval_s, enabled, options) VALUES (%s,'icmp_tcp',60,TRUE,'{\"icmp\": true, \"tcp_ports\": [22]}')", (a,))
     t = next(x for x in mon_collector.due_targets(box) if x["asset_id"] == a)

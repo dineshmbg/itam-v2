@@ -59,6 +59,12 @@ def box(monkeypatch):
         auth._settings_cache["value"] = None
 
 
+def quiet_live_targets(con):
+    """Switch off every non-demo monitoring target the dev database already holds (rolled back with the test). Once real assets are
+    switched on there can be hundreds of never-polled targets, and due_targets() returns at most 200, so a test's own target could miss the cut."""
+    con.execute("UPDATE mon.target t SET enabled = FALSE FROM mon.asset a WHERE a.asset_id = t.asset_id AND NOT a.is_demo AND t.enabled")
+
+
 def fake_user(monkeypatch, role="ADMIN", username="TEST", engineer_key=None):
     from portal.app import web
     user = {"user_id": 0, "username": username, "display_name": username, "role": role, "state": "ok", "email": "test@example.com", "active": True, "totp_enabled": False,

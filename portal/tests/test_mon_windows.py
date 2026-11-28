@@ -3,6 +3,7 @@ Rolled back (conftest.box)."""
 import datetime as dt
 
 import pytest
+from conftest import quiet_live_targets
 
 from portal.app import auth, mon, mon_adapters, mon_collector, mon_transport, mon_windows
 
@@ -76,6 +77,7 @@ def _demo_targets(box):
     mon.set_mode("demo", "T")
     mon.ensure_sample_partitions(box, NOW.date(), 1)
     # whatever polling history the dev database holds must not matter (rolled back with the test)
+    quiet_live_targets(box)
     box.execute("UPDATE mon.target SET last_poll_at = NULL, last_ok_at = NULL, last_error = NULL, consecutive_failures = 0")
     return {t["hostname"]: t for t in mon_collector.due_targets(box) if t["adapter"] == "windows"}
 
@@ -128,6 +130,7 @@ def test_a_failing_target_waits_longer_each_time(box):
 
 
 def test_a_real_target_fails_honestly_with_no_data(box):
+    quiet_live_targets(box)      # only this test's own target may be due
     live = _asset(box, "REAL-WIN-1")
     box.execute("INSERT INTO mon.target (asset_id, adapter, interval_s, enabled) VALUES (%s,'windows',60,TRUE)", (live,))
     t = next(x for x in mon_collector.due_targets(box) if x["asset_id"] == live)
@@ -152,7 +155,7 @@ def test_asset_views_do_not_mix_live_and_demo(box):
         mon.asset_detail(live)
     assert e.value.status == 404
     mon.set_mode("live", "T")
-    hosts = {a["hostname"] for a in mon.assets()["rows"]}
+    hosts = {a["hostname"] for o in range(0, mon.assets()["total"], 200) for a in mon.assets(limit=200, offset=o)["rows"]}      # every page: the live list can be long
     assert "REAL-SRV-9" in hosts and not any(h.startswith("DEMO-") for h in hosts)
 
 
