@@ -15,6 +15,18 @@ LOGO = config.PROJECT_ROOT / "ongc-logo.png"
 PDF_ROW_LIMIT = 3000
 
 
+# Text a spreadsheet would run as a formula (CSV/Excel injection): it gets a leading apostrophe so it is shown, never run.
+# Negative numbers and a lone dash placeholder stay as they are: they are not formulas.
+_FORMULA_START = ("=", "+", "-", "@", chr(9), chr(13))      # tab and carriage return too
+_PLAIN_NUMBER = re.compile(r"^[+-]?\d[\d,]*(\.\d+)?%?$")
+
+
+def safe(v):
+    if isinstance(v, str) and v.startswith(_FORMULA_START) and v not in ("-", "+", "--") and not _PLAIN_NUMBER.match(v):
+        return "'" + v
+    return v
+
+
 def _plain(v):
     if isinstance(v, Decimal):
         return float(v)
@@ -57,7 +69,7 @@ def csv_bytes(table):
     w = csv.writer(buf, lineterminator="\r\n")
     w.writerow([pc(label) for _, label in table["columns"]])
     for r in table["rows"]:
-        w.writerow(["" if r.get(k) is None else (r[k].strftime("%d-%m-%Y %H:%M" if isinstance(r[k], dt.datetime) else "%d-%m-%Y") if isinstance(r[k], (dt.date, dt.datetime)) else shown(k, r[k])) for k, _ in table["columns"]])
+        w.writerow(["" if r.get(k) is None else (r[k].strftime("%d-%m-%Y %H:%M" if isinstance(r[k], dt.datetime) else "%d-%m-%Y") if isinstance(r[k], (dt.date, dt.datetime)) else safe(shown(k, r[k]))) for k, _ in table["columns"]])
     return ("﻿" + buf.getvalue()).encode("utf-8")       # BOM so Excel opens the file as UTF-8
 
 
@@ -141,12 +153,12 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
     ws["A1"].font = Font(bold=True, size=14)
     row = 2
     if meta:
-        ws.cell(row, 1, meta); row += 1
+        ws.cell(row, 1, safe(meta)); row += 1
     ws.cell(row, 1, generated).font = Font(italic=True, color="5F6B7A")
     if kpis:
         for i, (k, v) in enumerate(kpis, start=row + 2):
             ws.cell(i, 1, k).font = Font(bold=True)
-            ws.cell(i, 2, _plain(v))
+            ws.cell(i, 2, safe(_plain(v)))
     ws.column_dimensions["A"].width = 38
     ws.column_dimensions["B"].width = 18
 
@@ -173,7 +185,7 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
             c.alignment = Alignment(vertical="center", wrap_text=True)
         widths = [len(str(label)) for _, label in cols]
         for r in t["rows"]:
-            row = [_plain(shown(k, r.get(k))) for k, _ in cols]
+            row = [safe(_plain(shown(k, r.get(k)))) for k, _ in cols]
             ws.append(row)
             for i, v in enumerate(row):
                 if v is not None and len(str(v)) > widths[i]:

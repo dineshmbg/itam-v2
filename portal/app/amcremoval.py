@@ -678,10 +678,11 @@ def report_bytes(quarter=None):
     ws.append(head)
     for c in ws[1]:
         c.font = Font(bold=True)
+    from .export import safe      # register values (model, serial, names) must never run as formulas
     for x in lines:
-        ws.append([x["removal_no"], x["quarter_label"], x["effective_date"], x["asset_key"], x["via_parent"], x["asset_class"], x["asset_type"], x["make"], x["model"], x["serial_no"], x["engineer_name"],
+        ws.append([safe(v) for v in [x["removal_no"], x["quarter_label"], x["effective_date"], x["asset_key"], x["via_parent"], x["asset_class"], x["asset_type"], x["make"], x["model"], x["serial_no"], x["engineer_name"],
                    x["location_code"], REASONS.get(x["reason"], x["reason"]), _num(x["rate_value"]), x["credit_days"], x["credit_amount"], x["skipped_reason"], x["reinstated_at"],
-                   x["reinstated_approved_by"], x["reinstate_reason"], x["net_credit_days"], x["net_credit_amount"] if x["reinstated_at"] else x["credit_amount"], x["requested_by"], x["approved_by"], x["approved_on"]])
+                   x["reinstated_approved_by"], x["reinstate_reason"], x["net_credit_days"], x["net_credit_amount"] if x["reinstated_at"] else x["credit_amount"], x["requested_by"], x["approved_by"], x["approved_on"]]])
     for col, w in zip("ABCDEFGHIJKLMNOPQRSTUVWXY", [18, 18, 13, 24, 20, 14, 18, 14, 18, 18, 18, 18, 24, 12, 10, 12, 24, 13, 18, 28, 10, 14, 18, 18, 12]):
         ws.column_dimensions[col].width = w
     ws.freeze_panes = "A2"

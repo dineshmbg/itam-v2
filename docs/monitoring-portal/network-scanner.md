@@ -29,4 +29,4 @@ tests `portal/tests/test_netscan.py` + `test_mon_scan.py`, collector rights `dep
 - Which ranges, if any, may receive **active probes**, and confirming you are authorised to assess them (first validation on one small range).
 - **Retention of scan results.** Today scan results are kept indefinitely (the retention job covers only time-series samples). Choose a keep period or confirm "keep".
 - Whether to build the switch / wireless-controller integration (needed for VLAN and wired / wireless).
-- The other portal exports (`app/export.py`, used by registers and reports) do **not** escape spreadsheet formulas; only the scanner export does. Fixing it for all exports is a separate small change.
+- (Done 2026-11-28: every CSV and Excel export now uses one formula-escaping rule, `export.safe`, including the AMC removals workbook.)

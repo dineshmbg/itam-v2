@@ -527,14 +527,7 @@ def device(scan_id, addr):
 
 
 # ---------------------------------------------------------------- export
-FORMULA = ("=", "+", "-", "@", "\t", "\r")
-
-
-def safe(v):
-    """A cell a spreadsheet will never run: text that starts like a formula gets a leading apostrophe."""
-    if isinstance(v, str) and v.startswith(FORMULA):
-        return "'" + v
-    return v
+from .export import safe      # noqa: E402 - the portal's one formula-escaping rule for CSV and Excel
 
 
 def _cell(v):
