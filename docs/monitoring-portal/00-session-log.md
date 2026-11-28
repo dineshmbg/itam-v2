@@ -477,3 +477,19 @@ Build the release
 ### L-119 · 2026-11-28 10:10 · Assistant · Action - Signed release 20261128-1005 built (not deployed)
 
 Built from commit 0916f07 (= GitHub main) with deploy/build-release.ps1: front end rebuilt, 1174 tests passed (1 skipped), image built and signed. Package deploy/releases/itam-release-20261128-1005.itamrel, 125,353,797 bytes, sha256 de099630309d63d612dde2dadd824b3c11809453aece9b7629f46b818a921e23. Checked: signature verifies against deploy/release-public.pem, the image file matches the signed checksum, no source file changed after the build, the entrypoint has Unix line endings, the portal imports inside the image. It contains the monitoring portal only; the collector container is installed separately at V2. deploy/host SQL files are not in the image (copied to the database server separately).
+
+### L-120 · 2026-11-28 11:30 · User · Request - Inventory from the asset register
+
+Sites = asset locations; assets = servers, switches, routers; one On/Off button; suggestions, plan and a working demo first; build only after approval. Then: radio buttons, then a single switch (On [switch] Off), then 'build it'.
+
+### L-121 · 2026-11-28 11:30 · Assistant · Action - Built
+
+Register picker and add (servers/VM servers, L2/L3 switches, routers in use; checks created off; unmanaged makes ping-only), sites from location codes, one On/Off switch per asset plus bulk, register-difference flags with Update/Retire, Monitoring column next to the host name. Schema: mon.site.location_code, unique links on mon.asset.itam_asset_key. 12 new tests (tests/test_mon_register.py) incl. 'the register itself is never changed'.
+
+### L-122 · 2026-11-28 11:30 · Assistant · Finding - Fixed on the way
+
+(1) The Monitoring asset list picked one check per asset arbitrarily, so a failing check could be hidden behind a healthy one; it now shows the worst. (2) Browser tab titles for the inventory and scanner pages. (3) Browser check was done on the restore-drill scratch copy; its background jobs started and attempted 10 PM kick-off e-mails from the copied data - all FAILED (mail server name could not be resolved), none delivered; test portals now start with PORTAL_SCHEDULER=0.
+
+### L-123 · 2026-11-28 11:30 · Assistant · Action - Verified in a browser (scratch copy)
+
+Picker listed 257 addable of 262 eligible; added a Juniper switch and a Cisco router with site, IP, make/model and Ping/TCP + SNMP checks off; On turned Ping/TCP on and reported SNMP not ready; Off turned all off; Turn all shown on turned both on and left the retired test asset out; Sites showed 91 locations; activity log had every change. Dev database not touched.

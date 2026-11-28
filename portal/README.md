@@ -944,6 +944,12 @@ The portal and its database share one physical host, so if that host dies nothin
 - Nothing contacts a device; the real Windows and SNMP readers are still "not implemented yet".
 - Tests: `tests/test_mon_inventory.py`.
 
+### Monitoring inventory from the asset register (2026-11-28)
+- **Sites** are the asset register's location codes that hold servers, switches or routers (in register / in monitoring / turned on per location). A monitoring site is created for a location the first time one of its assets is added (`mon.site.location_code`).
+- **Add from register** offers only current, in-use **servers and VM servers, L2/L3 switches and routers** (SFPs, fibre modules, hubs and server components are left out). Each added asset is linked to its record (`mon.asset.itam_asset_key`, one monitored asset per record), takes host name, management IP (else IP), make, model and location, and gets its checks created **switched off**: Ping/TCP for all, plus Windows for servers or SNMP for switches/routers (ping/TCP only for D-Link, Digisol, Netgear). The register itself is only read.
+- **One On/Off switch per asset** (plus "Turn all shown on/off"): On switches on every check that is ready and names the rest ("SNMP not ready: choose a credential", safeguards, ...); if nothing can start, nothing changes and the reason is shown. Off switches every check off and keeps the history. Audited: `MON_ASSET_IMPORT`, `MON_ASSET_ON/OFF`, `MON_ASSETS_ON/OFF`, `MON_ASSET_SYNC`.
+- **Register differences** (host name, address, site) are flagged with "Update from register"; a record no longer current or no longer in use is flagged and "Retire" switches monitoring off and keeps the asset. Nothing is deleted. "Add by hand" remains for equipment not in the register.
+
 ### Monitoring subnet scanner (dev stage)
 - **Monitoring > Scanner** (`app/mon_scan.py`, `app/routes_mon_scan.py`, `views/admin-monitoring-scan.js`). All rules are enforced on the server.
 - **Allowlist** (admin): only private IPv4 ranges up to a /22 can be listed; a new range is *not allowed* until an administrator allows it; a scan must lie inside an allowed range. **Exclusions** (admin) are subtracted at launch and re-checked before each address; they are switched off, never deleted.
