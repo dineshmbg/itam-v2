@@ -4,8 +4,10 @@ import { get } from '../core/api.js';
 import { debounce, h, icon } from '../core/dom.js';
 import { labelOf } from './badge.js';
 import { person } from '../core/format.js';
+import { keepField, proper } from '../core/case.js';
 
 let seq = 0;
+const PICK = new Set(['date', 'enum', 'engineer', 'ip', 'asset', 'call', 'cpf', 'number', 'suggest']);
 
 export function buildForm({ fields, values = {}, engineers = [], create = false, onInput }) {
   const el = h('form', { class: 'eform', novalidate: true, autocomplete: 'off' });
@@ -17,7 +19,10 @@ export function buildForm({ fields, values = {}, engineers = [], create = false,
   for (const f of list) {
     if (!groups.has(f.group)) { const box = h('div', { class: 'fgroup' }, h('h3', null, f.group)); groups.set(f.group, box); el.append(box); }
     const id = 'f' + (++seq);
-    const initial = values[f.key] == null ? '' : String(values[f.key]);
+    // text is stored in UPPER case; plain text and note boxes show it in the portal's Proper Case (codes, identifiers and pick lists stay as stored).
+    // "Changed" is measured against what the box showed, so an untouched field is never sent back.
+    const stored = values[f.key] == null ? '' : String(values[f.key]);
+    const initial = !PICK.has(f.kind) && !f.upper && !keepField(f.key) ? proper(stored) : stored;
     const c = control(f, id, initial, engineers);
     const err = h('div', { class: 'ferr', id: id + '-e', role: 'alert', hidden: true });
     const label = h('label', { class: 'flabel', for: c.labelFor || id }, f.label, f.required ? h('span', { class: 'req', title: 'Required' }, ' *') : null);
