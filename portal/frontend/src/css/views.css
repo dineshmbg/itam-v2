@@ -152,8 +152,19 @@
 .topo-wrap { overflow-x: auto; padding: 8px; }
 .topo-link { stroke: var(--c-text, #1f2937); stroke-width: 2; }
 .topo-link.one { stroke-dasharray: 6 5; }
-.topo-link.stale { stroke: var(--c-muted, #9ca3af); }
+.topo-link.stale { stroke: var(--c-text-3); }
 .topo-node rect { fill: var(--c-surface, #fff); stroke: #1E40AF; stroke-width: 1.5; }
 .topo-node.unmanaged rect { stroke: #B45309; stroke-dasharray: 4 3; }
 .topo-node text { fill: var(--c-text, #1f2937); font-size: 12px; }
-.topo-node text.sub { font-size: 10.5px; fill: var(--c-muted, #6b7280); }
+.topo-node text.sub { font-size: 10.5px; fill: var(--c-text-3); }
+.mon-onoff { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mon-onoff .lb { color: var(--c-text-3); font-size: 12.5px; }
+.mon-onoff .lb.act { color: var(--c-text); font-weight: 600; }
+.mon-switch { position: relative; width: 38px; height: 20px; padding: 0; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-surface-2, var(--c-border)); cursor: pointer; flex: none; }
+.mon-switch .knob { position: absolute; top: 2px; left: 20px; width: 14px; height: 14px; border-radius: 50%; background: var(--c-text-3); transition: left .15s var(--ease, ease); }
+.mon-switch[aria-checked="true"] { background: var(--c-ok-bg); border-color: var(--c-ok); }
+.mon-switch[aria-checked="true"] .knob { left: 2px; background: var(--c-ok); }
+.mon-switch:focus-visible { outline: 2px solid var(--c-focus, #1E40AF); outline-offset: 2px; }
+.mon-switch:disabled { cursor: not-allowed; opacity: .6; }
+.mon-check { margin: 2px 0; }
+.mon-pick { max-height: 52vh; overflow: auto; margin: 8px 0; }

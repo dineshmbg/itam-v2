@@ -71,6 +71,44 @@ async def target_enable(request):
     return json_response(out)
 
 
+@_need("configure")
+async def register_list(request):
+    q = request.query_params
+    return json_response({"rows": await run_in_threadpool(inv.register_candidates, q.get("site") or None, q.get("kind") or None, q.get("q") or None, int(q.get("limit", 500)))})
+
+
+@_need("configure")
+async def register_add(request):
+    out = await run_in_threadpool(inv.add_from_register, request.state.body.get("asset_keys"), request.state.user["username"])
+    await _log(request, "MON_ASSET_IMPORT", f"{len(out['added'])} added", {"added": [x["asset_key"] for x in out["added"]], "skipped": out["skipped"][:50]})
+    return json_response(out)
+
+
+@_need("configure")
+async def asset_sync(request):
+    aid = int(request.path_params["asset_id"])
+    out = await run_in_threadpool(inv.sync_from_register, aid, request.state.user["username"])
+    await _log(request, "MON_ASSET_SYNC", aid, out)
+    return json_response(out)
+
+
+@_need("configure")
+async def asset_monitoring(request):
+    aid = int(request.path_params["asset_id"])
+    out = await run_in_threadpool(inv.set_asset_monitoring, aid, request.state.body.get("on") is True, request.state.user["username"])
+    await _log(request, "MON_ASSET_ON" if out["monitoring"] else "MON_ASSET_OFF", aid, out)
+    return json_response(out)
+
+
+@_need("configure")
+async def many_monitoring(request):
+    b = request.state.body
+    on = b.get("on") is True
+    out = await run_in_threadpool(inv.set_many, b.get("asset_ids"), on, request.state.user["username"])
+    await _log(request, "MON_ASSETS_ON" if on else "MON_ASSETS_OFF", f"{len(out['done'])} assets", {"done": [d["asset_id"] for d in out["done"]], "refused": out["refused"][:50]})
+    return json_response(out)
+
+
 routes = [
     Route("/api/mon/inventory", read(inventory)),
     Route("/api/mon/sites", write(site_add), methods=["POST"]),
@@ -80,4 +118,9 @@ routes = [
     Route("/api/mon/inventory/assets/{asset_id:int}/target", write(target_save), methods=["POST"]),
     Route("/api/mon/inventory/targets/{target_id:int}/safeguards", write(safeguards_set), methods=["POST"]),
     Route("/api/mon/inventory/targets/{target_id:int}/enable", write(target_enable), methods=["POST"]),
+    Route("/api/mon/inventory/register", read(register_list)),
+    Route("/api/mon/inventory/register/add", write(register_add), methods=["POST"]),
+    Route("/api/mon/inventory/assets/{asset_id:int}/sync", write(asset_sync), methods=["POST"]),
+    Route("/api/mon/inventory/assets/{asset_id:int}/monitoring", write(asset_monitoring), methods=["POST"]),
+    Route("/api/mon/inventory/monitoring", write(many_monitoring), methods=["POST"]),
 ]

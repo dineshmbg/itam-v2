@@ -53,6 +53,10 @@ DDL = [
     f"""ALTER TABLE mon.target ADD CONSTRAINT target_snmp_safeguards
           CHECK (adapter <> 'snmp' OR NOT enabled OR safeguards @> '{json.dumps({k: True for k in SNMP_SAFEGUARDS})}'::jsonb)""",
     "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS options JSONB NOT NULL DEFAULT '{}'::jsonb",
+    # a site can be one of the asset register's location codes; an asset can be linked to its register record (at most one monitored asset per record)
+    "ALTER TABLE mon.site ADD COLUMN IF NOT EXISTS location_code TEXT",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_mon_site_location ON mon.site (location_code) WHERE location_code IS NOT NULL AND NOT is_demo",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_mon_asset_itam ON mon.asset (itam_asset_key) WHERE itam_asset_key IS NOT NULL AND NOT is_demo",
     "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_poll_at TIMESTAMPTZ",
     "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_ok_at TIMESTAMPTZ",
     "ALTER TABLE mon.target ADD COLUMN IF NOT EXISTS last_error TEXT",
@@ -254,7 +258,7 @@ def assets(limit=100, offset=0):
     rows = db.query(
         """SELECT a.asset_id, a.hostname, a.asset_type, a.os_name, a.lifecycle, a.origin, t.enabled, t.interval_s, t.last_poll_at, t.last_ok_at, t.last_error, t.consecutive_failures,
                   (SELECT max(s.ts) FROM mon.sample s WHERE s.asset_id = a.asset_id AND s.ts > now() - interval '1 day') AS last_sample_at
-           FROM mon.asset a LEFT JOIN LATERAL (SELECT * FROM mon.target x WHERE x.asset_id = a.asset_id ORDER BY x.enabled DESC, x.interval_s LIMIT 1) t ON TRUE
+           FROM mon.asset a LEFT JOIN LATERAL (SELECT * FROM mon.target x WHERE x.asset_id = a.asset_id ORDER BY x.enabled DESC, x.consecutive_failures DESC, x.interval_s, x.target_id LIMIT 1) t ON TRUE
            WHERE a.is_demo = %s ORDER BY a.hostname LIMIT %s OFFSET %s""", [demo, limit, offset])
     for r in rows:
         r["data"] = data_state(r["enabled"], r["last_sample_at"], r["interval_s"] or 60)
