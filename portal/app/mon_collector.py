@@ -119,7 +119,7 @@ def cycle(con, started):
         for t in due_targets(con):
             poll_target(con, t)
         con.execute("SELECT mon.apply_retention()")      # does nothing unless an administrator switched retention on (the policy lives in the database)
-        mon_scan.work(con)      # advances a running subnet scan, if any (allowlist re-checked inside)
+        mon_scan.work(con, collector=collector_id())      # advances a running scan, if any (allowlist and active-probe permission re-checked inside)
     except Exception as e:  # noqa: BLE001 - a failed cycle is reported in the heartbeat, never fatal
         error = e
         log.exception("collector cycle failed")

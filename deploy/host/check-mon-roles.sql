@@ -23,6 +23,9 @@ WITH want(check_name, actual, expected) AS (VALUES
   ('record poll result: target.last_error',   has_column_privilege('mon_collector', 'mon.target', 'last_error', 'UPDATE'), TRUE),
   ('move a scan along: scan.state',           has_column_privilege('mon_collector', 'mon.scan', 'state', 'UPDATE'), TRUE),
   ('write scan results',                      has_table_privilege('mon_collector', 'mon.scan_result', 'INSERT'), TRUE),
+  ('write port results',                      has_table_privilege('mon_collector', 'mon.scan_port', 'INSERT'), TRUE),
+  ('record which collector ran a scan',       has_column_privilege('mon_collector', 'mon.scan', 'collector_id', 'UPDATE'), TRUE),
+  ('cannot allow active probes',              has_column_privilege('mon_collector', 'mon.subnet', 'active_allowed', 'UPDATE'), FALSE),
   ('call ensure_sample_partitions',           has_function_privilege('mon_collector', 'mon.ensure_sample_partitions(date, integer)', 'EXECUTE'), TRUE),
   ('call apply_retention (does nothing while OFF)', has_function_privilege('mon_collector', 'mon.apply_retention()', 'EXECUTE'), TRUE),
   -- what it must NOT be able to do

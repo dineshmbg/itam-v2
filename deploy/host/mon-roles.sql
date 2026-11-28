@@ -34,5 +34,6 @@ GRANT EXECUTE ON FUNCTION mon.apply_retention() TO mon_collector;
 -- subnet scanner: the collector reads the allowlist and exclusions, moves a scan along, and writes results. It can never add a range to the allowlist.
 GRANT SELECT ON mon.subnet, mon.scan_exclusion TO mon_collector;
 GRANT SELECT ON mon.scan TO mon_collector;
-GRANT UPDATE (state, note, finished_at) ON mon.scan TO mon_collector;
+GRANT UPDATE (state, note, finished_at, started_at, collector_id) ON mon.scan TO mon_collector;
 GRANT SELECT, INSERT ON mon.scan_result TO mon_collector;
+GRANT SELECT, INSERT ON mon.scan_port TO mon_collector;      -- one row per port asked (network scanner, 2026-11-28)

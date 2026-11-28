@@ -255,3 +255,30 @@
 @media (max-width: 900px) { .inv-tbl .c-checks, .inv-tbl th:nth-child(4), .inv-tbl td:nth-child(4) { display: none; } .inv-actions { width: 100%; } }
 .mon-saved-cell { width: 90px; text-align: right; white-space: nowrap; }
 .mon-saved { color: var(--c-ok); font-weight: 600; }
+
+/* ---------- network scanner (2026-11-28) ---------- */
+.ns-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 18px; align-items: start; }
+.ns-probes { border: 0; padding: 0; margin: 12px 0 4px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.ns-probes legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.ns-plan { margin-top: 10px; padding: 12px 14px; border-left: 2px solid var(--c-accent); background: var(--c-surface-2); }
+.ns-plan p { margin: 0 0 6px; }
+.ns-prog { display: grid; gap: 8px; margin-bottom: 12px; }
+.ns-bar { height: 6px; background: var(--c-surface-2); border-radius: 999px; overflow: hidden; }
+.ns-bar > span { display: block; height: 100%; background: var(--c-accent); transition: width 300ms var(--ease); }
+.ns-filters { display: grid; grid-template-columns: minmax(240px, 2fr) repeat(4, minmax(140px, 1fr)) auto; gap: 10px 14px; padding: 14px 16px 4px; align-items: end; }
+.ns-dev { align-self: end; padding-bottom: 8px; }
+.ns-tools { display: flex; justify-content: flex-end; padding: 6px 16px 10px; }
+.ns-sum { padding: 0 16px 10px; margin: 0; }
+.ns-st { display: inline-flex; align-items: center; white-space: nowrap; }
+.ns-row { cursor: pointer; }
+.ns-row:hover td, .ns-row:focus-visible td { background: var(--c-surface-2); }
+.ns-row:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; }
+.ns-sort { display: inline-flex; gap: 4px; align-items: center; font: inherit; color: inherit; }
+.ns-pager { justify-content: center; padding: 12px; }
+.ns-kvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 18px; margin-bottom: 18px; }
+.ns-kv .k { font-size: 12px; color: var(--c-text-2); }
+.ns-kv .v { font-weight: 600; }
+.ns-match { padding-left: 18px; }
+.ns-match li { margin-bottom: 8px; }
+@media (max-width: 900px) { .ns-filters { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .ns-filters, .ns-form { grid-template-columns: 1fr; } }

@@ -18,6 +18,7 @@ export function month(v) {
 }
 /** "07-10-2026 14:05" from an ISO timestamp (the date alone when it has no time part). */
 export function when(iso) {
+  if (!iso) return '';                       // nothing recorded: callers show their own placeholder
   const d = new Date(iso);
   return isNaN(d) ? iso : `${date(iso.slice(0, 10))} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 }

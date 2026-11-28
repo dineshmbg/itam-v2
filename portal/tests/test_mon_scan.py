@@ -20,8 +20,9 @@ def scan(box):
     return sid
 
 
-def _allow(sid, on=True):
+def _allow(sid, on=True, active=True):
     sc.set_allowed(sid, on, "T")
+    sc.set_active_allowed(sid, on and active, "T")
 
 
 def _plan(sid, **kw):
@@ -140,12 +141,19 @@ def test_allowlist_removal_stops_the_scan_before_anything_is_probed(box, scan):
     assert _state(box, sid)[0] == "failed" and "allowlist" in _state(box, sid)[1]
 
 
-def test_real_probe_is_not_implemented_and_fails_honestly(box, scan):
-    _allow(scan)
+def test_active_probes_need_their_own_permission_at_launch_and_every_cycle(box, scan):
+    _allow(scan, active=False)
+    with pytest.raises(auth.AuthError) as e:
+        _plan(scan, method="active")
+    assert e.value.status == 403 and "Active probes are not allowed" in str(e.value)
+    assert _plan(scan, method="evidence")["sends_traffic"] is False                 # evidence needs only the allowlist
+    sc.set_active_allowed(scan, True, "T")
     sid, _ = sc.launch({"subnet_id": scan, "cidr": "10.77.5.0/29", "method": "active"}, "T")
-    _run(box)
+    sc.set_active_allowed(scan, False, "T")                                         # switched off after launch: nothing is sent
+    spy = Spy()
+    assert _run(box, spy) == 0 and spy.seen == []
     st = _state(box, sid)
-    assert st[0] == "failed" and "not implemented" in st[1]
+    assert st[0] == "failed" and "Nothing was sent" in st[1]
     assert box.execute("SELECT COUNT(*) FROM mon.scan_result WHERE scan_id = %s", (sid,)).fetchone()[0] == 0
 
 
@@ -178,7 +186,7 @@ def test_evidence_scan_reads_address_tables_and_sends_nothing(box, scan):
     assert p["sends_traffic"] is False
     _run(box)
     r = {x["addr"]: x for x in sc.results(sid)}
-    assert r["10.77.5.9"]["state"] == "seen" and r["10.77.5.9"]["mac"] == "aa:bb" and r["10.77.5.9"]["hostname"] is None
+    assert r["10.77.5.9"]["state"] == "seen" and r["10.77.5.9"]["mac"] == "AA:BB" and "ARP table reported" in r["10.77.5.9"]["mac_source"] and r["10.77.5.9"]["hostname"] is None
     assert r["10.77.5.2"]["state"] == "not_seen"
     assert [x["addr"] for x in sc.results(sid, unmanaged=True)] == ["10.77.5.9"]       # seen but not in the inventory
 
@@ -206,7 +214,9 @@ def test_demo_network_is_simulated_and_kept_apart_from_live(box, scan):
     _run(box)
     r = {x["addr"]: x["state"] for x in sc.results(sid)}
     assert r["192.0.2.11"] == "responded" and r["192.0.2.50"] == "responded" and r["192.0.2.13"] == "no_response"
-    assert all(x["hostname"] is None or x["hostname"].startswith("DEMO") for x in sc.results(sid))
+    rows = {x["addr"]: x for x in sc.results(sid)}
+    assert rows["192.0.2.11"]["hostname"].endswith(".example") and rows["192.0.2.11"]["hostname_source"] == "simulated DNS"
+    assert rows["192.0.2.13"]["hostname"] is None and rows["192.0.2.13"]["mac"] is None             # silence gets no invented details
     mon.set_mode("live", "T")
     with pytest.raises(auth.AuthError) as e:
         sc.detail(sid)
