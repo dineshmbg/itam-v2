@@ -1,11 +1,13 @@
-// Monitoring inventory: servers, switches and routers taken from the ITAM asset register (sites are the register's location codes), plus manual additions; one
-// On/Off switch per asset; credential NAMES and SNMP safeguards. Nothing here contacts a device, and the asset register itself is only read, never changed.
+// Monitoring inventory: servers, switches and routers taken from the ITAM asset register (sites are the register's location codes), plus manual additions.
+// Layout: a summary strip, one toolbar (search + filters left, add buttons right), a calm table (one line of readiness chips per asset, the On/Off switch,
+// one Manage button), a bulk bar for selected rows, and a Manage window holding every per-asset action. Nothing here contacts a device; the register is only read.
 import { get, send } from '../core/api.js';
 import { h, icon } from '../core/dom.js';
-import { when } from '../core/format.js';
+import { int, when } from '../core/format.js';
 import { toast } from '../ui/toast.js';
 import { openModal } from '../ui/modal.js';
-import { checkOpt, errorBlock, pageHead, panel } from './common.js';
+import { openDrawer } from '../ui/drawer.js';
+import { checkOpt, errorBlock, kpiStrip, pageHead, panel } from './common.js';
 
 const table = (heads, rows) => h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, heads.map((t) => h('th', { scope: 'col' }, t)))), h('tbody', null, rows)));
 let fid = 0;       // the label is tied to its input so screen readers (and a click on the label) reach it
@@ -15,80 +17,230 @@ const sel = (opts, cur, blank) => h('select', null, blank ? h('option', { value:
 const TYPE = { PHYSICAL_SERVER: 'Physical server', VIRTUAL_MACHINE: 'Virtual machine', HYPERVISOR: 'Hyper-V host', NETWORK_DEVICE: 'Network device', STORAGE: 'Storage' };
 const KIND = { SERVER: 'Server', SWITCH: 'Switch', ROUTER: 'Router', NETWORK: 'Network device', OTHER: 'Other' };
 const ADAPTER = { windows: 'Windows (WinRM)', hyperv: 'Hyper-V (WinRM)', snmp: 'SNMP', icmp_tcp: 'Ping / TCP' };
+const SHORT = { windows: 'Windows', hyperv: 'Hyper-V', snmp: 'SNMP', icmp_tcp: 'Ping' };
 const CRED = { SNMP_V2C_COMMUNITY: 'SNMP community', WINRM_ACCOUNT: 'Windows read-only account' };
 const SAFE = { community_unique: 'The community string is unique to this device (not "public", not shared)', readonly_view: 'The community is limited to a read-only view on the device',
   source_acl: 'The device only answers SNMP from the collector\'s address', mgmt_isolated: 'The device is on an isolated management network (SNMPv2c is clear text)' };
+const STATUS = [['on', 'Monitoring on'], ['off', 'Monitoring off'], ['setup', 'Needs setup'], ['register', 'Differs from register'], ['retired', 'Retired']];
+const PAGE = 50;
 
 export function mountMonitoringInventory(root) {
-  let dead = false, grants = [], inv = null, fSite = '', fKind = '';
-  const body = h('div', { class: 'grid' });
-  root.append(h('div', { class: 'page' }, pageHead('Monitoring inventory', 'Servers, switches and routers from the asset register, and how each is monitored. Nothing is contacted from this page.'), body));
+  let dead = false, grants = [], inv = null, page = 0, managing = null, drawer = null;
+  const f = { q: '', site: '', kind: '', status: '' };
+  const picked = new Set();
   const can = (g) => grants.includes(g);
+
+  const sumHost = h('div', { id: 'kpis' });
+  const tableHost = h('div', { class: 'inv-table' });
+  const bulkBar = h('div', { class: 'inv-bulk', role: 'region', 'aria-label': 'Selected assets', hidden: true });
+  const lower = h('div', { class: 'grid' });
+  const banner = h('div', { class: 'mon-banner live', role: 'status' }, icon('information'), h('div', null, h('strong', null, 'Nothing is collected from real equipment yet. '),
+    'Turning an asset on is recorded, but the real Windows, SNMP and ping readers are waiting for validation on one device at a time; until then their checks report "not implemented yet".'));
+
+  // ------------------------------------------------------------------ toolbar (built once, so typing in the search keeps focus)
+  const qIn = h('input', { type: 'search', placeholder: 'Host, asset tag or IP', 'aria-label': 'Search assets', autocomplete: 'off' });
+  const sSite = h('select', { 'aria-label': 'Site' }), sKind = sel([['SERVER', 'Servers'], ['SWITCH', 'Switches'], ['ROUTER', 'Routers']], '', 'All kinds');
+  const sStat = sel(STATUS, '', 'Any status');
+  sKind.setAttribute('aria-label', 'Kind'); sStat.setAttribute('aria-label', 'Status');
+  let qt;
+  qIn.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { f.q = qIn.value.trim().toLowerCase(); page = 0; renderTable(); }, 150); });
+  sSite.addEventListener('change', () => { f.site = sSite.value; page = 0; renderTable(); });
+  sKind.addEventListener('change', () => { f.kind = sKind.value; page = 0; renderTable(); });
+  sStat.addEventListener('change', () => { f.status = sStat.value; page = 0; renderTable(); });
+  const addReg = h('button', { class: 'btn primary', type: 'button', onClick: () => registerDialog() }, icon('add'), 'Add from register');
+  const addHand = h('button', { class: 'btn', type: 'button', onClick: () => assetDialog() }, 'Add by hand');
+  const toolbar = h('div', { class: 'inv-toolbar' },
+    h('div', { class: 'inv-filters' }, h('span', { class: 'inv-search' }, icon('search'), qIn), sSite, sKind, sStat),
+    h('div', { class: 'inv-actions' }, addReg, addHand));
+
+  root.append(h('div', { class: 'page' }, pageHead('Monitoring inventory', 'Servers, switches and routers from the asset register, and how each is monitored. Nothing is contacted from this page.'),
+    sumHost, h('div', { class: 'inv-main' }, banner, h('section', { class: 'inv-card', 'aria-label': 'Assets' }, toolbar, bulkBar, tableHost)), lower));
+
+  const act = async (fn, ok) => { try { const r = await fn(); toast(typeof ok === 'function' ? ok(r) : ok); await load(); } catch (e) { toast(e.message, 'bad'); } };
   const done = (ok) => () => { toast(ok); load(); };
-  const act = async (fn, ok) => { try { const r = await fn(); toast(typeof ok === 'function' ? ok(r) : ok); load(); } catch (e) { toast(e.message, 'bad'); } };
 
   async function load() {
     try {
       const [me, i] = await Promise.all([get('/api/mon/me'), get('/api/mon/inventory')]);
       if (dead) return;
       grants = me.grants; inv = i;
-      body.replaceChildren(h('div', { class: 'mon-banner live span-12', role: 'status' }, icon('information'), h('div', null, h('strong', null, 'Nothing is collected from real equipment yet. '),
-        'Turning an asset on is recorded, but the real Windows, SNMP and ping readers are still waiting for validation on one device at a time; until then its checks report "not implemented yet".')),
-        assetsPanel(), sitesPanel(), credsPanel());
-    } catch (e) { if (!dead) body.replaceChildren(errorBlock(e, load)); }
+      addReg.hidden = addHand.hidden = !can('configure');
+      sSite.replaceChildren(h('option', { value: '' }, 'All sites'), ...inv.locations.filter((l) => l.in_monitoring).map((l) => h('option', { value: l.location_code, selected: l.location_code === f.site }, l.location_code)));
+      for (const id of [...picked]) if (!inv.assets.some((a) => a.asset_id === id)) picked.delete(id);
+      renderSummary(); renderTable(); renderLower();
+      if (managing) { const a = inv.assets.find((x) => x.asset_id === managing); if (a && drawer) fillDrawer(a); }
+    } catch (e) { if (!dead) tableHost.replaceChildren(errorBlock(e, load)); }
   }
 
+  // ------------------------------------------------------------------ readiness
   const site = (id) => inv.sites.find((s) => s.site_id === id);
   const siteName = (id) => site(id)?.location_code || site(id)?.name || '—';
   const isOn = (a) => a.targets.some((t) => t.enabled);
+  function checkState(t) {
+    if (t.enabled) {
+      if (t.last_error) return /not implemented/i.test(t.last_error) ? ['info', 'waiting for validation'] : ['bad', 'failing'];
+      return t.last_ok_at ? ['ok', 'running'] : ['info', 'on, no result yet'];
+    }
+    if (inv.adapters[t.adapter]?.kinds && !t.credential_ref) return ['warn', 'needs credential'];
+    if (t.adapter === 'snmp' && inv.safeguards.some((k) => !t.safeguards?.[k])) return ['warn', 'needs safeguards'];
+    return ['mute', 'ready'];
+  }
+  const needsSetup = (a) => a.lifecycle === 'ACTIVE' && a.targets.some((t) => checkState(t)[0] === 'warn');
+  const chip = (t) => { const [tone, txt] = checkState(t); return h('span', { class: 'ichk', 'data-tone': tone, title: `${ADAPTER[t.adapter]}: ${txt}${t.last_error ? ' - ' + t.last_error : ''}` }, h('b', null, SHORT[t.adapter]), txt); };
 
-  // ------------------------------------------------------------------ the On/Off switch
+  function renderSummary() {
+    const act_ = inv.assets.filter((a) => a.lifecycle === 'ACTIVE');
+    const on = act_.filter(isOn).length, setup = act_.filter(needsSetup).length, reg = inv.assets.filter((a) => a.register).length;
+    const ready = act_.filter((a) => !isOn(a) && a.targets.some((t) => checkState(t)[0] === 'mute')).length;
+    const strip = kpiStrip([
+      { id: 'total', label: 'In monitoring inventory', value: int(act_.length), sub: `${inv.assets.length - act_.length} retired` },
+      { id: 'on', label: 'Monitoring on', value: int(on), sub: act_.length ? `${Math.round(100 * on / act_.length)}% of active` : '' },
+      { id: 'ready', label: 'Ready, switched off', value: int(ready), sub: 'can be turned on now' },
+      { id: 'setup', label: 'Needs setup', value: int(setup), sub: 'credential or safeguards missing', tone: setup ? 'warn' : null, ico: setup ? 'warning--alt--filled' : null },
+      { id: 'reg', label: 'Differs from register', value: int(reg), sub: 'host name, IP or site changed', tone: reg ? 'warn' : null, ico: reg ? 'warning--alt--filled' : null },
+    ]);
+    strip.id = 'kpis';
+    root.querySelector('#kpis').replaceWith(strip);
+  }
+
+  // ------------------------------------------------------------------ table
+  function shown() {
+    return inv.assets.filter((a) => {
+      if (f.site && siteName(a.site_id) !== f.site) return false;
+      if (f.kind && !(a.kind === f.kind || (f.kind === 'SWITCH' && a.kind === 'NETWORK'))) return false;
+      if (f.q && ![a.hostname, a.itam_asset_key, a.mgmt_addr].some((v) => (v || '').toLowerCase().includes(f.q))) return false;
+      if (f.status === 'on') return a.lifecycle === 'ACTIVE' && isOn(a);
+      if (f.status === 'off') return a.lifecycle === 'ACTIVE' && !isOn(a);
+      if (f.status === 'setup') return needsSetup(a);
+      if (f.status === 'register') return !!a.register;
+      if (f.status === 'retired') return a.lifecycle !== 'ACTIVE';
+      return true;
+    });
+  }
+
   function onOff(a) {
     const on = isOn(a);
-    const sw = h('button', { class: 'mon-switch', type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Monitoring for ' + a.hostname, disabled: !can('configure') },
-      h('span', { class: 'knob' }));
+    const sw = h('button', { class: 'mon-switch', type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Monitoring for ' + a.hostname, disabled: !can('configure') }, h('span', { class: 'knob' }));
     sw.addEventListener('click', () => act(() => send(`/api/mon/inventory/assets/${a.asset_id}/monitoring`, { on: !on }),
-      (r) => r.monitoring ? `${a.hostname}: monitoring on${r.not_ready.length ? ' (' + r.not_ready.map((n) => ADAPTER[n.adapter] + ' not ready').join(', ') + ')' : ''}` : `${a.hostname}: monitoring off`));
+      (r) => r.monitoring ? `${a.hostname}: monitoring on${r.not_ready.length ? ' (' + r.not_ready.map((n) => SHORT[n.adapter] + ' not ready').join(', ') + ')' : ''}` : `${a.hostname}: monitoring off`));
     return h('span', { class: 'mon-onoff' }, h('span', { class: 'lb' + (on ? ' act' : ''), 'aria-hidden': 'true' }, 'On'), sw, h('span', { class: 'lb' + (on ? '' : ' act'), 'aria-hidden': 'true' }, 'Off'));
+  }
+
+  function renderTable() {
+    if (!inv) return;
+    const list = shown(), pages = Math.max(1, Math.ceil(list.length / PAGE));
+    page = Math.min(page, pages - 1);
+    const rows = list.slice(page * PAGE, page * PAGE + PAGE);
+    const pickable = rows.filter((a) => a.lifecycle === 'ACTIVE');
+    const all = h('input', { type: 'checkbox', 'aria-label': 'Select every asset on this page', checked: pickable.length > 0 && pickable.every((a) => picked.has(a.asset_id)) });
+    all.addEventListener('change', () => { pickable.forEach((a) => (all.checked ? picked.add(a.asset_id) : picked.delete(a.asset_id))); renderTable(); });
+    const body = rows.map((a) => {
+      const box = h('input', { type: 'checkbox', checked: picked.has(a.asset_id), disabled: a.lifecycle !== 'ACTIVE', 'aria-label': 'Select ' + a.hostname });
+      box.addEventListener('change', () => { box.checked ? picked.add(a.asset_id) : picked.delete(a.asset_id); renderBulk(); box.closest('tr').classList.toggle('is-picked', box.checked); });
+      return h('tr', { class: picked.has(a.asset_id) ? 'is-picked' : null },
+        h('td', { class: 'c-pick' }, can('configure') ? box : null),
+        h('td', { class: 'c-host' }, h('div', { class: 'inv-host' }, a.hostname), h('div', { class: 'inv-sub mono' }, a.itam_asset_key || 'added by hand'),
+          a.register ? h('div', { class: 'inv-flag' }, icon('warning--alt--filled'), a.register.gone ? a.register.why : 'Differs: ' + a.register.differs.join(', ')) : null),
+        h('td', null, h('div', null, KIND[a.kind] || TYPE[a.asset_type]), a.model || a.vendor ? h('div', { class: 'inv-sub' }, [a.vendor, a.model].filter(Boolean).join(' ')) : null),
+        h('td', null, siteName(a.site_id)),
+        h('td', { class: 'mono' }, a.mgmt_addr || '—'),
+        h('td', { class: 'c-checks' }, a.targets.length ? h('div', { class: 'ichks' }, a.targets.map(chip)) : h('span', { class: 'inv-sub' }, 'No checks')),
+        h('td', { class: 'c-mon' }, a.lifecycle === 'RETIRED' ? h('span', { class: 'badge mute' }, 'Retired') : onOff(a)),
+        h('td', { class: 'c-act' }, h('button', { class: 'btn ghost', type: 'button', onClick: () => manage(a) }, 'Manage', icon('chevron--right'))));
+    });
+    const pager = pages > 1 ? h('div', { class: 'inv-pager' },
+      h('button', { class: 'btn ghost', type: 'button', disabled: page === 0, onClick: () => { page--; renderTable(); } }, icon('chevron--left'), 'Previous'),
+      h('span', null, `Page ${page + 1} of ${pages}`),
+      h('button', { class: 'btn ghost', type: 'button', disabled: page >= pages - 1, onClick: () => { page++; renderTable(); } }, 'Next', icon('chevron--right'))) : null;
+    tableHost.replaceChildren(
+      h('div', { class: 'inv-count' }, `${int(list.length)} of ${int(inv.assets.length)} assets`, list.length > PAGE ? ` · showing ${page * PAGE + 1}-${page * PAGE + rows.length}` : ''),
+      rows.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl inv-tbl' },
+        h('thead', null, h('tr', null, h('th', { class: 'c-pick', scope: 'col' }, can('configure') && pickable.length ? all : null), ...['Host', 'Kind', 'Site', 'Address', 'Checks', 'Monitoring', ''].map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', null, body)))
+        : h('p', { class: 'empty' }, inv.assets.length ? 'No asset matches these filters.' : 'No assets yet. Use "Add from register" to pick servers, switches and routers.'),
+      pager);
+    renderBulk();
+  }
+
+  function renderBulk() {
+    bulkBar.hidden = !picked.size;
+    if (!picked.size) return;
+    const ids = [...picked];
+    bulkBar.replaceChildren(h('strong', null, `${picked.size} selected`),
+      h('button', { class: 'btn', type: 'button', onClick: () => act(() => send('/api/mon/inventory/monitoring', { asset_ids: ids, on: true }), (r) => { picked.clear(); return `${r.done.length} turned on${r.refused.length ? `, ${r.refused.length} not ready` : ''}`; }) }, 'Turn on'),
+      h('button', { class: 'btn', type: 'button', onClick: () => act(() => send('/api/mon/inventory/monitoring', { asset_ids: ids, on: false }), (r) => { picked.clear(); return `${r.done.length} turned off`; }) }, 'Turn off'),
+      h('button', { class: 'btn ghost', type: 'button', onClick: () => { picked.clear(); renderTable(); } }, 'Clear selection'));
+  }
+
+  // ------------------------------------------------------------------ Manage window: every per-asset action in one place
+  function manage(a) {
+    managing = a.asset_id;
+    drawer = openDrawer({ title: a.hostname, subtitle: a.itam_asset_key || 'added by hand', onClose: () => { managing = null; drawer = null; } });
+    fillDrawer(a);
+  }
+
+  function fillDrawer(a) {
+    drawer.setTitle(a.hostname, a.itam_asset_key || 'added by hand');
+    const row = (k, v) => [h('dt', null, k), h('dd', null, v)];
+    const btn = (label, fn, cls = 'btn') => h('button', { class: cls, type: 'button', onClick: fn }, label);
+    const facts = h('dl', { class: 'inv-facts' }, ...row('Kind', [KIND[a.kind] || TYPE[a.asset_type], a.model ? ` · ${a.vendor || ''} ${a.model}` : '']), ...row('Site', siteName(a.site_id)),
+      ...row('Address', h('span', { class: 'mono' }, a.mgmt_addr || '—')), ...row('Source', a.itam_asset_key ? 'Asset register' : 'Added by hand'), ...row('Lifecycle', a.lifecycle === 'ACTIVE' ? 'Active' : 'Retired'));
+    const reg = a.register ? h('div', { class: 'mon-banner demo' }, icon('warning'), h('div', null, h('strong', null, a.register.gone ? 'Register: ' + a.register.why + '. ' : 'Differs from the register: ' + a.register.differs.join(', ') + '. '),
+      can('configure') ? btn(a.register.gone ? 'Retire (switch off, keep)' : 'Update from register', () => act(() => send(`/api/mon/inventory/assets/${a.asset_id}/sync`, {}), (r) => r.retired ? `${a.hostname}: retired` : `${a.hostname}: updated from the register`), 'btn primary') : null)) : null;
+    const checks = a.targets.map((t) => {
+      const [tone, txt] = checkState(t);
+      const what = t.adapter === 'icmp_tcp' ? [t.options?.icmp !== false ? 'ping' : null, ...(t.options?.tcp_ports || []).map((p) => 'tcp/' + p)].filter(Boolean).join(', ') || 'nothing chosen'
+        : `credential ${t.credential_ref || 'not chosen'}${t.adapter === 'snmp' ? `, safeguards ${inv.safeguards.filter((k) => t.safeguards?.[k]).length} of 4` : ''}`;
+      return h('div', { class: 'inv-check' },
+        h('div', { class: 'inv-check-h' }, h('strong', null, ADAPTER[t.adapter]), h('span', { class: 'ichk', 'data-tone': tone }, txt)),
+        h('div', { class: 'inv-sub' }, `Every ${t.interval_s} s · ${what}`),
+        t.last_error ? h('div', { class: 'inv-sub' }, 'Last result: ' + t.last_error + (t.last_poll_at ? ' (' + when(t.last_poll_at) + ')' : '')) : null,
+        can('configure') ? h('div', { class: 'btn-row' }, btn('Settings', () => targetDialog(a, t)), t.adapter === 'snmp' ? btn('Safeguards', () => safeguardDialog(a, t)) : null) : null);
+    });
+    drawer.body.replaceChildren(
+      h('div', { class: 'inv-drawer' },
+        h('div', { class: 'inv-drawer-top' }, a.lifecycle === 'RETIRED' ? h('span', { class: 'badge mute' }, 'Retired') : onOff(a)), reg, facts,
+        h('h3', null, 'Checks'), checks.length ? checks : h('p', { class: 'muted' }, 'No checks yet.'),
+        can('configure') ? h('div', { class: 'btn-row' }, a.lifecycle === 'ACTIVE' ? btn('Add check', () => targetDialog(a)) : null, btn('Edit asset', () => assetDialog(a))) : null));
   }
 
   // ------------------------------------------------------------------ add from the asset register
   function registerDialog() {
     let rows = [];
-    const picked = new Set();
-    const sSite = sel(inv.locations.map((l) => [l.location_code, `${l.location_code} (${l.in_register})`]), fSite, 'All sites');
-    const sKind = sel([['SERVER', 'Servers'], ['SWITCH', 'Switches'], ['ROUTER', 'Routers']], fKind, 'All kinds');
+    const chosen = new Set();
+    const rSite = sel(inv.locations.map((l) => [l.location_code, `${l.location_code} (${l.in_register})`]), f.site, 'All sites');
+    const rKind = sel([['SERVER', 'Servers'], ['SWITCH', 'Switches'], ['ROUTER', 'Routers']], f.kind, 'All kinds');
     const q = inp('', { placeholder: 'Host name, asset tag, IP or make' });
     const list = h('div', { class: 'mon-pick' }, h('p', { class: 'muted small' }, 'Loading…'));
     const count = h('span', { class: 'muted small' });
-    const recount = () => { count.textContent = `${picked.size} selected`; };
+    const recount = () => { count.textContent = `${chosen.size} selected`; };
     async function fetchRows() {
-      const p = new URLSearchParams({ site: sSite.value, kind: sKind.value, q: q.value.trim() });
+      const p = new URLSearchParams({ site: rSite.value, kind: rKind.value, q: q.value.trim() });
       try { rows = (await get('/api/mon/inventory/register?' + p)).rows; } catch (e) { list.replaceChildren(errorBlock(e, fetchRows)); return; }
       const free = rows.filter((r) => !r.in_monitoring && !r.problem);
       const all = h('input', { type: 'checkbox' });
-      all.addEventListener('change', () => { free.forEach((r) => (all.checked ? picked.add(r.asset_key) : picked.delete(r.asset_key))); fetchRows.paint(); });
+      all.addEventListener('change', () => { free.forEach((r) => (all.checked ? chosen.add(r.asset_key) : chosen.delete(r.asset_key))); fetchRows.paint(); });
       fetchRows.paint = () => {
         list.replaceChildren(free.length ? h('div', { class: 'frow' }, checkOpt(all, ` Select all ${free.length} that can be added`)) : null,
           rows.length ? table(['', 'Host', 'Kind', 'Site', 'Address', 'Checks'], rows.map((r) => {
-            const box = h('input', { type: 'checkbox', checked: picked.has(r.asset_key), disabled: r.in_monitoring || !!r.problem, 'aria-label': 'Add ' + (r.name || r.asset_key) });
-            box.addEventListener('change', () => { box.checked ? picked.add(r.asset_key) : picked.delete(r.asset_key); recount(); });
-            return h('tr', null, h('td', null, box), h('td', null, r.name || r.hostname || r.asset_key, h('div', { class: 'muted small' }, r.asset_key)),
-              h('td', null, r.asset_type + (r.make ? ', ' + r.make : '')), h('td', null, r.location_code || '—'), h('td', null, r.address || '—'),
+            const box = h('input', { type: 'checkbox', checked: chosen.has(r.asset_key), disabled: r.in_monitoring || !!r.problem, 'aria-label': 'Add ' + (r.name || r.asset_key) });
+            box.addEventListener('change', () => { box.checked ? chosen.add(r.asset_key) : chosen.delete(r.asset_key); recount(); });
+            return h('tr', null, h('td', null, box), h('td', null, r.name || r.hostname || r.asset_key, h('div', { class: 'muted small mono' }, r.asset_key)),
+              h('td', null, r.asset_type + (r.make ? ', ' + r.make : '')), h('td', null, r.location_code || '—'), h('td', { class: 'mono' }, r.address || '—'),
               h('td', null, r.in_monitoring ? h('span', { class: 'badge mute' }, 'Already in monitoring') : r.problem ? h('span', { class: 'badge warn' }, r.problem) : r.checks.join(' + ')));
           })) : h('p', { class: 'empty' }, 'Nothing matches.'));
         recount();
       };
       fetchRows.paint();
     }
-    [sSite, sKind].forEach((s) => s.addEventListener('change', fetchRows));
+    [rSite, rKind].forEach((s) => s.addEventListener('change', fetchRows));
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fetchRows(); } });
     openModal({ title: 'Add from the asset register', large: true,
       lead: 'Servers, L2/L3 switches and routers that are in use. SFPs, fibre modules and hubs are left out. Each one is added with its checks switched off; the register itself is not changed.',
-      body: h('div', null, h('div', { class: 'btn-row' }, field('Site', sSite), field('Kind', sKind), field('Search', q)), list, count),
+      body: h('div', null, h('div', { class: 'btn-row' }, field('Site', rSite), field('Kind', rKind), field('Search', q)), list, count),
       actions: [{ label: 'Cancel' }, { label: 'Add selected', primary: true, onClick: async () => {
-        if (!picked.size) throw new Error('Tick at least one asset first.');
-        const r = await send('/api/mon/inventory/register/add', { asset_keys: [...picked] });
+        if (!chosen.size) throw new Error('Tick at least one asset first.');
+        const r = await send('/api/mon/inventory/register/add', { asset_keys: [...chosen] });
         toast(`${r.added.length} added${r.skipped.length ? `, ${r.skipped.length} skipped: ` + r.skipped.slice(0, 3).map((s) => `${s.hostname || s.asset_key} (${s.why})`).join('; ') : ''}`, r.skipped.length ? 'warn' : undefined);
         load();
       } }] });
@@ -135,73 +287,24 @@ export function mountMonitoringInventory(root) {
     actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: () => send(`/api/mon/inventory/targets/${t.target_id}/safeguards`, { ...Object.fromEntries(boxes.map(([k, b]) => [k, b.checked])), confirm: ok.checked }).then(done('Safeguards recorded')) }] });
   }
 
-  function checkLine(a, t) {
-    const btn = (label, fn) => h('button', { class: 'btn ghost sm', type: 'button', onClick: fn }, label);
-    const what = t.adapter === 'icmp_tcp' ? [t.options?.icmp !== false ? 'ping' : null, ...(t.options?.tcp_ports || []).map((p) => 'tcp/' + p)].filter(Boolean).join(', ')
-      : t.adapter === 'snmp' ? `credential ${t.credential_ref || 'not chosen'}, safeguards ${inv.safeguards.filter((k) => t.safeguards?.[k]).length}/4` : `credential ${t.credential_ref || 'not chosen'}`;
-    return h('div', { class: 'mon-check' }, h('span', { class: 'badge ' + (t.enabled ? 'ok' : 'mute') }, ADAPTER[t.adapter]), ' ', h('span', { class: 'muted small' }, what),
-      t.last_error ? h('div', { class: 'muted small' }, 'Last result: ' + t.last_error + (t.last_poll_at ? ' (' + when(t.last_poll_at) + ')' : '')) : null,
-      can('configure') ? h('span', null, ' ', btn('Edit', () => targetDialog(a, t)), t.adapter === 'snmp' ? btn('Safeguards', () => safeguardDialog(a, t)) : null) : null);
-  }
-
-  function registerNote(a) {
-    if (!a.register) return null;
-    const txt = a.register.gone ? a.register.why : 'Differs from the register: ' + a.register.differs.join(', ');
-    return h('div', { class: 'small' }, h('span', { class: 'badge warn' }, txt), can('configure') ? h('button', { class: 'btn ghost sm', type: 'button',
-      onClick: () => act(() => send(`/api/mon/inventory/assets/${a.asset_id}/sync`, {}), (r) => r.retired ? `${a.hostname}: retired (switched off, kept)` : `${a.hostname}: updated from the register`) }, a.register.gone ? 'Retire' : 'Update from register') : null);
-  }
-
-  // ------------------------------------------------------------------ panels
-  function shown() {
-    return inv.assets.filter((a) => (!fSite || siteName(a.site_id) === fSite) && (!fKind || a.kind === fKind || (fKind === 'SWITCH' && a.kind === 'NETWORK')));
-  }
-
-  function bulk(on) {
-    const ids = shown().filter((a) => a.lifecycle === 'ACTIVE').map((a) => a.asset_id);
-    if (!ids.length) { toast('No active assets are shown.', 'bad'); return; }
-    act(() => send('/api/mon/inventory/monitoring', { asset_ids: ids, on }), (r) => `${r.done.length} turned ${on ? 'on' : 'off'}${r.refused.length ? `, ${r.refused.length} not ready (see each asset)` : ''}`);
-  }
-
-  function assetsPanel() {
-    const fS = sel(inv.locations.filter((l) => l.in_monitoring).map((l) => [l.location_code, l.location_code]), fSite, 'All sites');
-    const fK = sel([['SERVER', 'Servers'], ['SWITCH', 'Switches'], ['ROUTER', 'Routers']], fKind, 'All kinds');
-    fS.addEventListener('change', () => { fSite = fS.value; load(); });
-    fK.addEventListener('change', () => { fKind = fK.value; load(); });
-    const list = shown();
-    const rows = list.map((a) => h('tr', null,
-      h('td', null, a.hostname, a.itam_asset_key ? h('div', { class: 'muted small' }, a.itam_asset_key) : h('div', { class: 'muted small' }, 'added by hand'), registerNote(a)),
-      h('td', null, a.lifecycle === 'RETIRED' ? h('span', { class: 'badge mute' }, 'Retired') : onOff(a)),
-      h('td', null, KIND[a.kind] || TYPE[a.asset_type], a.vendor ? h('div', { class: 'muted small' }, a.vendor + (a.model ? ' ' + a.model : '')) : null),
-      h('td', null, siteName(a.site_id)), h('td', null, a.mgmt_addr || '—'),
-      h('td', { class: 'mon-target' }, ...a.targets.map((t) => checkLine(a, t)), can('configure') && a.lifecycle === 'ACTIVE' ? h('button', { class: 'btn ghost sm', type: 'button', onClick: () => targetDialog(a) }, icon('add'), 'Add check') : null),
-      h('td', null, can('configure') ? h('button', { class: 'btn ghost sm', type: 'button', onClick: () => assetDialog(a) }, icon('edit'), 'Edit') : '')));
-    return panel('Assets', { cls: 'span-12', flush: true, hint: `${list.length} of ${inv.assets.length} shown; demo assets are not listed here` },
-      h('div', { class: 'btn-row' }, field('Site', fS), field('Kind', fK),
-        can('configure') ? h('button', { class: 'btn primary', type: 'button', onClick: registerDialog }, icon('add'), 'Add from register') : null,
-        can('configure') ? h('button', { class: 'btn', type: 'button', onClick: () => assetDialog() }, 'Add by hand') : null,
-        can('configure') && list.length ? h('button', { class: 'btn', type: 'button', onClick: () => bulk(true) }, 'Turn all shown on') : null,
-        can('configure') && list.length ? h('button', { class: 'btn', type: 'button', onClick: () => bulk(false) }, 'Turn all shown off') : null),
-      rows.length ? table(['Host', 'Monitoring', 'Kind', 'Site', 'Address', 'Checks', ''], rows) : h('p', { class: 'empty' }, inv.assets.length ? 'No asset matches these filters.' : 'No assets yet. Use "Add from register" to pick servers, switches and routers.'));
-  }
-
-  function sitesPanel() {
-    const rows = inv.locations.map((l) => h('tr', null, h('td', null, l.location_code), h('td', { class: 'num' }, String(l.in_register)), h('td', { class: 'num' }, String(l.in_monitoring)), h('td', { class: 'num' }, String(l.monitoring_on))));
-    return panel('Sites', { cls: 'span-6', flush: true, hint: 'the asset register\'s location codes that hold servers, switches or routers' },
-      rows.length ? table(['Location', 'In register', 'In monitoring', 'Turned on'], rows) : h('p', { class: 'empty' }, 'The asset register has no server, switch or router locations.'));
-  }
-
   function credDialog() {
     const name = inp('', { placeholder: 'snmp-sw-core-1' }), kind = sel(Object.entries(CRED), 'SNMP_V2C_COMMUNITY'), why = inp('', { placeholder: 'What it is for' });
     openModal({ title: 'Add credential name', lead: 'Only a name. Never type a password or community string here - it is stored on the collector as a secret.', body: h('div', null, field('Name', name, 'Lower-case letters, digits, dot, dash, underscore.'), field('Kind', kind), field('Description', why)),
       actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: () => send('/api/mon/credentials', { ref_name: name.value, kind: kind.value, description: why.value }).then(done('Credential name added')) }] });
   }
 
-  function credsPanel() {
-    const rows = inv.credentials.map((c) => h('tr', null, h('td', null, c.ref_name), h('td', null, CRED[c.kind] || c.kind), h('td', null, c.description || ''), h('td', null, c.created_by)));
-    return panel('Credential names', { cls: 'span-6', flush: true, hint: 'names only - no secret is stored in the portal' }, can('configure') ? h('div', { class: 'btn-row' }, h('button', { class: 'btn', type: 'button', onClick: credDialog }, icon('add'), 'Add name')) : null,
-      rows.length ? table(['Name', 'Kind', 'For', 'Added by'], rows) : h('p', { class: 'empty' }, 'None yet.'));
+  // ------------------------------------------------------------------ sites and credential names
+  function renderLower() {
+    const sites = inv.locations.filter((l) => l.in_monitoring || l.in_register).map((l) => h('tr', null, h('td', null, l.location_code), h('td', { class: 'num' }, String(l.in_register)), h('td', { class: 'num' }, String(l.in_monitoring)), h('td', { class: 'num' }, String(l.monitoring_on))));
+    const creds = inv.credentials.map((c) => h('tr', null, h('td', { class: 'mono' }, c.ref_name), h('td', null, CRED[c.kind] || c.kind), h('td', null, c.description || ''), h('td', null, c.created_by)));
+    lower.replaceChildren(
+      panel('Sites', { cls: 'span-7', flush: true, hint: 'the asset register\'s location codes that hold servers, switches or routers' },
+        sites.length ? h('div', { class: 'inv-scroll' }, table(['Location', 'In register', 'In monitoring', 'Turned on'], sites)) : h('p', { class: 'empty' }, 'The asset register has no server, switch or router locations.')),
+      panel('Credential names', { cls: 'span-5', flush: true, hint: 'names only - no secret is stored in the portal' },
+        can('configure') ? h('div', { class: 'btn-row pad' }, h('button', { class: 'btn', type: 'button', onClick: credDialog }, icon('add'), 'Add name')) : null,
+        creds.length ? table(['Name', 'Kind', 'For', 'Added by'], creds) : h('p', { class: 'empty' }, 'None yet. SNMP and Windows checks need one.')));
   }
 
   load();
-  return { destroy() { dead = true; } };
+  return { destroy() { dead = true; drawer?.close?.(true); } };
 }
