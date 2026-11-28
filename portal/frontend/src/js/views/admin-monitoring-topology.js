@@ -1,6 +1,7 @@
 // Monitoring topology map (dev stage): drawn ONLY from what devices reported about themselves (LLDP/CDP neighbours, address tables).
 // A solid line = both ends report each other; dashed = one side only (the other end may not speak LLDP/CDP); grey = evidence not refreshed recently. Never "down".
 import { get } from '../core/api.js';
+import { proper } from '../core/case.js';
 import { h, icon } from '../core/dom.js';
 import { when } from '../core/format.js';
 import { errorBlock, pageHead, panel } from './common.js';
@@ -24,7 +25,7 @@ function draw(t) {
     const p = pos[n.id];
     svg.append(s('g', { class: 'topo-node' + (n.managed ? '' : ' unmanaged') }, s('rect', { x: p.x, y: p.y, width: W, height: H, rx: 5 }),
       s('text', { x: p.x + W / 2, y: p.y + 19, 'text-anchor': 'middle', class: 'nm' }, n.label.length > 20 ? n.label.slice(0, 19) + '…' : n.label),
-      s('text', { x: p.x + W / 2, y: p.y + 35, 'text-anchor': 'middle', class: 'sub' }, n.managed ? (n.addr || n.type.replace(/_/g, ' ').toLowerCase()) : 'not in the inventory')));
+      s('text', { x: p.x + W / 2, y: p.y + 35, 'text-anchor': 'middle', class: 'sub' }, n.managed ? (n.addr || proper(n.type.replace(/_/g, ' ').toUpperCase())) : 'not in the inventory')));
   }
   return svg;
 }

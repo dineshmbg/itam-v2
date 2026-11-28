@@ -1,4 +1,5 @@
 import { h, icon } from '../core/dom.js';
+import { proper } from '../core/case.js';
 import { date, dec, int, label as fieldLabel, person } from '../core/format.js';
 import { href } from '../core/router.js';
 import { badge } from '../ui/badge.js';
@@ -74,7 +75,7 @@ export function renderDetail(ds, payload, ctx = {}) {
   const { row, related } = payload;
   ctx = { self: payload.id, ...ctx };
   const out = [];
-  if (row.dq_flags) out.push(h('div', { class: 'dsec' }, h('h3', null, 'Data-quality flags'), h('div', { class: 'flags' }, row.dq_flags.split('; ').map((f) => h('span', { class: 'badge warn' }, icon('warning--alt--filled'), f.replace(/_/g, ' ').toLowerCase())))));
+  if (row.dq_flags) out.push(h('div', { class: 'dsec' }, h('h3', null, 'Data-quality flags'), h('div', { class: 'flags' }, row.dq_flags.split('; ').map((f) => h('span', { class: 'badge warn' }, icon('warning--alt--filled'), proper(f.replace(/_/g, ' ').toUpperCase()))))));
   if (ds === 'assets') {
     ASSET_GROUPS.forEach(([title, keys]) => { if (title === 'Retirement' && !keys.some((k) => row[k] != null)) return; const b = kvBlock(keys, row, ctx); if (b) out.push(h('div', { class: 'dsec' }, h('h3', null, title), b)); });
   } else {

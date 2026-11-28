@@ -19,6 +19,7 @@ function word(w) {
   const [, pre, core, post] = m;
   if (!core) return w;
   if (ABBR.has(core.toUpperCase())) return pre + core.toUpperCase() + post;
+  if (/[-/]/.test(core) && ABBR.has(core.split(/[-/]/)[0].toUpperCase())) return w;      // a code such as ANK-NAS-BACKUP or ANK-INF
   return pre + core.split(/([-/.'])/).map((p) => (/^[-/.']$/.test(p) ? p : cap(p))).join('') + post;
 }
 

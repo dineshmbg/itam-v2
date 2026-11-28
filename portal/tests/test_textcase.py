@@ -8,7 +8,7 @@ from portal.app import textcase as tc
     ("RAMESH KUMAR", "Ramesh Kumar"), ("PREVENTIVE MAINTENANCE", "Preventive Maintenance"), ("CPU OVER 90%", "CPU Over 90%"),
     ("CISCO C9200-24PXG", "Cisco C9200-24PXG"), ("ANK_NEWBDG_A_NW", "ANK_NEWBDG_A_NW"), ("A-BULDING-DRILLING-ROOM-3", "A-BULDING-DRILLING-ROOM-3"),
     ("GGS III (CI)", "GGS III (CI)"), ("MR. R. K. SHARMA", "Mr. R. K. Sharma"), ("DATA-CENTRE/STORE", "Data-Centre/Store"), ("UPS", "UPS"),
-    ("john@ongc.co.in", "john@ongc.co.in"), ("Already mixed Case", "Already mixed Case"), ("", ""),
+    ("john@ongc.co.in", "john@ongc.co.in"), ("ANK-NAS-BACKUP", "ANK-NAS-BACKUP"), ("PM OUTSIDE QUARTER", "PM Outside Quarter"), ("Already mixed Case", "Already mixed Case"), ("", ""),
 ])
 def test_proper_case_rule(raw, want):
     assert tc.proper(raw) == want

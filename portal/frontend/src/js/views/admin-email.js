@@ -1,5 +1,6 @@
 // E-mail set-up and the automatic notification rules. Nothing is sent until e-mail is switched on and a rule is enabled.
 import { get, send } from '../core/api.js';
+import { proper } from '../core/case.js';
 import { h, icon } from '../core/dom.js';
 import { toast } from '../ui/toast.js';
 import { openModal } from '../ui/modal.js';
@@ -76,7 +77,7 @@ export function mountEmail(root) {
 
   function logPanel() {
     return panel('Recent messages', { cls: 'span-12', flush: true }, data.log.rows.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['When', 'Rule', 'To', 'Subject', 'Result'].map((t) => h('th', null, t)))),
-      h('tbody', null, data.log.rows.map((r) => h('tr', null, h('td', { class: 'nowrap' }, when(r.at)), h('td', null, r.rule_key.replace(/_/g, ' ').toLowerCase()), h('td', null, h('span', { class: 'email' }, r.recipient)), h('td', { class: 'wrap' }, r.subject),
+      h('tbody', null, data.log.rows.map((r) => h('tr', null, h('td', { class: 'nowrap' }, when(r.at)), h('td', null, proper(r.rule_key.replace(/_/g, ' ').toUpperCase())), h('td', null, h('span', { class: 'email' }, r.recipient)), h('td', { class: 'wrap' }, r.subject),
         h('td', { class: 'wrap' }, h('span', { class: 'badge ' + STATUS[r.status][0] }, STATUS[r.status][1]), r.error ? h('div', { class: 'faint small' }, r.error) : null)))))) : h('div', { class: 'muted', style: { padding: '16px' } }, 'Nothing has been sent yet.'));
   }
 

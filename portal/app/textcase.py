@@ -32,6 +32,8 @@ def _word(w):
         return w
     if core.upper() in ABBR:
         return pre + core.upper() + post
+    if re.search(r"[-/]", core) and re.split(r"[-/]", core)[0].upper() in ABBR:      # a code such as ANK-NAS-BACKUP or ANK-INF
+        return w
     return pre + "".join(p if p in "-/.'" else _cap(p) for p in re.split(r"([-/.'])", core)) + post
 
 

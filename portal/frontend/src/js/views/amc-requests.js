@@ -1,6 +1,7 @@
 // AMC removal requests: every request with its assets, who asked and approved, and the credit that stands; reinstate or cancel from here; Excel report.
 // Administrators and Team Leader/SI. See portal/app/amcremoval.py.
 import { downloadGet, get, send } from '../core/api.js';
+import { proper } from '../core/case.js';
 import { h, icon } from '../core/dom.js';
 import { date, int } from '../core/format.js';
 import { toast } from '../ui/toast.js';
@@ -74,7 +75,7 @@ export function mountAmcRequests(root) {
       ['PENDING', 'REQUESTED'].includes(r.status) ? h('button', { class: 'btn', type: 'button', onClick: async () => { try { await send('/api/amc-removal/cancel', { removal_no: r.removal_no }); toast('Request cancelled'); load(); } catch (e) { toast(e.message, 'bad'); } } }, icon('close'), 'Cancel request') : null);
     const decide = r.status === 'REQUESTED' ? decision(r) : null;
     const rows = r.lines.map((x) => h('tr', null, ...(back.length ? [pick(x)] : []), h('td', { class: 'mono' }, x.asset_key, x.via_parent ? h('span', { class: 'muted small' }, ` (comes back with ${x.via_parent})`) : null),
-      h('td', null, x.via_parent ? '' : x.reason.replace(/_/g, ' ').toLowerCase()), h('td', { class: 'num' }, x.reinstated_at ? int(x.net_credit_days) : x.credit_days == null ? '—' : int(x.credit_days)),
+      h('td', null, x.via_parent ? '' : proper(x.reason.replace(/_/g, ' ').toUpperCase())), h('td', { class: 'num' }, x.reinstated_at ? int(x.net_credit_days) : x.credit_days == null ? '—' : int(x.credit_days)),
       h('td', { class: 'num' }, inr(x.reinstated_at ? x.net_credit_amount : x.credit_amount)), h('td', null, x.skipped_reason ? `skipped: ${x.skipped_reason}` : x.reinstated_at ? `reinstated ${date(x.reinstated_at)}` : '')));
     const el = h('details', { class: 'panel', style: { padding: '8px 12px', marginBottom: '8px' }, open: r.status === 'REQUESTED' },
       h('summary', null, h('strong', { class: 'mono' }, r.removal_no), ' ', statusChip(r.status), ` · ${int(own.length)} asset(s)${parts.length ? ` + ${parts.length} parts` : ''} · effective ${date(r.effective_date)} · credit ${inr(r.credit_total)}`),
