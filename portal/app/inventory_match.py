@@ -548,7 +548,7 @@ def analyse(files, mapping, params, today=None):
         group_issues = [e for e in in_scope.values() if e["group"] and e["group"] != home]
         foreign = [e for e in by_key.values() if e["key"] not in in_scope and e["group"].strip().upper() in prefixes]
     dup_detail = {k: v for k, v in dup_detail.items() if k in in_scope}          # a repeat of another site's computer is not this site's problem
-    dups = [{"name": d["name"], "rows": len(d["rows"]), "detail": "; ".join(f"{(r['ip'] or 'no IP')}, last {r['seen']:%d %b}" if r["seen"] else (r["ip"] or "no IP") for r in d["rows"])} for d in sorted(dup_detail.values(), key=lambda d: d["name"])]
+    dups = [{"name": d["name"], "rows": len(d["rows"]), "detail": "; ".join(f"{(r['ip'] or 'no IP')}, last {r['seen']:%d-%m-%Y}" if r["seen"] else (r["ip"] or "no IP") for r in d["rows"])} for d in sorted(dup_detail.values(), key=lambda d: d["name"])]
     # a machine that has several records but only one recent one is a re-registered machine; several recent ones is a real conflict
     conflicts = [d["name"] for d in dup_detail.values() if sum(1 for r in d["rows"] if r["seen"] and (as_of - r["seen"]).days <= active_days) > 1]
 
@@ -616,7 +616,7 @@ def analyse(files, mapping, params, today=None):
         "The file name was ignored; the product was identified from the columns.")
     if len(files) > 1:
         chk("Several files, one report", "ok", f"{len(files)} files were combined: " + "; ".join(f"{p['name']} ({p['used']:,} row{'s' if p['used'] != 1 else ''})" for p in per_file) + ".", "Read as parts of one fleet; a computer in more than one part is counted once.")
-    chk("Report date", "warn" if report_age is not None and report_age > 3 else "ok", f"Newest check-in in the report: {as_of:%d %b %Y %H:%M}" + (f" ({report_age} days before this analysis)." if report_age else "."),
+    chk("Report date", "warn" if report_age is not None and report_age > 3 else "ok", f"Newest check-in in the report: {as_of:%d-%m-%Y %H:%M}" + (f" ({report_age} days before this analysis)." if report_age else "."),
         "Days silent are counted from the report's own date, not from today." if not report_age else "The report is older than a few days; machines may have changed since. Ask the centre for a fresh export before acting.")
     if blank:
         chk("Rows without a computer name", "warn", f"{blank:,} rows.", "Ignored.")
@@ -958,7 +958,7 @@ def investigation(d, fmt, user, eng=None):
         t = t[2:]
     m = sc["summary"]
     k = [("Machines assigned", m["machines"]), (f"In the {s['tool']} report", m["installed"]), ("Not installed", m["missing"]), ("Need attention", m["attention"]), ("Coverage (%)", m["coverage"])]
-    return export.render(fmt, f"{s['tool']} investigation - {eng.title()}", f"Report: {d['filename']} - issued {dt.date.today():%d %b %Y}", t, k, footer=user["username"])
+    return export.render(fmt, f"{s['tool']} investigation - {eng.title()}", f"Report: {d['filename']} - issued {dt.date.today():%d-%m-%Y}", t, k, footer=user["username"])
 
 
 def field_report(d, fmt, user, eng=None):
@@ -974,7 +974,7 @@ def field_report(d, fmt, user, eng=None):
          ("Full suite", sum(r["state"] == "Full suite" for r in rows))]
     if fmt == "xlsx":
         t = [t[2], t[0], t[1]]          # the guide first: it is the first thing a new reader needs
-    return export.render(fmt, f"{s['tool']} field report" + (f" - {eng.title()}" if eng else ""), f"Report: {d['filename']} - issued {dt.date.today():%d %b %Y}", t, k, footer=user["username"])
+    return export.render(fmt, f"{s['tool']} field report" + (f" - {eng.title()}" if eng else ""), f"Report: {d['filename']} - issued {dt.date.today():%d-%m-%Y}", t, k, footer=user["username"])
 
 
 CONSOL_COLS = [("endpoint", "Endpoint (computer name)"), ("found", "Found in file"), ("registered", "In asset register"), ("state", "Sensor only / Full suite"), ("todo", "What to do"),
@@ -1023,7 +1023,7 @@ def consolidated(d, fmt, user, eng=None):
         k.append(("Repeat rows removed", sum(x["rows"] - 1 for x in d["duplicates"])))
     if fmt == "csv":
         return export.render("csv", s["tool"], "", t)
-    return export.render(fmt, f"{s['tool']} consolidated comparison" + (f" - {eng.title()}" if eng else ""), f"Report: {d['filename']} - issued {dt.date.today():%d %b %Y}", t, k, footer=user["username"])
+    return export.render(fmt, f"{s['tool']} consolidated comparison" + (f" - {eng.title()}" if eng else ""), f"Report: {d['filename']} - issued {dt.date.today():%d-%m-%Y}", t, k, footer=user["username"])
 
 
 def latest_trend_run(published_only):
@@ -1084,7 +1084,7 @@ def render(d, fmt, user):
     if s["has_os"] and s["os_mix"]:
         ch.append({"title": "Operating systems on installed machines", "rows": s["os_mix"]})
     title = f"{s['tool']} coverage - {', '.join(s['prefixes'])}"
-    sub = f"Report: {d['filename']} (as of {s.get('report_as_of', '')[:10]}) - {s['assets']:,} register machines checked - issued {dt.date.today():%d %b %Y}"
+    sub = f"Report: {d['filename']} (as of {s.get('report_as_of', '')[:10]}) - {s['assets']:,} register machines checked - issued {dt.date.today():%d-%m-%Y}"
     return export.render(fmt, title, sub, tables(d, management=fmt == "pdf"), kpis(s), ch, footer=user["username"])
 
 
@@ -1164,7 +1164,7 @@ def send_to_engineers(run_id, user, dry_run=False, only=None):
             continue
         w = _work(d, item["engineer"])
         urgent = [r for r in w["miss"] if r["priority"] != LOW][:15]
-        subject = f"{s['tool']}: {item['missing']} of your {item['machines']} machines have no agent" + (f", {item['silent']} need attention" if item["silent"] else "") + f" - {dt.date.today():%d %b %Y}"
+        subject = f"{s['tool']}: {item['missing']} of your {item['machines']} machines have no agent" + (f", {item['silent']} need attention" if item["silent"] else "") + f" - {dt.date.today():%d-%m-%Y}"
         intro = (f"Dear {item['name'].title()}, the centre's {s['tool']} report ({d['filename']}) was matched with the asset register. Of the {item['machines']} machines assigned to you, "
                  f"{item['missing']} do not appear in the report ({item['high']} of them deployed to users)" + (f" and {item['silent']} have an agent that is installed but not working properly" if item["silent"] else "") +
                  ". The first ones to fix are below; your full list is in the attached Excel file. Please install or repair the agent, or tell us if the machine is retired or the CI is wrong.")

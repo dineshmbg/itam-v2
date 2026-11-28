@@ -10,13 +10,13 @@ export const pct = (n) => (n == null ? '—' : nDec.format(n) + '%');
 export function date(v) {
   if (!v) return '—';
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
-  return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}` : String(v);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : String(v);       // the portal's one date format: DD-MM-YYYY
 }
 export function month(v) {
   const m = /^(\d{4})-(\d{2})/.exec(v || '');
   return m ? `${MON[+m[2] - 1]} ${m[1]}` : v;
 }
-/** "7 Oct 2026 14:05" from an ISO timestamp (the date alone when it has no time part). */
+/** "07-10-2026 14:05" from an ISO timestamp (the date alone when it has no time part). */
 export function when(iso) {
   const d = new Date(iso);
   return isNaN(d) ? iso : `${date(iso.slice(0, 10))} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;

@@ -205,12 +205,12 @@ def cross_check(rows, product):
         mine = by.get(r["ci"])
         if not mine:
             continue
-        r["observed"] = "; ".join(f"{SOURCE_LABELS[o['source']]} {o['inspected_at']:%d %b %Y}: {label} {'installed' if o['state'] else 'not installed'}" for o in mine)
+        r["observed"] = "; ".join(f"{SOURCE_LABELS[o['source']]} {o['inspected_at']:%d-%m-%Y}: {label} {'installed' if o['state'] else 'not installed'}" for o in mine)
         bad = [o for o in mine if bool(o["state"]) != bool(r["installed"])]
         if bad:
             o = bad[0]
-            r["xcheck"] = (f"The report lists this machine, but {SOURCE_LABELS[o['source']]} ({o['inspected_at']:%d %b %Y}) found {label} not installed." if r["installed"]
-                           else f"The report does not list this machine, but {SOURCE_LABELS[o['source']]} ({o['inspected_at']:%d %b %Y}) found {label} installed.")
+            r["xcheck"] = (f"The report lists this machine, but {SOURCE_LABELS[o['source']]} ({o['inspected_at']:%d-%m-%Y}) found {label} not installed." if r["installed"]
+                           else f"The report does not list this machine, but {SOURCE_LABELS[o['source']]} ({o['inspected_at']:%d-%m-%Y}) found {label} installed.")
             n += 1
     return n
 

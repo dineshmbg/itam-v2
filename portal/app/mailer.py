@@ -216,7 +216,7 @@ def detect(rule_key, params, today=None):
             return D
         rows = db.query(f"SELECT asset_key, asset_class, trim(coalesce(make,'') || ' ' || coalesce(model,'')) AS model, location_code, engineer_name FROM asset WHERE {pm.IN_SCOPE} AND pm_status = 'PENDING' ORDER BY asset_key")
         for eng, items in _group(rows, "engineer_name").items():
-            D[eng] = dict(event_key=f"{q['label']}", subject=f"PM kick-off {q['label']}: {len(items)} assets pending", intro=f"Preventive maintenance for {q['label']} is now due. You have {len(items)} asset(s) still pending; the quarter ends on {q['end']:%d %b %Y}.",
+            D[eng] = dict(event_key=f"{q['label']}", subject=f"PM kick-off {q['label']}: {len(items)} assets pending", intro=f"Preventive maintenance for {q['label']} is now due. You have {len(items)} asset(s) still pending; the quarter ends on {q['end']:%d-%m-%Y}.",
                           rows=items, columns=[("asset_key", "Asset"), ("asset_class", "Class"), ("model", "Model"), ("location_code", "Location")])
     elif rule_key == "PM_REMINDER":
         if today <= q["kickoff"] or today.weekday() != 0:
@@ -224,7 +224,7 @@ def detect(rule_key, params, today=None):
         rows = db.query(f"SELECT asset_key, asset_class, trim(coalesce(make,'') || ' ' || coalesce(model,'')) AS model, location_code, engineer_name FROM asset WHERE {pm.IN_SCOPE} AND pm_status = 'PENDING' ORDER BY asset_key")
         for eng, items in _group(rows, "engineer_name").items():
             D[eng] = dict(event_key=f"{q['label']}:{_iso_week(today)}", subject=f"PM reminder: {len(items)} assets pending, {(q['end'] - today).days} days left",
-                          intro=f"{len(items)} asset(s) still need preventive maintenance before {q['end']:%d %b %Y}.", rows=items,
+                          intro=f"{len(items)} asset(s) still need preventive maintenance before {q['end']:%d-%m-%Y}.", rows=items,
                           columns=[("asset_key", "Asset"), ("asset_class", "Class"), ("model", "Model"), ("location_code", "Location")])
     elif rule_key == "PM_CLOSE_QUARTER":
         # Finds the cycle itself, not pm.quarter(today): once today has rolled into the next quarter, pm.quarter(today) already
@@ -241,7 +241,7 @@ def detect(rule_key, params, today=None):
             D[row["engineer_key"]] = dict(
                 event_key=f"{overdue['quarter_label']}:{today.isoformat()}",
                 subject=f"{overdue['quarter_label']} needs closing - ended {overdue_days} day{'s' if overdue_days != 1 else ''} ago",
-                intro=f"{overdue['quarter_label']} ended on {overdue['end_date']:%d %b %Y} and has not been rolled over to the next quarter yet. "
+                intro=f"{overdue['quarter_label']} ended on {overdue['end_date']:%d-%m-%Y} and has not been rolled over to the next quarter yet. "
                       f"{k['pending']} of {k['scope']} in-scope assets still show pending PM for it. Close the quarter from PM cycles once you have reviewed this "
                       "- nothing closes it automatically.",
                 rows=[], columns=[])

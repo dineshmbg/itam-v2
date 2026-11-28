@@ -181,7 +181,7 @@ def history_assets(label, as_of=None, eng=None, status=None, q=None, limit=HISTO
     if as_of is None:
         as_of = dates[0]
     elif as_of not in dates:
-        raise PmError(f"{label} has no snapshot dated {as_of:%d %b %Y}.", 404)
+        raise PmError(f"{label} has no snapshot dated {as_of:%d-%m-%Y}.", 404)
     where, p = ["quarter_label = %(label)s", "as_of = %(as_of)s"], {"label": label, "as_of": as_of, "eng": eng, "lim": limit}
     if eng:
         where.append("engineer_name = %(eng)s")
@@ -235,7 +235,7 @@ def history_tables(label, as_of, eng=None, status=None, q=None):
               {"title": "By engineer", "columns": [("label", "Engineer")] + cols[1:], "rows": d["by_engineer"]},
               {"title": "By class", "columns": [("label", "Class")] + cols[1:], "rows": d["by_class"]},
               {"title": "By location", "columns": [("label", "Location")] + cols[1:], "rows": d["by_location"]}]
-    kpis = [("Quarter", label), ("Snapshot taken", f"{d['as_of']:%d %b %Y}"), ("Assets in scope", k["scope"]), ("PM completed", k["done"]), ("Completed late", k["stale"]),
+    kpis = [("Quarter", label), ("Snapshot taken", f"{d['as_of']:%d-%m-%Y}"), ("Assets in scope", k["scope"]), ("PM completed", k["done"]), ("Completed late", k["stale"]),
             ("PM scheduled (not done)", k["pending"]), ("Completion (%)", k["pct_done"])]
     return d, tables, kpis
 
@@ -250,7 +250,7 @@ def _parse_pm_date(pm_date):
     if d > dt.date.today():
         raise PmError("The PM date cannot be in the future.")
     if not q["start"] <= d <= q["end"]:
-        raise PmError(f"The PM date must fall in the current cycle ({q['label']}: {q['start']:%d %b %Y} to {q['end']:%d %b %Y}).")
+        raise PmError(f"The PM date must fall in the current cycle ({q['label']}: {q['start']:%d-%m-%Y} to {q['end']:%d-%m-%Y}).")
     return d, q
 
 
@@ -322,7 +322,7 @@ def rollover(user, ip, force=False):
     q = active_quarter(today=today)
     nq = _opening(q, today)
     if not q["overdue"] and not force:
-        raise PmError(f"{q['label']} runs until {q['end']:%d %b %Y}. Use an early roll-over only if you really are cutting over now.", 409)
+        raise PmError(f"{q['label']} runs until {q['end']:%d-%m-%Y}. Use an early roll-over only if you really are cutting over now.", 409)
     with db.write() as con:
         capture_snapshot(con, q["label"], min(today, q["end"]))
         ensure_cycle(con, q["start"], user["username"])

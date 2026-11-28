@@ -27,6 +27,11 @@ underscores (location codes), abbreviations (CPU, SNMP, PM, AMC, ONGC, UPS ...) 
 stay in sentence case. Data is still **stored in UPPER case** (register tables and the monitoring inventory, by database trigger). The rule
 lives in one place per side: `portal/frontend/src/js/core/case.js` (screen, charts) and `portal/app/textcase.py` (CSV, Excel, PDF).
 
+**Dates (the user's rule, 2026-11-28):** every date on screen, in reports (CSV, Excel, PDF), e-mails and messages is **DD-MM-YYYY**
+(07-10-2026), with the time after it where there is one (07-10-2026 14:05). Screen: `date()` / `when()` in `core/format.js`; server: the
+`%d-%m-%Y` format strings and Excel's `DD-MM-YYYY` cell format in `app/export.py`. The importer reads DD-MM-YYYY as well as ISO, so an
+exported file can be imported back. Month-only labels ("Oct 2026") and the date pickers (the browser's own) are not dates in this sense.
+
 **Controls:** every button is the "Show archived" pill (fully rounded, 32 px, medium weight); the page's main action keeps its petrol
 fill, icon-only buttons are round. Every checkbox has one look (square, fine edge, petrol fill with a white tick when checked); every
 dropdown opens the portal's own list (`ui/dropdown.js`).

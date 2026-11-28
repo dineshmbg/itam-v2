@@ -45,7 +45,8 @@ def to_date(v):
         return v.date()
     if isinstance(v, dt.date):
         return v
-    return dt.date.fromisoformat(str(v)[:10])
+    s = str(v).strip()[:10]
+    return dt.datetime.strptime(s, "%d-%m-%Y").date() if re.match(r"\d{2}-\d{2}-\d{4}$", s) else dt.date.fromisoformat(s)   # DD-MM-YYYY is the portal's own format (exports)
 
 
 def days(a, b):

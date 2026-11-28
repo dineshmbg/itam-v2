@@ -67,7 +67,7 @@ async def report_export(request):
 
     def run():
         table, total = reports.table_for_export(defn, u, title)
-        data, mime, ext = export.render(fmt, title.upper(), f"{total:,} rows - {dt.date.today():%d %b %Y} - {u['display_name']}", [table],
+        data, mime, ext = export.render(fmt, title.upper(), f"{total:,} rows - {dt.date.today():%d-%m-%Y} - {u['display_name']}", [table],
                                         footer=u["username"])
         return data, mime, f"{reports.filename(defn)}.{ext}", total
     data, mime, name, total = await run_in_threadpool(run)
@@ -133,7 +133,7 @@ async def dash_share(request):
         note = str(b.get("message") or "").strip()[:1000]
         intro = f"{u['display_name']} shared the {p['title'].lower()} with you." + (f"\n\n{note}" if note else "")
         body, text = mailer.page(p["title"], intro, [dict(zip(("k", "v"), kv)) for kv in p["kpis"]], [("k", "Figure"), ("v", "Value")], footer=f"{p['subtitle']} - sent from the ITAM Portal.")
-        mailer.send(to, f"{p['title']} - {dt.date.today():%d %b %Y}", text, body, att)
+        mailer.send(to, f"{p['title']} - {dt.date.today():%d-%m-%Y}", text, body, att)
     await run_in_threadpool(run)
     await _log(request, "SHARE_EMAIL", b.get("pack"), {"to": to, "formats": formats})
     return json_response({"sent_to": to})
@@ -174,7 +174,7 @@ async def pm_history_export(request):
     def run():
         d, tables, kpis = pm.history_tables(label, as_of, eng, status, q)
         title = f"PM - {label}"
-        data, mime, ext = export.render(fmt, title.upper(), f"Snapshot of {d['as_of']:%d %b %Y} - {d['assets']['total']:,} assets - {dt.date.today():%d %b %Y} - {u['display_name']}", tables, kpis, footer=u["username"])
+        data, mime, ext = export.render(fmt, title.upper(), f"Snapshot of {d['as_of']:%d-%m-%Y} - {d['assets']['total']:,} assets - {dt.date.today():%d-%m-%Y} - {u['display_name']}", tables, kpis, footer=u["username"])
         return data, mime, f"{export.safe_name(title)}_{d['as_of']:%Y%m%d}.{ext}"
     data, mime, name = await run_in_threadpool(run)
     await _log(request, "EXPORT_PM_HISTORY", name, {"format": fmt, "quarter": label})

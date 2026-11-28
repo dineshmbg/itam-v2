@@ -30,7 +30,7 @@ def assets():
           _t("Preventive maintenance by class", [("label", "Class"), ("done", "Completed"), ("stale", "Completed late"), ("pending", "Scheduled")], d["pm"]),
           _t("Locations", [("label", "Location"), ("n", "Assets")], d["locations"]), _t("Data-quality flags", [("label", "Flag"), ("n", "Rows")], d["flags"]),
           _t("Added / removed, last 90 days", [("day", "Date"), ("label", "Change"), ("n", "Assets")], d["changes"])]
-    return {"title": "Asset dashboard", "subtitle": f"As of {k['as_of']:%d %b %Y} - PM quarter {k['pm_quarter']}", "kpis": kp, "charts": ch, "tables": tb}
+    return {"title": "Asset dashboard", "subtitle": f"As of {k['as_of']:%d-%m-%Y} - PM quarter {k['pm_quarter']}", "kpis": kp, "charts": ch, "tables": tb}
 
 
 def calls():
@@ -49,7 +49,7 @@ def calls():
           _t("Turnaround by asset class", [("label", "Class"), ("closed", "Resolved"), ("open", "Raised"), ("avg_tat", "Avg TAT (d)")], d["tat_class"]),
           _t("Monthly", [("label", "Month"), ("total", "Calls"), ("closed", "Resolved"), ("open", "Raised"), ("avg_tat", "Avg TAT (d)")], d["monthly"]),
           _t("Assets with repeat calls", [("id", "Asset"), ("asset_class", "Class"), ("model", "Model"), ("n", "Calls")], d["repeat"]), _t("Calls by site", [("label", "Site"), ("n", "Calls")], d["by_site"])]
-    return {"title": "Call tracker dashboard", "subtitle": f"As of {k['as_of']:%d %b %Y}", "kpis": kp, "charts": ch, "tables": tb}
+    return {"title": "Call tracker dashboard", "subtitle": f"As of {k['as_of']:%d-%m-%Y}", "kpis": kp, "charts": ch, "tables": tb}
 
 
 def engineers_pack():
@@ -61,13 +61,13 @@ def engineers_pack():
           {"title": "Assets per engineer", "rows": [{"label": r["display_name"], "n": r["assets"]} for r in rows if r["assets"]]}]
     tb = [_t("Engineers", [("display_name", "Engineer"), ("ecode", "ECODE"), ("designation", "Designation"), ("employment_status", "Roster status"), ("assets", "Assets"), ("calls_open", "Calls raised, unresolved"), ("calls_closed", "Resolved calls"),
                            ("avg_tat", "Avg TAT (d)"), ("oldest_open", "Oldest open (d)"), ("pm_done", "PM completed"), ("pm_pending", "PM scheduled"), ("pm_pct", "PM %"), ("onboarding_status", "Onboarding")], rows)]
-    return {"title": "Engineer dashboard", "subtitle": f"Roster as of {k['as_of']:%d %b %Y}" if k.get("as_of") else "", "kpis": kp, "charts": ch, "tables": tb}
+    return {"title": "Engineer dashboard", "subtitle": f"Roster as of {k['as_of']:%d-%m-%Y}" if k.get("as_of") else "", "kpis": kp, "charts": ch, "tables": tb}
 
 
 def pm_pack():
     d = pm.dashboard()
     k, c = d["kpi"], d["cycle"]
-    kp = [("Cycle", c["label"]), ("Kick-off date", f"{c['kickoff']:%d %b %Y}"), ("Quarter ends", f"{c['end']:%d %b %Y}"), ("Days left", k["days_left"]), ("Assets in scope", k["scope"]), ("PM completed", k["done"]),
+    kp = [("Cycle", c["label"]), ("Kick-off date", f"{c['kickoff']:%d-%m-%Y}"), ("Quarter ends", f"{c['end']:%d-%m-%Y}"), ("Days left", k["days_left"]), ("Assets in scope", k["scope"]), ("PM completed", k["done"]),
           ("Completed late", k["stale"]), ("PM scheduled", k["pending"]), ("Completion (%)", k["pct_done"]), ("Time elapsed (%)", k["expected_pct"]), ("Scheduled, no engineer", k["unassigned"])]
     ch = [{"title": "Pending PM per engineer", "rows": [{"label": r["label"], "n": r["pending"]} for r in d["by_engineer"] if r["pending"]]}, {"title": "Pending PM by class", "rows": [{"label": r["label"], "n": r["pending"]} for r in d["by_class"] if r["pending"]]},
           {"title": "Pending PM by location", "rows": [{"label": r["label"], "n": r["pending"]} for r in d["by_location"] if r["pending"]]}]
@@ -76,7 +76,7 @@ def pm_pack():
           _t("By location", [("label", "Location"), ("scope", "In scope"), ("done", "Completed"), ("pending", "Scheduled")], d["by_location"]),
           _t("Previous quarters (snapshots)", [("label", "Quarter"), ("as_of", "As of"), ("scope", "In scope"), ("done", "Completed"), ("pending", "Scheduled")], d["quarters"]),
           _t("Recently recorded", [("asset_key", "Asset"), ("pm_date", "PM date"), ("done_by", "Done by"), ("signed_by", "Signed by"), ("recorded_by", "Recorded by")], d["recent"])]
-    return {"title": "Preventive maintenance dashboard", "subtitle": f"{c['label']} - as of {dt.date.today():%d %b %Y}", "kpis": kp, "charts": ch, "tables": tb}
+    return {"title": "Preventive maintenance dashboard", "subtitle": f"{c['label']} - as of {dt.date.today():%d-%m-%Y}", "kpis": kp, "charts": ch, "tables": tb}
 
 
 PACKS = {"assets": assets, "calls": calls, "engineers": engineers_pack, "pm": pm_pack}

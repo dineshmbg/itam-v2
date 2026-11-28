@@ -1,6 +1,7 @@
 // Shared bits of the PM work-order screens: status wording, and the small windows (owner answer, verify, send back, link a call, close a finding).
 import { send } from '../core/api.js';
 import { h } from '../core/dom.js';
+import { date } from '../core/format.js';
 import { toast } from '../ui/toast.js';
 import { openModal } from '../ui/modal.js';
 
@@ -114,5 +115,5 @@ export function nextText(d, { admin, mine }) {
   const waits = [];
   if (d.verify_required && !d.verified_by) waits.push(admin ? 'Your turn: check the work and press "Second check done" (you cannot check your own work)' : 'A second person must check this work');
   if (d.ack_state === 'PENDING') waits.push(admin ? `Ask the owner${d.owner_name ? ` (${d.owner_name})` : ''} if the PM was done, then press "Owner says OK"` : 'The owner will be asked to confirm');
-  return `${waits.join('. ')}${d.ack_state === 'PENDING' ? `. If nobody answers by ${new Date(d.ack_due).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, the PM counts as accepted.` : '.'}`;
+  return `${waits.join('. ')}${d.ack_state === 'PENDING' ? `. If nobody answers by ${date(new Date(d.ack_due).toLocaleDateString('en-CA'))}, the PM counts as accepted.` : '.'}`;
 }

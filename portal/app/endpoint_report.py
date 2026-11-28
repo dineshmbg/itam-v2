@@ -310,7 +310,7 @@ def tables(d, full=True):
              ("Important limit", f"{determined} of the {n} endpoints ({_pct(determined, n)}) can be classified from evidence; {need85} more PC checks are needed to reach 85%." +
               (f" The component seen on the PC agrees with the console in {agree} of {len(both)} machines ({_pct(agree, len(both))})." if both else "")),
              ("Checked before release", ("Every conclusion was recomputed a second way: all " + str(d["checked"]) + " agree." if d["verified"] else "DO NOT CIRCULATE: " + str(len(d["bad"])) + " conclusions differ when recomputed (" + "; ".join(d["bad"][:3]) + ").")),
-             ("Made", f"{d['made']:%d %b %Y %H:%M} from the portal's data" + (f", for the machines assigned to {d['scope'].title()}" if d["scope"] else "") + ".")]
+             ("Made", f"{d['made']:%d-%m-%Y %H:%M} from the portal's data" + (f", for the machines assigned to {d['scope'].title()}" if d["scope"] else "") + ".")]
     t = [T("About this report", [("k", "Topic"), ("v", "Detail")], [{"k": a, "v": b} for a, b in about]), T("Endpoint report", MAIN_COLS, show),
          T("Verify first", [("issue", "Issue"), ("ci", "Asset (CI)"), ("engineer", "Engineer"), ("location", "Location"), ("status", "Asset status"), ("detail", "Detail"), ("todo", "What to do")], verify),
          T("Check these PCs", [("ci", "Asset (CI)"), ("engineer", "Engineer"), ("user", "User"), ("location", "Location"), ("status", "Asset status"), ("model", "Model"), ("serial", "Serial no"), ("todo", "What to do")], check)]
@@ -344,7 +344,7 @@ def kpis(d, info):
 
 def render(d, by):
     t, info = tables(d)
-    sub = f"Prepared {d['made']:%d %b %Y} - for verification by the central team" + (f" - machines assigned to {d['scope'].title()}" if d["scope"] else "")
+    sub = f"Prepared {d['made']:%d-%m-%Y} - for verification by the central team" + (f" - machines assigned to {d['scope'].title()}" if d["scope"] else "")
     return export.xlsx_bytes(t, "Detailed endpoint report" + (f" - {d['scope'].title()}" if d["scope"] else ""), kpis(d, info), sub, generated_by=by), export.MIME["xlsx"], "xlsx"
 
 

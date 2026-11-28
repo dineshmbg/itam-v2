@@ -76,13 +76,13 @@ def _pick():
 
 # ---------------------------------------------------------------- gathering the evidence
 def _day(v):
-    return v.strftime("%d-%b-%Y") if isinstance(v, (dt.datetime, dt.date)) else (v or "")
+    return v.strftime("%d-%m-%Y") if isinstance(v, (dt.datetime, dt.date)) else (v or "")
 
 
 def _short_day(s):
     """'2026-10-06 10:39' -> '6 Oct'."""
     try:
-        return dt.datetime.strptime(s[:10], "%Y-%m-%d").strftime("%d %b").lstrip("0")
+        return dt.datetime.strptime(s[:10], "%Y-%m-%d").strftime("%d-%m-%Y")
     except (TypeError, ValueError):
         return ""
 
@@ -328,7 +328,7 @@ def kpis(d):
 def render(d, fmt, by):
     scope = f" - {d['scope'].title()}" if d["scope"] else ""
     title = "Trend Micro detailed investigation" + scope
-    sub = (f"Register machines {'assigned to you' if d['scope'] else 'of the site'} checked against the centre's Trend Micro reports and the PC check - made {d['made']:%d %b %Y %H:%M}. "
+    sub = (f"Register machines {'assigned to you' if d['scope'] else 'of the site'} checked against the centre's Trend Micro reports and the PC check - made {d['made']:%d-%m-%Y %H:%M}. "
            "The newest PC check of each machine and the newest analysed centre reports are used.")
     if fmt == "pdf":
         short = ["Not installed (PC check)", "Sensor only (anti-malware off)", "Agent, all protection disabled", "Installed - confirmed on the PC", "Installed - per console, unchecked", "Only in older lists", "Not found anywhere, unchecked"]
@@ -385,7 +385,7 @@ def on_run(run_id, user):
         try:
             d = full if eng is None else build(eng)
             n_need = _count(d["machines"], lambda m: m["final"] in NEED)
-            subject = f"Trend Micro detailed investigation{'' if eng is None else ' - your machines'}: {n_need} of {len(d['machines'])} machines need attention - {dt.date.today():%d %b %Y}"
+            subject = f"Trend Micro detailed investigation{'' if eng is None else ' - your machines'}: {n_need} of {len(d['machines'])} machines need attention - {dt.date.today():%d-%m-%Y}"
             intro = ("Dear " + (_engineer_name(eng) if eng else "colleague") + ", a Trend Micro report was analysed. The attached detailed investigation shows, for "
                      + ("every machine" if eng is None else "each machine assigned to you") + ", whether the agent and the sensor are there and working, what is missing and what to do. The most urgent are below. "
                      "You can download it again at any time under Inventory match / My inventory report, next to the software report.")

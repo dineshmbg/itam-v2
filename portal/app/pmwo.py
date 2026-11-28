@@ -459,9 +459,9 @@ def defer_request(wo_id, reason, to_date, user, eng=None):
         if w["state"] not in OPEN_STATES:
             raise PmError("Only work that is still open can be deferred.", 409)
         if to <= w["due_date"] or to > w["due_date"] + dt.timedelta(days=60):
-            raise PmError(f"The new date must be after {w['due_date']:%d %b %Y} and within 60 days of it.")
+            raise PmError(f"The new date must be after {w['due_date']:%d-%m-%Y} and within 60 days of it.")
         con.execute("UPDATE pm_work_order SET defer_status = 'REQUESTED', defer_reason = %s, defer_to = %s, defer_decided_by = NULL WHERE wo_id = %s", (reason[:300], to, wo_id))
-        _event(con, wo_id, user["username"], "DEFER_REQUESTED", f"to {to:%d %b %Y}: {reason}")
+        _event(con, wo_id, user["username"], "DEFER_REQUESTED", f"to {to:%d-%m-%Y}: {reason}")
     return detail(wo_id, eng)
 
 

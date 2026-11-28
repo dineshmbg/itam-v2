@@ -2,14 +2,14 @@
 // Only measurements are covered; assets, targets, alerts, evidence and the activity log are never removed by this job.
 import { get, send } from '../core/api.js';
 import { h, icon } from '../core/dom.js';
-import { when } from '../core/format.js';
+import { date, when } from '../core/format.js';
 import { toast } from '../ui/toast.js';
 import { openModal } from '../ui/modal.js';
 import { checkOpt, errorBlock, pageHead, panel } from './common.js';
 
 const table = (heads, rows) => h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, heads.map((t) => h('th', { scope: 'col' }, t)))), h('tbody', null, rows)));
 const mb = (b) => (b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB');
-const day = (d) => String(d).slice(0, 10);
+const day = (d) => date(String(d).slice(0, 10));
 let fid = 0;
 const field = (label, input, hint) => { const id = 'rt-f' + (++fid); input.id = id; return h('div', { class: 'frow' }, h('label', { class: 'flabel', for: id }, label), input, hint ? h('div', { class: 'hint' }, hint) : null); };
 

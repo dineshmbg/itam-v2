@@ -57,7 +57,7 @@ def csv_bytes(table):
     w = csv.writer(buf, lineterminator="\r\n")
     w.writerow([pc(label) for _, label in table["columns"]])
     for r in table["rows"]:
-        w.writerow(["" if r.get(k) is None else (r[k].isoformat() if isinstance(r[k], (dt.date, dt.datetime)) else shown(k, r[k])) for k, _ in table["columns"]])
+        w.writerow(["" if r.get(k) is None else (r[k].strftime("%d-%m-%Y %H:%M" if isinstance(r[k], dt.datetime) else "%d-%m-%Y") if isinstance(r[k], (dt.date, dt.datetime)) else shown(k, r[k])) for k, _ in table["columns"]])
     return ("﻿" + buf.getvalue()).encode("utf-8")       # BOM so Excel opens the file as UTF-8
 
 
@@ -134,7 +134,7 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
 
     # Every workbook gets a SUMMARY sheet (even with no KPIs) so the generation stamp always has a home, not just dashboard exports.
     # Format is fixed: "username - DD Mon YYYY hh:mm AM/PM" - same stamp on screen (this sheet) and when printed (the footer below).
-    stamp = dt.datetime.now().strftime("%d %b %Y %I:%M %p")
+    stamp = dt.datetime.now().strftime("%d-%m-%Y %I:%M %p")
     generated = f"{generated_by} - {stamp}" if generated_by else stamp
     ws = wb.create_sheet("Summary")
     ws["A1"] = pc(title or "Report")
@@ -183,9 +183,9 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
             for cell in ws.iter_cols(min_col=i, max_col=i, min_row=2, max_row=min(ws.max_row, 20000)):
                 for c in cell:
                     if isinstance(c.value, dt.datetime):
-                        c.number_format = "DD-MMM-YYYY HH:MM"
+                        c.number_format = "DD-MM-YYYY HH:MM"
                     elif isinstance(c.value, dt.date):
-                        c.number_format = "DD-MMM-YYYY"
+                        c.number_format = "DD-MM-YYYY"
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = ws.dimensions
         _print_footer(ws)
@@ -199,7 +199,7 @@ def _txt(v):
     if v is None:
         return ""
     if isinstance(v, (dt.datetime, dt.date)):
-        return v.strftime("%d %b %Y")
+        return v.strftime("%d-%m-%Y")
     if isinstance(v, float) and v.is_integer():
         v = int(v)
     if isinstance(v, (int, float, Decimal)) and not isinstance(v, bool):
@@ -279,7 +279,7 @@ def pdf_bytes(title, subtitle="", kpis=None, tables=None, charts=None, footer=""
 
     # Computed here, not by the caller, so every PDF report carries it regardless of whether a caller remembers to ask. Fixed format:
     # "username - DD Mon YYYY hh:mm AM/PM", printed flush left at the bottom of every page - same stamp `xlsx_bytes` puts on Excel.
-    stamp = dt.datetime.now().strftime("%d %b %Y %I:%M %p")
+    stamp = dt.datetime.now().strftime("%d-%m-%Y %I:%M %p")
     generated = f"{footer} - {stamp}" if footer else stamp
 
     def deco(canvas, doc):
