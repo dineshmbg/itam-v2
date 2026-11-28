@@ -1,0 +1,16 @@
+{
+"log": [
+{
+"who": "User",
+"kind": "Answer",
+"topic": "Release",
+"text": "Build the release"
+},
+{
+"who": "Assistant",
+"kind": "Action",
+"topic": "Signed release 20261128-1005 built (not deployed)",
+"text": "Built from commit 0916f07 (= GitHub main) with deploy/build-release.ps1: front end rebuilt, 1174 tests passed (1 skipped), image built and signed. Package deploy/releases/itam-release-20261128-1005.itamrel, 125,353,797 bytes, sha256 de099630309d63d612dde2dadd824b3c11809453aece9b7629f46b818a921e23. Checked: signature verifies against deploy/release-public.pem, the image file matches the signed checksum, no source file changed after the build, the entrypoint has Unix line endings, the portal imports inside the image. It contains the monitoring portal only; the collector container is installed separately at V2. deploy/host SQL files are not in the image (copied to the database server separately)."
+}
+]
+}

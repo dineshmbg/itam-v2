@@ -469,3 +469,11 @@ Wrote deploy/host/check-mon-roles.sql (34 read-only privilege checks: what the c
 ### L-117 · 2026-11-26 21:14 · Assistant · Finding - Order and capability findings
 
 (1) The mon schema exists on production only after a release with monitoring is deployed, so the portal half of V2 comes before V1. (2) The collector container drops all capabilities, so it cannot ping (raw sockets); TCP checks work - decide at V3 whether to add NET_RAW. (3) The role mon_collector now exists in the dev PostgreSQL cluster (roles are cluster-wide) with grants only in the scratch copy; its password is only in the session scratchpad. (4) Whether production PostgreSQL has TLS on is unknown - check before pg_hba.
+
+### L-118 · 2026-11-28 10:10 · User · Answer - Release
+
+Build the release
+
+### L-119 · 2026-11-28 10:10 · Assistant · Action - Signed release 20261128-1005 built (not deployed)
+
+Built from commit 0916f07 (= GitHub main) with deploy/build-release.ps1: front end rebuilt, 1174 tests passed (1 skipped), image built and signed. Package deploy/releases/itam-release-20261128-1005.itamrel, 125,353,797 bytes, sha256 de099630309d63d612dde2dadd824b3c11809453aece9b7629f46b818a921e23. Checked: signature verifies against deploy/release-public.pem, the image file matches the signed checksum, no source file changed after the build, the entrypoint has Unix line endings, the portal imports inside the image. It contains the monitoring portal only; the collector container is installed separately at V2. deploy/host SQL files are not in the image (copied to the database server separately).
