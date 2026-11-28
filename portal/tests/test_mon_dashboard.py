@@ -94,7 +94,7 @@ def test_switched_off_ports_are_never_faults(clean):
     _s(clean, sw, "device_power_fan_state@PSU 1", 0, interval=300)
     k = _kpis("network", dash.build(True, NOW))
     assert (k["ports_up"]["value"], k["ports_down"]["value"], k["ports_busy"]["value"], k["ports_errors"]["value"], k["hw_faults"]["value"]) == (1, 1, 1, 1, 1)
-    assert "1 switched off" in k["ports_up"]["sub"]
+    assert k["ports_up"]["sub"] == "1 switched off" and "never counted" in k["ports_down"]["definition"]
 
 
 def test_alert_figures(clean):

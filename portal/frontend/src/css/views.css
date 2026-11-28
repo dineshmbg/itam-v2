@@ -168,11 +168,8 @@
 .mon-switch:disabled { cursor: not-allowed; opacity: .6; }
 .mon-check { margin: 2px 0; }
 .mon-pick { max-height: 52vh; overflow: auto; margin: 8px 0; }
-/* monitoring dashboard: per-category figures are a smaller ruled strip inside the panel; the page's own headline strip stays the one big moment */
-.page .mon-cat .kpis.compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-bottom: 0; }
-.page .mon-cat .kpis.compact > .kpi.kpi, .page .mon-cat .kpis.compact > .kpi.kpi:first-child { padding: 10px 14px 12px; border-left: 1px solid var(--c-border); border-top: 1px solid var(--c-border); }
-.page .mon-cat .kpis.compact > .kpi.kpi .kpi-v, .page .mon-cat .kpis.compact > .kpi.kpi:first-child .kpi-v { font-size: clamp(22px, 0.8vw + 14px, 30px); letter-spacing: -0.03em; }
-.mon-list { margin-top: 18px; }
+.mon-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 28px; margin-top: 20px; }
+.mon-list { margin-top: 0; }
 .mon-list h3 { font-size: 12.5px; letter-spacing: .04em; color: var(--c-text-2); margin: 0 0 8px; }
 .mon-list ul.plain { list-style: none; margin: 0; padding: 0; columns: 2 180px; }
 .mon-list ul.plain li { padding: 3px 0; border-bottom: 1px solid var(--c-border); font-size: 13px; }
@@ -181,3 +178,31 @@
 .mon-how dl { display: grid; grid-template-columns: minmax(140px, max-content) 1fr; gap: 4px 16px; margin: 10px 0 0; }
 .mon-how dt { font-weight: 600; color: var(--c-text); }
 .mon-how dd { margin: 0; }
+
+/* monitoring dashboard cards: header with a one-line status, an even grid of figures (hairline cells, equal heights), colour only where attention is needed */
+.mcards { align-items: stretch; }
+.mcard { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 4px; padding: clamp(18px, 1.6vw, 28px); min-width: 0; }
+.mcard-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.mcard-h h2 { margin: 0; font-family: var(--font-display, inherit); font-stretch: 112%; font-weight: 750; font-size: clamp(18px, 0.5vw + 14px, 22px); letter-spacing: -0.02em; line-height: 1.1; }
+.mcard-h p { margin: 4px 0 0; font-size: 12px; letter-spacing: .03em; color: var(--c-text-3); }
+.mstat { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: .03em; padding: 4px 10px; border: 1px solid var(--c-border); border-radius: 999px; color: var(--c-text-2); }
+.mstat .ico { width: 14px; height: 14px; }
+.mstat[data-tone="ok"] { color: var(--c-ok); border-color: color-mix(in srgb, var(--c-ok) 35%, var(--c-border)); }
+.mstat[data-tone="warn"] { color: var(--c-warn); border-color: color-mix(in srgb, var(--c-warn) 40%, var(--c-border)); background: var(--c-warn-bg); }
+.mstat[data-tone="bad"] { color: var(--c-bad); border-color: color-mix(in srgb, var(--c-bad) 40%, var(--c-border)); background: var(--c-bad-bg); }
+.mfigs { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); border-top: 1px solid var(--c-border); border-left: 1px solid var(--c-border); }
+.mfig { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px; border-right: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); min-width: 0;
+  transition: background-color 240ms var(--ease, cubic-bezier(0.16, 1, 0.3, 1)); }
+.mfig:hover { background: var(--c-accent-bg); }
+.mfig:last-child { grid-column: span var(--span, 1); }
+.mfig-l { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(2 * 1.35em); line-height: 1.35;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .04em; color: var(--c-text-2); }
+.mfig-l .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 5px; }
+.mfig-v { font-family: var(--font-display, inherit); font-stretch: 112%; font-weight: 750; font-size: clamp(24px, 0.8vw + 16px, 32px); letter-spacing: -0.035em; line-height: 1; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.mfig-s { font-size: 11.5px; color: var(--c-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mfig[data-tone="warn"] { box-shadow: inset 3px 0 0 var(--c-warn); }
+.mfig[data-tone="warn"] .mfig-l { color: var(--c-warn); }
+.mfig[data-tone="bad"] { box-shadow: inset 3px 0 0 var(--c-bad); }
+.mfig[data-tone="bad"] .mfig-l { color: var(--c-bad); }
+@media (max-width: 900px) { .mcard.span-6 { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .mfigs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mfig:last-child { grid-column: auto; } }

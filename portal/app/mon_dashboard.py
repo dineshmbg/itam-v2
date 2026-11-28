@@ -63,10 +63,10 @@ def build(demo, now=None):
     tg = db.one("""SELECT COUNT(*) FILTER (WHERE t.enabled) AS on_, COUNT(*) FILTER (WHERE NOT t.enabled) AS off,
                           COUNT(*) FILTER (WHERE t.enabled AND t.consecutive_failures > 0) AS failing, COUNT(*) FILTER (WHERE t.enabled AND t.last_poll_at IS NULL) AS never
                    FROM mon.target t JOIN mon.asset a USING (asset_id) WHERE a.is_demo = %s AND a.lifecycle = 'ACTIVE'""", [demo])
-    coverage = [_k("assets_on", "Assets monitored", inv["on_"], "Active assets with at least one check switched on.", sub=f"of {inv['assets']} in the monitoring inventory"),
+    coverage = [_k("assets_on", "Assets monitored", inv["on_"], "Active assets with at least one check switched on.", sub=f"of {inv['assets']} in inventory"),
                 _k("silent", "Switched on, no data for an hour", inv["on_silent"], "Assets with checks on but no measurement stored in the last hour (collector down, check failing or not built yet).",
                    tone="warn" if inv["on_silent"] else "ok"),
-                _k("checks_failing", "Checks failing", tg["failing"], "Switched-on checks whose last poll failed.", tone=_tone_bad(tg["failing"]), sub=f"{tg['never']} never polled yet"),
+                _k("checks_failing", "Checks failing", tg["failing"], "Switched-on checks whose last poll failed.", tone=_tone_bad(tg["failing"]), sub=f"{tg['never']} never polled"),
                 _k("checks_off", "Checks switched off", tg["off"], "Checks that exist but are off (not ready, or turned off on purpose).")]
     if not demo:
         reg = db.one("""SELECT COUNT(*) AS eligible, COUNT(m.asset_id) AS added FROM asset a LEFT JOIN mon.asset m ON m.itam_asset_key = a.asset_key AND NOT m.is_demo
@@ -88,7 +88,7 @@ def build(demo, now=None):
     avail = round(100 * sum(r["v"] for r in day) / len(day), 1) if day else None
     rtts = sorted(r[2] for r in _by(rows, "reach_rtt"))
     out["availability"] = {"kpis": [
-        _k("answering", "Answering now", len(up), "Assets whose latest fresh ping/TCP check got an answer (a refused TCP connection also counts: the host replied).", sub=f"of {reach_on} with the check on"),
+        _k("answering", "Answering now", len(up), "Assets whose latest fresh ping/TCP check got an answer (a refused TCP connection also counts: the host replied).", sub=f"of {reach_on} checked"),
         _k("no_response", "No response", len(silent), "Assets whose latest fresh check got no answer at all. Not the same as down: a firewall may drop pings.", tone="warn" if silent else "ok"),
         _k("reach_unknown", "No recent result", max(reach_on - len(reach), 0), "Assets with the ping/TCP check on but no fresh result.", tone="warn" if reach_on > len(reach) else None),
         _k("availability_24h", "Answered, last 24 h", f"{avail}%" if avail is not None else "—", "Share of ping/TCP checks in the last 24 hours that got an answer, averaged over assets.",
@@ -141,7 +141,7 @@ def build(demo, now=None):
     hw = [r for r in _by(rows, "device_power_fan_state") if r[2] < 1]
     out["network"] = {"kpis": [
         _k("devices_reporting", "Devices reporting", len({r[3] for r in ports}), "Switches and routers with fresh interface data."),
-        _k("ports_up", "Ports up", sum(1 for r in ports if r[2] == 1), "Interfaces switched on and up.", sub=f"{sum(1 for r in ports if r[2] == 2)} switched off by an administrator (not counted as faults)"),
+        _k("ports_up", "Ports up", sum(1 for r in ports if r[2] == 1), "Interfaces switched on and up.", sub=f"{sum(1 for r in ports if r[2] == 2)} switched off"),
         _k("ports_down", "Ports down (switched on)", len(down), "Interfaces an administrator switched on that are down. Switched-off ports are never counted here.", tone=_tone_bad(down)),
         _k("ports_busy", f"Ports over {LIMITS['port_util_pct']}% busy", sum(1 for r in util if r[2] > LIMITS["port_util_pct"]), "Busiest direction against link speed, from two counter readings.",
            tone="warn" if any(r[2] > LIMITS["port_util_pct"] for r in util) else "ok"),
@@ -166,7 +166,7 @@ def build(demo, now=None):
         _k("alerts_critical", "Critical open", al["crit"], "Critical alerts firing or acknowledged but not resolved.", tone=_tone_bad(al["crit"])),
         _k("alerts_warning", "Warnings open", al["warn"], "Warning alerts firing or acknowledged but not resolved.", tone="warn" if al["warn"] else "ok"),
         _k("alerts_unacked", "Not acknowledged", al["unacked"], "Firing alerts nobody has acknowledged yet.", tone=_tone_bad(al["unacked"]), sub=f"oldest {mins(al['oldest_s'])}" if al["unacked"] else None),
-        _k("alerts_new24", "Opened in 24 h", al["new24"], "Alerts opened in the last 24 hours (including ones already resolved).", sub=f"{al['pending']} pending (waiting out their delay)"),
+        _k("alerts_new24", "Opened in 24 h", al["new24"], "Alerts opened in the last 24 hours (including ones already resolved).", sub=f"{al['pending']} pending"),
         _k("mtta", "Mean time to acknowledge", mins(al["mtta"]), "Average time from firing to acknowledgement, alerts that fired in the last 7 days."),
         _k("mttr", "Mean time to resolve", mins(al["mttr"]), "Average time from opening to resolution, alerts opened in the last 7 days."),
         _k("reopened", "Reopened (7 days)", int(al["reopened"] or 0), "Times a cleared alert came back within its reopen window - a sign of a flapping check.", tone="warn" if al["reopened"] else None)]}
