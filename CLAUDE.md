@@ -76,15 +76,17 @@ Converters in `tools/*.py` take a raw export **as received (not pre-cleaned)** a
 - **Everything must work fully offline** - no CDN, no external call at runtime, anywhere in this
   project. When a package or asset is needed, vendor it (see `portal/vendor/`) rather than fetching it
   live.
-- **The portal's design must not look AI-generated** - light/dark/automatic themes, Fira Sans / Fira
-  Code typography (vendored, never a CDN), Carbon icons, WCAG 2.2 AA. The look is the UI/UX Pro Max
-  "Minimalism & Swiss Style" system (Nov 2026) as the base (`swiss.css`: blue `#1E40AF` primary, amber
-  CTA, 4-6px radii), with a **vivid layer on top, requested by the user 11-17**: `vivid.css`
-  (loaded last) gives a navy branded header bar, the ITAM logo (layered-register mark, also
-  `favicon.svg`), module-coloured dashboard banners, a hue per KPI tile with hover lift and a pointer
-  glow, coloured panel strips. Dashboards are meant to be colourful and interactive; no looping motion.
-  Dropping the `vivid.css` import from `main.css` returns to the flat Swiss look. Don't revert to
-  IBM Plex. The footer/brand carry no personal name (removed at the user's request).
+- **The portal's design must not look AI-generated** - the look is **"Field Register"**, approved by
+  the user 11-28 and specified in **`DESIGN.md`** (read it before any styling change). In short:
+  Archivo Expanded display headlines (tight tracking) + Atkinson Hyperlegible Next for the interface +
+  Fira Code for tags/serials/IPs, all vendored via npm (never a CDN); petrol teal `#0B5D63` as the one
+  working colour, safety yellow `#F2B705` only for the page's single main action and the current menu
+  item; asymmetric page titles over an ink rule, KPI figures as one ruled strip, hairlines instead of
+  shadows; one weighted ease `cubic-bezier(0.16, 1, 0.3, 1)`, no looping motion. No purple/neon
+  gradients, glassmorphism, identical icon-card grids or Inter/Roboto. It lives in `field.css`, loaded
+  last; it replaced the 11-17 "vivid" layer (`vivid.css`, kept on disk for roll-back: swap the last
+  `@import` in `main.css` back). Light/dark/automatic themes, Carbon icons, WCAG 2.2 AA, UPPER CASE
+  text rule kept. The footer/brand carry no personal name (removed at the user's request).
 - **Before declaring a change done:** run the relevant tests, exercise the feature (in a browser for
   UI changes), and report exactly what was verified - not just what was implemented.
 - **Make reasonable calls instead of stopping to ask**, unless genuinely blocked by a decision only

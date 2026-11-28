@@ -669,7 +669,7 @@ Layered **on top of** the quarterly PM, never instead of it. One work order (`PM
 
 ## Design basis
 
-WCAG 2.2 AA (contrast, focus, keyboard, target size, reduced motion; status is always icon + text), ISO 9241-210, ISO/IEC 19770-1 asset vocabulary, ITIL 4 incident/asset practices. Type: IBM Plex. Icons: Carbon (Apache-2.0). Charts: Chart.js (MIT, tree-shaken, lazy). Colour: one accent per module plus a 10-hue categorical chart palette (`tokens.css`), status colour always paired with an icon and a text label.
+WCAG 2.2 AA (contrast, focus, keyboard, target size, reduced motion; status is always icon + text), ISO 9241-210, ISO/IEC 19770-1 asset vocabulary, ITIL 4 incident/asset practices. Look: "Field Register" (see `DESIGN.md`, CSS in `field.css`). Type: Archivo Expanded (display), Atkinson Hyperlegible Next (interface), Fira Code (data), all OFL and vendored. Icons: Carbon (Apache-2.0). Charts: Chart.js (MIT, tree-shaken, lazy). Colour: petrol teal as the one working colour, safety yellow for the single main action, a 10-hue categorical chart palette, status colour always paired with an icon and a text label.
 
 ## Bulk assign / hand over assets (2026-10-05)
 

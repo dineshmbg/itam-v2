@@ -1,0 +1,72 @@
+# ITAM Portal design: "Field Register"
+
+Approved by the user on 2026-11-28. Applies to everything in `portal/frontend/`. The CSS that carries it is
+`portal/frontend/src/css/field.css` (loaded last by `main.css`). A static mock-up is in `samples/redesign-proposal/`.
+
+## Subject
+
+An IT asset register for ONGC Ankleshwar, used daily by engineers and administrators to find assets, log calls and run
+preventive maintenance. The visual source is the oilfield's own vernacular: stamped equipment nameplates, an engineer's
+ruled register, safety yellow used only where it matters. The work is dense data, so the design is calm everywhere except
+the page title, which is the one bold element on each screen.
+
+## Type
+
+| Role | Face | Setting |
+|---|---|---|
+| Display (page titles, window titles, KPI figures, panel titles, brand) | Archivo, variable | `font-stretch` 112-125% (Expanded), weight 700-800, letter-spacing -0.015em (small) to -0.05em (largest) |
+| Interface (everything else) | Atkinson Hyperlegible Next 400/500/600/700 | 14 px base, 0.01em tracking |
+| Data (asset tags, serials, IPs, codes) | Fira Code | unchanged, slashed zero, tabular figures |
+
+All three are vendored through npm (`@fontsource-variable/archivo`, `@fontsource/atkinson-hyperlegible-next`,
+`@fontsource/fira-code`) and bundled by `node build.mjs`. Nothing is fetched at run time.
+
+The portal's standing **UPPER CASE text rule stays** (a user requirement that predates this design; e-mail, passwords and
+codes are exempt). Tight negative tracking on the expanded display face keeps upper-case titles compact.
+
+## Colour
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| Ground `--c-bg` | `#EEF0EF` | `#0E151B` | page background (cool grey, not cream) |
+| Surface `--c-surface` | `#FFFFFF` | `#141D24` | panels, tables, windows |
+| Ink `--c-text` | `#14202B` | `#E6ECEE` | text, and the rule under page and window titles |
+| Petrol `--c-accent` | `#0B5D63` | `#6CC5C8` | links, primary buttons, bars, focus ring, selected state |
+| Signal `--c-cta` | `#F2B705` (ink text) | same | the single main action on a page, the current menu item marker. Nowhere else. |
+| Hairline `--c-border` / strong | `#D3D8D9` / `#8A969C` | `#26333C` / `#5F6F78` | dividers / control edges |
+
+Status colours (ok `#17663A`, warn `#8A5600`, bad `#B3261E`, lighter in dark) always come with an icon and a text label.
+Contrast (WCAG 2.2 AA): ink on ground about 14:1, secondary text `#4A5864` on ground 6.4:1, petrol on white 7.5:1,
+ink on signal yellow 8.9:1, control edges at least 3:1 in both themes.
+
+## Layout
+
+- **Shell:** plain white header with a hairline, a quiet left rail (current item: bold ink text plus a 3 px signal-yellow
+  bar, no filled pill), a hairline footer. No coloured header bar, no gradients.
+- **Page title block:** asymmetric. The title sits large on the left (up to 54 px), its sub-line under it (max 64ch), page
+  tools on the right aligned to the baseline. A full-width 1 px ink rule closes the block.
+- **KPI figures:** one ruled strip, cells divided by hairlines, the first figure is the headline (up to 76 px). Not tiles,
+  not a hue per tile. Tone (bad/warn/ok) colours the label and its icon only.
+- **Panels:** flat white sheets with a hairline edge and a 4 px radius, titles in the display face. No coloured top strips,
+  no shadows, no hover lift.
+- **Tables:** 1 px ink rule under the header row, hairlines between rows, petrol tint and a 3 px petrol edge on hover.
+- **Windows (drawers, dialogs):** hairline frame and one soft drop for depth, an ink rule under the title.
+- **Space:** page margins scale from 16 to 64 px; 20-36 px between blocks. Keep at least 40% of each screen as empty ground.
+- Left-aligned everywhere. Centred only on the sign-in card.
+
+## Motion
+
+One easing for everything: `cubic-bezier(0.16, 1, 0.3, 1)` (`--ease`), 240 ms for state changes.
+One orchestrated moment per page load: the title block and KPI figures rise 10 px and fade in, and bars grow from the
+left. Drawers slide in 24 px and dialogs rise when opened. Nothing else animates on its own: no pops, pulses, staggered
+rows or looping motion. `prefers-reduced-motion` turns all of it off.
+
+## Do not
+
+Purple or neon gradients, glassmorphism or backdrop blur, rows of identical icon cards, Inter/Roboto/system-default type,
+heavy drop shadows, bouncy (overshooting) easing, a colour per tile or per menu group, decorative dots and eyebrows.
+
+## Kept from before
+
+Carbon icons, the ITAM layered-register logo (same mark, redrawn in ink/petrol/teal/yellow, also `favicon.svg`), the
+footer and brand without a personal name, light/dark/automatic themes, visible focus rings, 44 px touch targets.
