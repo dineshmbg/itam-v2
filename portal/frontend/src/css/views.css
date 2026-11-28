@@ -253,3 +253,5 @@
 .inv-check-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .inv-check .btn-row { margin-top: 6px; }
 @media (max-width: 900px) { .inv-tbl .c-checks, .inv-tbl th:nth-child(4), .inv-tbl td:nth-child(4) { display: none; } .inv-actions { width: 100%; } }
+.mon-saved-cell { width: 90px; text-align: right; white-space: nowrap; }
+.mon-saved { color: var(--c-ok); font-weight: 600; }

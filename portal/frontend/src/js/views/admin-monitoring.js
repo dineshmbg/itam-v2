@@ -73,13 +73,28 @@ export function mountMonitoring(root) {
     const rows = people.people.map((p) => {
       const boxes = people.grants.map((g) => { const id = `mg-${p.username}-${g}`; const i = h('input', { type: 'checkbox', id, 'data-g': g }); i.checked = p.grants.includes(g);
         return h('label', { class: 'mon-g', for: id }, i, GRANT_TEXT[g] || g); });
-      const save = h('button', { class: 'btn', type: 'button', onClick: async () => {
-        const grants = boxes.map((b) => b.firstChild).filter((i) => i.checked).map((i) => i.dataset.g);
-        try { await send('/api/mon/grants', { username: p.username, grants }); toast(`Access saved for ${p.username}`); } catch (e) { toast(e.message, 'bad'); }
-      } }, icon('save'), 'Save');
-      return h('tr', null, h('td', null, h('strong', null, p.username), h('div', { class: 'muted small' }, p.display_name || '')), h('td', null, p.role === 'ADMIN' ? 'Administrator: has all access' : h('div', { class: 'mon-gs' }, boxes)), h('td', null, p.role === 'ADMIN' ? '' : save));
+      // saved the moment a box changes: no Save button. A failure puts the box back and says why; the row is locked while it saves.
+      const note = h('span', { class: 'mon-saved muted small', role: 'status', 'aria-live': 'polite' });
+      let busy = false;
+      boxes.forEach((lb) => lb.firstChild.addEventListener('change', async (e) => {
+        const box = e.target;
+        if (busy) { box.checked = !box.checked; return; }
+        busy = true;
+        const all = boxes.map((b) => b.firstChild);
+        all.forEach((i) => { i.disabled = true; });
+        note.textContent = 'Saving…';
+        try {
+          await send('/api/mon/grants', { username: p.username, grants: all.filter((i) => i.checked).map((i) => i.dataset.g) });
+          note.textContent = 'Saved';
+          setTimeout(() => { if (note.textContent === 'Saved') note.textContent = ''; }, 2500);
+        } catch (err) { box.checked = !box.checked; note.textContent = ''; toast(err.message, 'bad'); }
+        all.forEach((i) => { i.disabled = false; });
+        busy = false;
+      }));
+      return h('tr', null, h('td', null, h('strong', { 'data-keep-case': '' }, p.username), h('div', { class: 'muted small' }, p.display_name || '')),
+        h('td', null, p.role === 'ADMIN' ? 'Administrator: has all access' : h('div', { class: 'mon-gs' }, boxes)), h('td', { class: 'mon-saved-cell' }, p.role === 'ADMIN' ? '' : note));
     });
-    return panel('Who may do what', { cls: 'span-12', flush: true, hint: 'administrators only; every change is written to the activity log' }, table(['Person', 'Monitoring access', ''], rows));
+    return panel('Who may do what', { cls: 'span-12', flush: true, hint: 'changes save as soon as you tick a box; every change is written to the activity log' }, table(['Person', 'Monitoring access', ''], rows));
   }
 
   const DATA = { fresh: ['ok', 'checkmark--filled', 'Data arriving'], stale: ['warn', 'warning', 'Stale - data stopped'], unknown: ['mute', 'help', 'Unknown - nothing received'], unmonitored: ['mute', 'close--outline', 'Not monitored'] };
