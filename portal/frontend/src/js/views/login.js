@@ -43,13 +43,18 @@ export function mountLogin(root, { message, startAt2fa = false } = {}) {
   const step2 = h('div', { hidden: true },
     h('p', { class: 'muted' }, 'Enter the 6-digit code from your authenticator app, or one of your recovery codes.'),
     h('div', { class: 'frow' }, h('label', { class: 'flabel', for: 'lg-code' }, 'Verification code'), code));
-  const form = h('form', { class: 'login-card', novalidate: true, autocomplete: 'on' },
-    h('img', { class: 'login-logo', src: '/static/assets/ongc-logo.png', alt: 'ONGC' }),
-    h('div', { class: 'login-title' }, h('strong', null, 'ITAM PORTAL'), h('span', null, 'IT ASSET MANAGEMENT · ANKLESHWAR ASSET')),
+  const form = h('form', { class: 'login-card', novalidate: true, autocomplete: 'on', 'aria-labelledby': 'lg-h' },
+    h('h1', { class: 'login-h', id: 'lg-h' }, 'Sign in'),
+    h('p', { class: 'login-lead' }, 'Use your portal user name, or your CPF number for a domain account.'),
     message ? h('div', { class: 'login-note', role: 'status' }, icon('information--filled'), message) : null,
-    step1, step2, err, go, forgotBtn, forgotPane,
+    step1, step2, err, go, forgotBtn, forgotPane);
+  // the brand panel: the one bold element on the screen; the form column stays calm
+  const brand = h('aside', { class: 'login-brand', 'aria-label': 'ITAM Portal' },
+    h('div', { class: 'login-brand-top' }, h('span', { class: 'login-mark', 'aria-hidden': 'true' }), h('img', { class: 'login-logo', src: '/static/assets/ongc-logo.png', alt: 'ONGC' })),
+    h('div', { class: 'login-title' }, h('strong', null, 'ITAM Portal'), h('span', null, 'IT asset management · Ankleshwar Asset')),
+    h('ul', { class: 'login-scope' }, ['Asset register', 'Calls and spares', 'Preventive maintenance', 'Monitoring'].map((t) => h('li', null, t))),
     h('div', { class: 'login-foot' }, 'Authorised users only. Activity is recorded.'));
-  root.append(h('div', { class: 'login-page' }, form));
+  root.append(h('div', { class: 'login-page' }, brand, h('div', { class: 'login-col' }, form)));
   let stage = 1, method = 'local';
   // Which password does this user name use? Only the label changes; the server decides again at sign-in.
   user.addEventListener('change', async () => {
