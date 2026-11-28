@@ -94,7 +94,7 @@ def test_sheets_verify_first_and_check_these_pcs(box, tmp_path, monkeypatch):
     data, mime, ext = er.render(d, "tester")
     assert ext == "xlsx" and data[:2] == b"PK"
     names = load_workbook(io.BytesIO(data), read_only=True).sheetnames
-    assert "SUMMARY" in names and "ENDPOINT REPORT" in names and "VERIFY FIRST" in names
+    assert "Summary" in names and "Endpoint Report" in names and "Verify First" in names
 
 
 def test_engineer_copy_holds_only_their_machines(box, tmp_path, monkeypatch):
@@ -151,7 +151,7 @@ def test_download_is_scoped_to_the_signed_in_person(box, tmp_path, monkeypatch):
 
     def sheet_rows(resp):
         wb = load_workbook(io.BytesIO(resp.content), read_only=True)
-        ws = wb["ENDPOINT REPORT"]
+        ws = wb["Endpoint Report"]
         return [r for r in ws.iter_rows(values_only=True) if r and any(str(x or "").startswith("ANKEZ-") for x in r)]
     fake_user(monkeypatch, role="ADMIN", username="ADM")
     r = c.post("/api/match/pack", json=body, headers=HDR)

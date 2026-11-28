@@ -9,7 +9,7 @@ import re
 from decimal import Decimal
 from pathlib import Path
 
-from . import config
+from . import config, textcase
 
 LOGO = config.PROJECT_ROOT / "ongc-logo.png"
 PDF_ROW_LIMIT = 3000
@@ -39,8 +39,12 @@ STATUS_LABELS = {
 
 
 def shown(key, v):
+    """A cell as a report shows it: status codes in words, then the portal's case rule (identifiers such as Asset (CI) and serial numbers as stored)."""
     m = STATUS_LABELS.get(key)
-    return m.get(v, v) if m else v
+    return textcase.proper(m[v], force=True) if m and v in m else textcase.cell(key, v)
+
+
+pc = lambda s: textcase.proper(str(s), force=True) if s is not None else s      # noqa: E731 - headings and labels in Proper Case
 
 
 def safe_name(s):
@@ -51,7 +55,7 @@ def safe_name(s):
 def csv_bytes(table):
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
-    w.writerow([label for _, label in table["columns"]])
+    w.writerow([pc(label) for _, label in table["columns"]])
     for r in table["rows"]:
         w.writerow(["" if r.get(k) is None else (r[k].isoformat() if isinstance(r[k], (dt.date, dt.datetime)) else shown(k, r[k])) for k, _ in table["columns"]])
     return ("﻿" + buf.getvalue()).encode("utf-8")       # BOM so Excel opens the file as UTF-8
@@ -132,8 +136,8 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
     # Format is fixed: "username - DD Mon YYYY hh:mm AM/PM" - same stamp on screen (this sheet) and when printed (the footer below).
     stamp = dt.datetime.now().strftime("%d %b %Y %I:%M %p")
     generated = f"{generated_by} - {stamp}" if generated_by else stamp
-    ws = wb.create_sheet("SUMMARY")
-    ws["A1"] = title or "REPORT"
+    ws = wb.create_sheet("Summary")
+    ws["A1"] = pc(title or "Report")
     ws["A1"].font = Font(bold=True, size=14)
     row = 2
     if meta:
@@ -153,16 +157,16 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
         sheet.oddFooter.center.text = "Page &P of &N"
     _print_footer(ws)
 
-    used = {"SUMMARY"}
+    used = {"Summary"}
     for t in tables:
-        name = re.sub(r"[\\/*?:\[\]]", " ", (t.get("title") or "DATA").upper())[:31] or "DATA"
+        name = re.sub(r"[\\/*?:\[\]]", " ", pc(t.get("title") or "Data"))[:31] or "Data"
         base, n = name, 2
         while name in used:
             name = f"{base[:28]} {n}"; n += 1
         used.add(name)
         ws = wb.create_sheet(name)
         cols = t["columns"]
-        ws.append([label for _, label in cols])
+        ws.append([pc(label) for _, label in cols])
         for c in ws[1]:
             c.font = Font(bold=True, color="FFFFFF")
             c.fill = head_fill
@@ -195,7 +199,7 @@ def _txt(v):
     if v is None:
         return ""
     if isinstance(v, (dt.datetime, dt.date)):
-        return v.strftime("%d %b %Y").upper()
+        return v.strftime("%d %b %Y")
     if isinstance(v, float) and v.is_integer():
         v = int(v)
     if isinstance(v, (int, float, Decimal)) and not isinstance(v, bool):
@@ -220,10 +224,10 @@ def pdf_bytes(title, subtitle="", kpis=None, tables=None, charts=None, footer=""
     st_h = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=navy, spaceBefore=10, spaceAfter=4)
     st_cell = ParagraphStyle("c", fontName="Helvetica", fontSize=7.5, leading=9, alignment=TA_LEFT)
     st_head = ParagraphStyle("hd", fontName="Helvetica-Bold", fontSize=7.5, leading=9, textColor=colors.white)
-    story = [Paragraph(_txt(title).upper(), st_title), Paragraph(_txt(subtitle), st_sub), Spacer(1, 6)]
+    story = [Paragraph(pc(_txt(title)), st_title), Paragraph(_txt(subtitle), st_sub), Spacer(1, 6)]
 
     if kpis:
-        cells = [[Paragraph(f'<font size="7" color="#5F6B7A">{_txt(k).upper()}</font>', st_cell), Paragraph(f'<font size="14"><b>{_txt(v)}</b></font>', st_cell)] for k, v in kpis]
+        cells = [[Paragraph(f'<font size="7" color="#5F6B7A">{pc(_txt(k))}</font>', st_cell), Paragraph(f'<font size="14"><b>{_txt(v)}</b></font>', st_cell)] for k, v in kpis]
         per_row = 6
         rows = []
         for i in range(0, len(cells), per_row):
@@ -243,15 +247,15 @@ def pdf_bytes(title, subtitle="", kpis=None, tables=None, charts=None, footer=""
         d = Drawing(W - 30 * mm, 12 * len(rows) + 6)
         for i, r in enumerate(rows):
             y = 12 * (len(rows) - 1 - i) + 2
-            d.add(String(0, y + 2, _txt(r["label"])[:34].upper(), fontName="Helvetica", fontSize=7))
+            d.add(String(0, y + 2, textcase.proper(_txt(r["label"]))[:34], fontName="Helvetica", fontSize=7))
             d.add(Rect(190, y, max(1, 330 * float(r["n"] or 0) / mx), 8, fillColor=colors.HexColor("#2E75B6"), strokeColor=None))
             d.add(String(190 + max(1, 330 * float(r["n"] or 0) / mx) + 4, y + 2, _txt(r["n"]), fontName="Helvetica", fontSize=7))
-        story.append(KeepTogether([Paragraph(_txt(ch["title"]).upper(), st_h), d]))
+        story.append(KeepTogether([Paragraph(pc(_txt(ch["title"])), st_h), d]))
 
     for t in tables or []:
         cols = t["columns"]
         rows = t["rows"][:PDF_ROW_LIMIT]
-        story.append(Paragraph(_txt(t.get("title") or "").upper(), st_h))
+        story.append(Paragraph(pc(_txt(t.get("title") or "")), st_h))
         if not rows:
             story.append(Paragraph("No records.", st_sub))
             continue
@@ -262,7 +266,7 @@ def pdf_bytes(title, subtitle="", kpis=None, tables=None, charts=None, footer=""
         total = sum(weights)
         avail = W - 30 * mm
         widths = [avail * w / total for w in weights]
-        data = [[Paragraph(_txt(label).upper(), st_head) for _, label in cols]]
+        data = [[Paragraph(pc(_txt(label)), st_head) for _, label in cols]]
         for r in rows:
             data.append([Paragraph(_txt(shown(k, r.get(k))).replace("&", "&amp;").replace("<", "&lt;"), st_cell) for k, _ in cols])
         tb = Table(data, colWidths=widths, repeatRows=1)

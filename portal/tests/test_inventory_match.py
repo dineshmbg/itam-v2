@@ -216,9 +216,9 @@ def test_each_engineer_gets_only_their_own_list_once(box, tmp_path, monkeypatch)
     for to, subject, att in sent:                                            # each attachment holds only that engineer's machines
         eng = next(p["engineer"] for p in ready if p["email"] == to)
         wb = load_workbook(io.BytesIO(att[0][1]))
-        ws = wb[next(n for n in wb.sheetnames if n.startswith("YOUR WORK LIST"))]      # the attachment is the field report; sheet names are upper-cased and cut to 31 characters
+        ws = wb[next(n for n in wb.sheetnames if n.upper().startswith("YOUR WORK LIST"))]      # the attachment is the field report; sheet names are cut to 31 characters
         cis = [row[0] for row in ws.iter_rows(min_row=2, values_only=True) if row[0]]
-        assert cis and all(next(a for a in r["assets"] if a["ci"] == c)["engineer"] == eng for c in cis) and "no agent" in subject
+        assert cis and all(next(a for a in r["assets"] if a["ci"] == c)["engineer"].upper() == str(eng).upper() for c in cis) and "no agent" in subject
     again = m.send_to_engineers(r["run_id"], user)
     assert len(sent) == len(ready) and all(p["status"] in ("ALREADY_SENT", "NO_ENGINEER", "NOTHING_URGENT") for p in again["plan"])     # a second send mails nobody twice
     monkeypatch.setattr(mailer, "get_smtp", lambda: {**mailer.DEFAULT_SMTP, "enabled": False})
@@ -381,7 +381,7 @@ def test_pack_buttons_scope_by_role(box, tmp_path, monkeypatch):
     st = m.stage("list.csv", c_.getvalue().encode(), "ADMIN1")
     r = m.run([st["stage_id"]], st["mapping"], {"prefix": _prefix(rows[0][0]), "classes": ["DESKTOP"]}, "ADMIN1")
     ci_of = lambda who: {a["ci"] for a in r["assets"] if a["engineer"] == who}      # noqa: E731
-    sheet = lambda body: {x[0] for x in load_workbook(io.BytesIO(body))["MERGED LIST"].iter_rows(min_row=2, values_only=True) if x[0]}      # noqa: E731
+    sheet = lambda body: {x[0] for x in load_workbook(io.BytesIO(body))["Merged List"].iter_rows(min_row=2, values_only=True) if x[0]}      # noqa: E731
     fake_user(monkeypatch, "USER", username="ENG1", engineer_key=me)
     with TestClient(app) as c:
         m.publish(r["run_id"], "ADMIN1")

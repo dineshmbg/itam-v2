@@ -510,7 +510,7 @@ def test_software_report_endpoint_and_permissions(box, monkeypatch):
     r = c.post("/api/software/report", json={}, headers=HDR)
     assert r.status_code == 200 and "Software_Report_" in r.headers["content-disposition"]
     names = load_workbook(io.BytesIO(r.content)).sheetnames
-    assert {"MACHINES", "INSTALLED SOFTWARE", "SOFTWARE AND VERSIONS"} <= set(names)
+    assert {"Machines", "Installed Software", "Software And Versions"} <= set(names)
     fake_user(monkeypatch, role="USER", username="E1", engineer_key="ZZ_ENG")
     assert c.post("/api/software/report", json={}, headers=HDR).status_code == 200
     fake_user(monkeypatch, role="USER", username="NOBODY", engineer_key=None)

@@ -1,4 +1,5 @@
 import { token } from '../core/theme.js';
+import { proper } from '../core/case.js';
 import { int } from '../core/format.js';
 
 let lib;
@@ -9,7 +10,7 @@ export async function Chart() {
   return lib;
 }
 
-const U = (a) => a.map((x) => String(x).toUpperCase());   // text rule: chart labels are upper case like the rest of the page
+const U = (a) => a.map((x) => proper(String(x)));   // text rule: chart labels follow the portal's Proper Case rule (core/case.js)
 const PALETTE = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6', '--chart-7', '--chart-8', '--chart-9', '--chart-10'];
 export const color = (i) => token(PALETTE[i % PALETTE.length]);
 export const colorVar = (i) => `var(${PALETTE[i % PALETTE.length]})`;
@@ -53,7 +54,7 @@ export async function barH(canvas, labels, datasets, { stacked = false, onPick, 
     data: {
       labels: U(labels),
       datasets: datasets.map((d, i) => ({
-        label: String(d.label).toUpperCase(), data: d.data, borderWidth: 0, borderRadius: stacked ? 3 : 6, borderSkipped: false, barPercentage: 0.66, categoryPercentage: 0.9,
+        label: proper(String(d.label)), data: d.data, borderWidth: 0, borderRadius: stacked ? 3 : 6, borderSkipped: false, barPercentage: 0.66, categoryPercentage: 0.9,
         backgroundColor: (ctx) => (colors ? color(colors[ctx.dataIndex]) : color(d.color ?? i)),
         hoverBackgroundColor: (ctx) => (colors ? color(colors[ctx.dataIndex]) : color(d.color ?? i)),
       })),
@@ -72,19 +73,19 @@ export async function barH(canvas, labels, datasets, { stacked = false, onPick, 
 export async function monthly(canvas, labels, bars, line, { onPick, target } = {}) {
   const C = await Chart();
   const datasets = bars.map((d, i) => ({
-    type: 'bar', label: String(d.label).toUpperCase(), data: d.data, borderWidth: 0, borderRadius: 3, borderSkipped: false, stack: 's', order: 2, barPercentage: 0.62, categoryPercentage: 0.8,
+    type: 'bar', label: proper(String(d.label)), data: d.data, borderWidth: 0, borderRadius: 3, borderSkipped: false, stack: 's', order: 2, barPercentage: 0.62, categoryPercentage: 0.8,
     backgroundColor: () => color(d.color ?? i),
   }));
   if (line) {
     datasets.push({
-      type: 'line', label: String(line.label).toUpperCase(), data: line.data, yAxisID: 'y1', order: 1, tension: 0.35, pointRadius: 3, pointHoverRadius: 6, borderWidth: 2.5, borderCapStyle: 'round',
+      type: 'line', label: proper(String(line.label)), data: line.data, yAxisID: 'y1', order: 1, tension: 0.35, pointRadius: 3, pointHoverRadius: 6, borderWidth: 2.5, borderCapStyle: 'round',
       borderColor: () => token('--c-text'), backgroundColor: () => token('--c-surface'), pointBorderColor: () => token('--c-text'), pointBackgroundColor: () => token('--c-surface'), pointBorderWidth: 2,
     });
   }
   // Flat dashed goal line on the running-total axis; must stay the last dataset (refresh() fills by index).
   if (target) {
     datasets.push({
-      type: 'line', label: String(target.label).toUpperCase(), data: target.data, yAxisID: 'y1', order: 0, pointRadius: 0, pointHoverRadius: 0, borderWidth: 2, borderDash: [6, 4],
+      type: 'line', label: proper(String(target.label)), data: target.data, yAxisID: 'y1', order: 0, pointRadius: 0, pointHoverRadius: 0, borderWidth: 2, borderDash: [6, 4],
       borderColor: () => token('--c-accent'), backgroundColor: () => token('--c-accent'),
     });
   }
@@ -114,7 +115,7 @@ const centreText = {
     const active = chart.getActiveElements()[0], i = active ? active.index : -1;
     const total = data.reduce((a, b) => a + (Number(b) || 0), 0);
     const value = i >= 0 ? Number(data[i]) || 0 : total;
-    const label = i >= 0 ? String(chart.data.labels[i]) : 'TOTAL';
+    const label = i >= 0 ? String(chart.data.labels[i]) : 'Total';
     const pct = i >= 0 && total ? ` · ${Math.round((100 * value) / total)}%` : '';
     const r = arc.innerRadius;
     if (r < 36) return;

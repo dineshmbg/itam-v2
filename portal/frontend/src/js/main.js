@@ -8,6 +8,7 @@ import { buildShell } from './ui/shell.js';
 import { destroyAll } from './ui/charts.js';
 import { closeDrawer } from './ui/drawer.js';
 import { initHoverCards } from './ui/hovercard.js';
+import { startCaseWatch } from './core/case.js';
 import './ui/dropdown.js';
 import { closeAllModals, openModal } from './ui/modal.js';
 import { mountLogin, passwordDialog, twoFactorSetup } from './views/login.js';
@@ -189,6 +190,7 @@ live.onAuth(() => session.signOut('expired'));
 router.onRoute((route) => { if (running) render(route); });
 live.onChange((ev) => view?.onLive?.(ev));
 initHoverCards();
+startCaseWatch();          // the one text rule: data arrives in UPPER case and is shown in Proper Case (core/case.js)
 router.start();
 session.load().catch(() => {
   app.className = 'login-root';

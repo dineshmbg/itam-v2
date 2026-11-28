@@ -1,5 +1,6 @@
 // Live facet panel: checkbox / radio options drawn with Carbon glyphs, counts that follow every other active filter, no Apply button.
 import { h, icon } from '../core/dom.js';
+import { proper } from '../core/case.js';
 import { int } from '../core/format.js';
 import { genderGlyph, labelOf } from './badge.js';
 
@@ -8,7 +9,7 @@ const RAW = new Set(['location_code', 'dq_flags', 'month', 'year', 'age_bucket',
 const NAMES = new Set(['engineer_name', 'engineer', 'received_by']);
 const GOOD = new Set(['Received', 'Recorded', 'Sent', 'Linked']);
 const BAD = new Set(['Pending', 'Missing', 'Not sent', 'Not linked']);
-const titleCase = (s) => String(s).toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
+const titleCase = (s) => proper(String(s).toUpperCase());     // the portal's case rule (core/case.js): abbreviations such as UPS stay upper
 
 export function optionLabel(key, v, labels = {}) {
   if (labels[v]) return labels[v];

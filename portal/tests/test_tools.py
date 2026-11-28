@@ -101,10 +101,10 @@ def test_export_formats_are_real_files(box):
     x, _, ext = export.render("xlsx", "Assets", "test", [t])
     assert ext == "xlsx" and zipfile.ZipFile(io.BytesIO(x)).testzip() is None
     from openpyxl import load_workbook
-    ws = load_workbook(io.BytesIO(x))["ASSETS"]
-    assert ws.max_row == total + 1 and [c.value for c in ws[1]] == ["ASSET KEY", "MAKE", "COVER EXPIRY DATE"]
+    ws = load_workbook(io.BytesIO(x))["Assets"]
+    assert ws.max_row == total + 1 and [c.value for c in ws[1]] == ["Asset Key", "Make", "Cover Expiry Date"]          # report headings in Proper Case
     c, _, _ = export.render("csv", "Assets", "test", [t])
-    assert c.startswith(b"\xef\xbb\xbf") and c.decode("utf-8-sig").splitlines()[0] == "ASSET KEY,MAKE,COVER EXPIRY DATE" and len(c.decode("utf-8-sig").splitlines()) == total + 1
+    assert c.startswith(b"\xef\xbb\xbf") and c.decode("utf-8-sig").splitlines()[0] == "Asset Key,Make,Cover Expiry Date" and len(c.decode("utf-8-sig").splitlines()) == total + 1
     p, mime, _ = export.render("pdf", "Assets", "test", [t], kpis=[("Assets", total)], charts=[{"title": "x", "rows": [{"label": "HP", "n": 3}]}])
     assert p[:5] == b"%PDF-" and mime == "application/pdf" and len(p) > 2000
     with pytest.raises(ValueError):

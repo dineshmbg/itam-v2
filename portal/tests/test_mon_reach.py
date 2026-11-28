@@ -125,7 +125,7 @@ def test_any_asset_kind_can_be_checked_and_saves_switched_off_with_its_ports(box
     tid = inv.save_target(_asset(box), {"adapter": "icmp_tcp", "interval_s": 60, "tcp_ports": "443, 22"}, "T")
     t = db.one("SELECT enabled, options, credential_ref FROM mon.target WHERE target_id = %s", [tid])
     assert t["enabled"] is False and t["options"] == {"icmp": True, "tcp_ports": [22, 443]} and t["credential_ref"] is None
-    assert any(x["options"]["tcp_ports"] == [22, 443] for a in inv.inventory()["assets"] for x in a["targets"] if a["hostname"] == "rch-1")
+    assert any(x["options"]["tcp_ports"] == [22, 443] for a in inv.inventory()["assets"] for x in a["targets"] if a["hostname"] == "RCH-1")          # stored in upper case (monitoring names follow the register rule)
 
 
 def test_reachability_takes_no_credential_and_needs_no_safeguards_to_switch_on(box):

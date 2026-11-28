@@ -9,6 +9,7 @@ from starlette.testclient import TestClient
 
 from conftest import HDR, fake_user
 from portal.app import inventory_match as m
+from portal.app import textcase
 from portal.app import mailer, swobs
 from portal.app import trend_investigation as ti
 from portal.app.main import app
@@ -104,8 +105,8 @@ def test_excel_and_pdf_open(fleet):
     d = ti.build(fleet["eng"])
     x, mime, ext = ti.render(d, "xlsx", "T")
     wb = load_workbook(io.BytesIO(x), data_only=True)
-    assert ext == "xlsx" and "MACHINE STATUS" in wb.sheetnames and "SENSOR CATCH-UP" in wb.sheetnames and wb["SUMMARY"]["B5"].value == len(d["machines"])
-    ci = {r[0] for r in wb["MACHINE STATUS"].iter_rows(min_row=2, values_only=True)}
+    assert ext == "xlsx" and "Machine Status" in wb.sheetnames and "Sensor Catch-Up" in wb.sheetnames and wb["Summary"]["B5"].value == len(d["machines"])
+    ci = {r[0] for r in wb["Machine Status"].iter_rows(min_row=2, values_only=True)}
     assert set(fleet["ci"]) <= ci and len(ci) == len(d["machines"])
     p, mime, ext = ti.render(d, "pdf", "T")
     assert ext == "pdf" and p.startswith(b"%PDF")
@@ -117,14 +118,14 @@ def test_download_route_and_who_may_use_it(monkeypatch, fleet):
     post = lambda fmt="xlsx": c.post("/api/investigation/trend", json={"format": fmt}, headers=HDR)      # noqa: E731
     r = post()                                                                                          # an engineer: their own machines
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"] and fleet["eng"].replace(" ", "_") in r.headers["content-disposition"]
-    sheet = load_workbook(io.BytesIO(r.content), data_only=True)["MACHINE STATUS"]
-    assert {x[3] for x in sheet.iter_rows(min_row=2, values_only=True)} == {fleet["eng"]}
+    sheet = load_workbook(io.BytesIO(r.content), data_only=True)["Machine Status"]
+    assert {x[3] for x in sheet.iter_rows(min_row=2, values_only=True)} == {textcase.proper(fleet["eng"])}
     assert post("pdf").status_code == 200 and post("pdf").content.startswith(b"%PDF") and post("exe").status_code == 400
     u["engineer_key"] = None
     assert post().status_code == 403                                                                    # not linked to an engineer
     u.update(role="ADMIN", group="ADMIN")
     full = post()
-    assert full.status_code == 200 and len(load_workbook(io.BytesIO(full.content), data_only=True)["MACHINE STATUS"]["A"]) > 100     # everyone's
+    assert full.status_code == 200 and len(load_workbook(io.BytesIO(full.content), data_only=True)["Machine Status"]["A"]) > 100     # everyone's
     u["read_only"] = True                                                                               # the public-password demo account
     assert post().status_code == 403
 
@@ -149,10 +150,10 @@ def test_automatic_mail_after_a_trend_analysis(monkeypatch, fleet):
     for to, subject, names, files in sent:
         assert len(names) == 3 and names[0].endswith(".xlsx") and names[1].endswith(".pdf") and names[2].startswith("Endpoint_Report") and "Trend Micro detailed investigation" in subject      # + the detailed endpoint report
     mine = next(s for s in sent if s[0] == "eng@example.com")
-    sheet = load_workbook(io.BytesIO(mine[3][mine[2][0]]), data_only=True)["MACHINE STATUS"]
-    assert {x[3] for x in sheet.iter_rows(min_row=2, values_only=True)} == {fleet["eng"]}               # the engineer's copy holds only their machines
+    sheet = load_workbook(io.BytesIO(mine[3][mine[2][0]]), data_only=True)["Machine Status"]
+    assert {x[3] for x in sheet.iter_rows(min_row=2, values_only=True)} == {textcase.proper(fleet["eng"])}               # the engineer's copy holds only their machines
     boss = next(s for s in sent if s[0] == "boss@example.com")
-    assert len({x[3] for x in load_workbook(io.BytesIO(boss[3][boss[2][0]]), data_only=True)["MACHINE STATUS"].iter_rows(min_row=2, values_only=True)}) > 1          # the person who ran it gets everyone's
+    assert len({x[3] for x in load_workbook(io.BytesIO(boss[3][boss[2][0]]), data_only=True)["Machine Status"].iter_rows(min_row=2, values_only=True)}) > 1          # the person who ran it gets everyone's
     assert m.get(fleet["runs"]["vision"])["investigation"]["built"]                                    # kept with the analysis, so reopening it still says what was done
     n = len(sent)
     ti.on_run(fleet["runs"]["vision"], user)
