@@ -493,3 +493,19 @@ Register picker and add (servers/VM servers, L2/L3 switches, routers in use; che
 ### L-123 · 2026-11-28 11:30 · Assistant · Action - Verified in a browser (scratch copy)
 
 Picker listed 257 addable of 262 eligible; added a Juniper switch and a Cisco router with site, IP, make/model and Ping/TCP + SNMP checks off; On turned Ping/TCP on and reported SNMP not ready; Off turned all off; Turn all shown on turned both on and left the retired test asset out; Sites showed 91 locations; activity log had every change. Dev database not touched.
+
+### L-124 · 2026-11-28 12:48 · User · Request - Monitoring dashboard
+
+create a detailed monitoring dashboard with must have kpis for each category
+
+### L-125 · 2026-11-28 12:48 · Assistant · Action - Built Dashboards > Monitoring
+
+Headline strip plus eight category panels (availability, alerts, servers, network, Hyper-V, capacity, coverage, monitoring health), 45 figures, each with its definition and tone; worst-first lists; in the Field Register design. Read-only, one call, about 0.2 s on the dev database with 257 assets. 8 tests (fresh-only, no-response-is-not-down, refusals are missing not zero, server thresholds, switched-off ports, alert figures incl. MTTA, register coverage in live mode only, permission).
+
+### L-126 · 2026-11-28 12:48 · Assistant · Finding - Database lock jam between parallel test runs
+
+A redesign-session test run (test_tools::test_import_check_rehearses_the_load_without_touching_the_database) launched tools/inventory_to_master.py, which waited forever on its own test's locks; the chain blocked every query on public.asset, including the 8420 portal. I stopped only that helper (rolled back, no data touched), told that session, and now avoid running two full suites at once.
+
+### L-127 · 2026-11-28 12:48 · Assistant · Action - Verified in a browser (scratch copy, demo mode, background jobs off)
+
+All eight panels showed real simulated figures (5 monitored, 4 answering, 1 no response = DEMO-SRV-OLD, 1 port down, old checkpoint 45 days, replication warning, 2 figures refused/unsupported). Checked light and dark. Your dev database mode stays live.
