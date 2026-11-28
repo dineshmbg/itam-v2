@@ -107,7 +107,8 @@ def dashboard(eng=None):
     p = {"eng": eng}
     k = db.one(f"""SELECT count(*) AS scope, count(*) FILTER (WHERE pm_status = 'DONE') AS done, count(*) FILTER (WHERE pm_status = 'DONE_OUTSIDE_QUARTER') AS stale,
                           count(*) FILTER (WHERE pm_status = 'PENDING') AS pending, count(*) FILTER (WHERE pm_status = 'PENDING' AND engineer_name IS NULL) AS unassigned,
-                          count(*) FILTER (WHERE asset_status = 'NOT_ON_NETWORK') AS off_network
+                          count(*) FILTER (WHERE asset_status = 'NOT_ON_NETWORK') AS off_network,
+                          max(snapshot_date) AS as_of, max(pm_date) FILTER (WHERE pm_status = 'DONE') AS last_pm
                    FROM asset WHERE {scope}""", p)
     total_days = (q["end"] - q["start"]).days + 1
     elapsed = max(0, min(total_days, (today - q["start"]).days + 1))

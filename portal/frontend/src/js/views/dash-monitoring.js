@@ -92,7 +92,7 @@ export function mountMonitoringDash(root) {
       head.forEach((k) => { const c = strip.querySelector(`[data-id="${k.id}"]`); if (c) c.title = k.definition; });
       strip.id = 'kpis';
       root.querySelector('#kpis').replaceWith(strip);
-      sub.textContent = `${d.mode === 'demo' ? 'Demo data - fictional network. ' : ''}Updated ${clock(Date.now())}. ${d.fresh_rule}`;
+      sub.textContent = `${d.mode === 'demo' ? 'Demo data - fictional network. ' : ''}${d.newest ? 'Newest measurement ' + clock(d.newest) : 'No fresh measurement'}. ${d.fresh_rule}`;
       const cards = SECTIONS.map((s) => card(s, d));
       if (d.mode === 'demo') cards.unshift(h('div', { class: 'mon-banner demo span-12', role: 'status' }, icon('warning'), h('div', null, h('strong', null, 'Demo data. '), 'Switch the mode back to live on the Monitoring page when you are done.')));
       body.replaceChildren(...cards);

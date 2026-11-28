@@ -1,7 +1,7 @@
 // Preventive maintenance dashboard: where the quarter stands, who owes what, how it compares with earlier quarters. Live.
 import { get } from '../core/api.js';
 import { h, icon, clear } from '../core/dom.js';
-import { date, int, pct, clock, person } from '../core/format.js';
+import { date, int, pct, person } from '../core/format.js';
 import * as charts from '../ui/charts.js';
 import { shareMenu } from '../ui/share.js';
 import { entity } from '../ui/hovercard.js';
@@ -71,7 +71,7 @@ export function mountPmDash(root) {
     strip = kpiStrip(kpis(d));
     root.querySelector('#kpis').replaceWith(strip);
     strip.id = 'kpis';
-    sub.textContent = `${d.cycle.label} · ${int(d.kpi.scope)} assets in scope`;
+    sub.textContent = `${d.cycle.label} · ${int(d.kpi.scope)} assets in scope · register snapshot ${date(d.kpi.as_of)} · latest PM ${d.kpi.last_pm ? date(d.kpi.last_pm) : 'none this quarter'}`;
     const cEng = canvas('Preventive maintenance per engineer', 'tall');
     const cClass = canvas('Preventive maintenance per asset class', 'tall');
     const cBurn = canvas('PM completed per day, with running total', 'tall');
@@ -101,7 +101,7 @@ export function mountPmDash(root) {
       if (dead) return;
       if (first || !strip) { clear(body); await build(d); return; }
       kpiUpdate(strip, kpis(d));
-      sub.textContent = `${d.cycle.label} · ${int(d.kpi.scope)} assets in scope · updated ${clock(Date.now())}`;
+      sub.textContent = `${d.cycle.label} · ${int(d.kpi.scope)} assets in scope · register snapshot ${date(d.kpi.as_of)} · latest PM ${d.kpi.last_pm ? date(d.kpi.last_pm) : 'none this quarter'}`;
       body.querySelector('.cycle-bar')?.replaceWith(progress(d));
       drawExtra(d);
       const e = d.by_engineer, c = d.by_class;

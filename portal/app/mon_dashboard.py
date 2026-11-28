@@ -52,7 +52,7 @@ def _top(items, n=8):
 def build(demo, now=None):
     now = (now or dt.datetime.now(dt.timezone.utc)).replace(microsecond=0)
     rows = _latest(demo, now)
-    out = {"mode": "demo" if demo else "live", "generated_at": now, "limits": LIMITS, "fresh_rule": f"A value counts only if it is newer than {FRESH_BEATS} x its check's interval."}
+    out = {"mode": "demo" if demo else "live", "generated_at": now, "newest": max((r["ts"] for r in rows), default=None), "limits": LIMITS, "fresh_rule": f"A value counts only if it is newer than {FRESH_BEATS} x its check's interval."}
 
     # ------------------------------------------------------------ overview + coverage
     inv = db.one("""SELECT COUNT(*) AS assets,
