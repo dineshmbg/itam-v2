@@ -1,5 +1,5 @@
 /* ---------- text rule: everything on screen is upper case (e-mail addresses, passwords and codes keep what was typed) ---------- */
-body { text-transform: uppercase; letter-spacing: 0.012em; }
+body { text-transform: capitalize; letter-spacing: 0.012em; }
 input, select, textarea, button, option { text-transform: inherit; letter-spacing: inherit; }
 input[type="email"], input[type="password"], .email, .no-upper, .no-upper *, .nav, .nav *, .facets, .facets *, .chips, .chips * { text-transform: none; }
 input[type="password"], #lg-code, #tf-code, #td-code, #lg-user { letter-spacing: 0.02em; }
@@ -106,7 +106,7 @@ dialog.modal.busy { cursor: progress; }
 /* ---------- references and hover cards ---------- */
 a.ent { color: var(--c-accent); text-decoration: none; }
 a.ent:hover { text-decoration: none; }
-.hcard { position: fixed; z-index: 90; background: var(--c-surface); color: var(--c-text); border-radius: var(--r-2); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; overflow: hidden; animation: fade 100ms var(--ease); text-transform: uppercase; }
+.hcard { position: fixed; z-index: 90; background: var(--c-surface); color: var(--c-text); border-radius: var(--r-2); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; overflow: hidden; animation: fade 100ms var(--ease); text-transform: capitalize; }
 .hcard.loading { padding: 12px 16px; color: var(--c-text-2); }
 .hc-h { padding: 12px 14px 8px; border-bottom: 1px solid var(--c-border); }
 .hc-t { display: flex; align-items: center; gap: 8px; font-size: 14px; }

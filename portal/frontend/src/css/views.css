@@ -129,7 +129,7 @@
 .sw-card .btn.primary { width: auto; align-self: center; justify-content: center; }
 .sw-card .sw-center { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .sw-card .sw-center .btn { width: auto; max-width: 100%; height: auto; min-height: 40px; padding-block: 8px; justify-content: center; text-align: center; white-space: normal; }
-.sw-step { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-3); }
+.sw-step { font-size: 12px; letter-spacing: 0.04em; text-transform: capitalize; color: var(--c-text-3); }
 .sw-grow { flex: 1; }
 .sw-out:not(:empty) { border-top: 1px solid var(--c-border); padding-top: 8px; font-size: 13px; }
 .sw-card { --tint: var(--chart-1); background: color-mix(in srgb, var(--tint) 9%, var(--c-surface)); border-top: 3px solid var(--tint); }

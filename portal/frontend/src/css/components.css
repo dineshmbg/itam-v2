@@ -28,7 +28,7 @@
 .gs-pop { position: absolute; top: 40px; left: 0; right: 0; background: var(--c-surface); box-shadow: var(--shadow-pop); border-radius: var(--r-2); max-height: min(70vh, 560px); overflow: auto; z-index: 40; }
 .gs-group { padding: 6px 0; border-bottom: 1px solid var(--c-border); }
 .gs-group:last-child { border-bottom: 0; }
-.gs-group h3 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-3); padding: 4px 12px; display: flex; justify-content: space-between; }
+.gs-group h3 { font-size: 11px; letter-spacing: 0.08em; text-transform: capitalize; color: var(--c-text-3); padding: 4px 12px; display: flex; justify-content: space-between; }
 .gs-item { display: flex; gap: 12px; align-items: baseline; padding: 6px 12px; color: var(--c-text); text-decoration: none; cursor: pointer; }
 .gs-item .t { font-family: var(--font-mono); font-size: 12.5px; flex: none; min-width: 148px; }
 .gs-item .s { color: var(--c-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -141,7 +141,7 @@ button.f-chev[aria-expanded="false"] .ico { transform: rotate(-90deg); }
 .f-tree.picked { border-left-color: var(--c-accent); }
 /* what the hidden sections have in common */
 .f-same { padding: 9px 12px 10px; border-top: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text-2); font-size: 11.5px; }
-.f-same b { color: var(--c-text); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.f-same b { color: var(--c-text); font-size: 11px; letter-spacing: 0.06em; text-transform: capitalize; }
 .f-chip { display: inline-block; margin: 3px 6px 0 0; padding: 1px 8px; border-radius: var(--r-pill); background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-border); }
 .f-chip i { font-style: normal; color: var(--c-text-3); }
 .f-kids { margin: 0 0 4px 21px; padding-left: 10px; border-left: 2px solid var(--c-border); }
@@ -259,7 +259,7 @@ a.bar-row:hover .bar-l { color: var(--c-accent); text-decoration: none; }
 .drawer .dpane > :nth-child(9n+7), .eform > :nth-child(9n+7) { --hc: var(--chart-10); }
 .drawer .dpane > :nth-child(9n+8), .eform > :nth-child(9n+8) { --hc: var(--chart-8); }
 .drawer .dpane > :nth-child(9n+9), .eform > :nth-child(9n+9) { --hc: var(--chart-5); }
-.drawer .dsec > h3, .drawer .eform .fgroup > h3, dialog.modal.large .eform .fgroup > h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; background: var(--hc); color: var(--hc-ink); font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 0; border-radius: 8px 8px 0 0; }
+.drawer .dsec > h3, .drawer .eform .fgroup > h3, dialog.modal.large .eform .fgroup > h3 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; background: var(--hc); color: var(--hc-ink); font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0.06em; text-transform: capitalize; border: 0; border-radius: 8px 8px 0 0; }
 .drawer .dsec > h3::before, .drawer .eform .fgroup > h3::before, dialog.modal.large .eform .fgroup > h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.85; flex: none; }
 .drawer .eform .fgroup > h3::after, dialog.modal.large .eform .fgroup > h3::after { display: none; }
 .drawer .dsec > .dbody { border: 1px solid var(--c-border); border-top: 0; border-radius: 0 0 8px 8px; padding: 10px 14px; min-width: 0; }
@@ -302,7 +302,7 @@ kbd { font: 500 11px var(--font-mono); border: 1px solid var(--c-border-strong);
 .pick-steps span { border: 1px solid var(--c-border); background: var(--c-surface); border-radius: 999px; padding: 3px 12px; }
 .pick-steps b { color: var(--c-accent); }
 .pick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--c-accent-bg); border-bottom: 1px solid var(--c-border); }
-.pick-bar strong { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; margin-right: 4px; }
+.pick-bar strong { font-size: 12px; letter-spacing: .04em; text-transform: capitalize; margin-right: 4px; }
 .pick-bar .menu button { white-space: nowrap; }
 
 /* UI/UX Pro Max: amber call-to-action (one per page) and 44px touch targets on touch devices */

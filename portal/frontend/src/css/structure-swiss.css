@@ -1,0 +1,23 @@
+/* ---------- carried over from the retired swiss.css (2026-11-28): only what Field Register still relies on ---------- */
+/* radii back to a tight scale; modern.css had pushed them to 8-14px */
+:root { --r-1: 4px; --r-2: 4px; --r-3: 6px; --r-pill: 6px; --c-bg: #f8fafc; }
+:root[data-theme="dark"] { --c-bg: #0b1220; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] { --c-bg: #0b1220; } }
+
+/* record forms and drawers: section headers are a neutral bar with a thin module-colour rule, not a solid colour block */
+.drawer .dsec > h3, .drawer .eform .fgroup > h3, dialog.modal.large .eform .fgroup > h3 { background: var(--c-surface-3); color: var(--c-text); box-shadow: inset 3px 0 0 var(--hc); font-weight: 600; letter-spacing: 0.03em; }
+.drawer .dsec > h3::before, .drawer .eform .fgroup > h3::before, dialog.modal.large .eform .fgroup > h3::before { display: none; }
+.drawer.wide .eform .fgroup, dialog.modal.large .eform .fgroup { border-radius: var(--r-3); }
+
+/* phones: modern.css re-set the brand to min-width 188px after layout.css had released it, pushing the user menu off a 375px screen */
+@media (max-width: 900px) { .brand { min-width: 0; } }
+
+/* dark mode: pull the brightest chart hues back so large bars stop glaring */
+:root[data-theme="dark"] { --chart-3: #3aa6bd; --chart-2: #e08a4a; --chart-5: #d1a84a; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] { --chart-3: #3aa6bd; --chart-2: #e08a4a; --chart-5: #d1a84a; } }
+
+/* PM target: every PM completed by the quarter end. The right edge of the track is that goal. */
+.cb-track > .cb-target { left: auto; right: 0; width: 3px; background: var(--c-accent); animation: none; }
+.cb-l .sw.tgt { width: 3px; height: 12px; border-radius: 0; background: var(--c-accent); }
+.cb-l .cb-goal { margin-left: auto; color: var(--c-text); font-weight: 500; }
+.cb-l { flex-wrap: wrap; gap: 4px 16px; }

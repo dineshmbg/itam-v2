@@ -5,6 +5,6 @@
 @import "./components.css";
 @import "./views.css";
 @import "./app.css";
-@import "./modern.css";
-@import "./swiss.css";
+@import "./structure.css";      /* layout from the retired modern.css, decoration removed (tools/make-structure-css.py) */
+@import "./structure-swiss.css";
 @import "./field.css";
