@@ -19,7 +19,7 @@ export function mountMonitoring(root) {
   const body = h('div', { class: 'grid' });
   const banner = h('div');
   root.append(holder);
-  holder.append(pageHead('Monitoring', 'Built and tested on simulated data. No real server or device is connected yet.'), banner, body);
+  holder.append(pageHead('Monitoring setup', 'Built and tested on simulated data. No real server or device is connected yet.'), banner, body);
 
   async function load() {
     try {

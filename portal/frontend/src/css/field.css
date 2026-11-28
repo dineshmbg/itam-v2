@@ -337,3 +337,15 @@ input[type="checkbox"]:not(.opt input):not(.ropt input):not(.pill-toggle input):
 input[type="checkbox"]:not(.opt input):not(.ropt input):not(.pill-toggle input):focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .opt .glyph, .ropt .glyph, .pill-toggle .ico { color: var(--c-border-strong); }
 .opt:has(input:checked) .glyph.on, .pill-toggle:has(input:checked) .ico.on, .ropt:has(input:checked) .glyph.on { color: var(--c-accent); }
+
+/* ---------- working pages (registers, admin, tools) get a compact title; dashboards keep the one big title ---------- */
+#main[data-kind="work"] .page-head h1 { font-size: clamp(24px, 0.9vw + 16px, 34px); line-height: 1.05; letter-spacing: -0.025em; font-stretch: 112%; }
+#main[data-kind="work"] .page-head { margin-bottom: clamp(16px, 1.6vw, 24px); padding-bottom: 12px; align-items: center; }
+#main[data-kind="work"] .page-head .sub { margin-top: 6px; font-size: 13px; }
+
+/* ---------- one loading line for the whole portal (core/api.js): appears when a request has waited more than 300 ms ---------- */
+.net-busy { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 200; overflow: hidden; background: color-mix(in srgb, var(--c-accent) 18%, transparent); }
+.net-busy[hidden] { display: none; }
+.net-busy::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: var(--c-accent); animation: net-busy 1.1s var(--ease) infinite; }
+@keyframes net-busy { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .net-busy::after { animation: none; left: 0; width: 100%; opacity: .6; } }

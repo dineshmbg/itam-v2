@@ -3,13 +3,27 @@
 const authLost = new Set();
 export const onAuthLost = (fn) => { authLost.add(fn); return () => authLost.delete(fn); };
 
+let busy = 0, bar = null, showT = null;
+function busyStart() {
+  if (busy++ === 0) showT = setTimeout(() => {
+    if (!bar) { bar = document.createElement('div'); bar.className = 'net-busy'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading'); document.body.append(bar); }
+    bar.hidden = false;
+  }, 300);
+}
+function busyEnd() { if (--busy <= 0) { busy = 0; clearTimeout(showT); if (bar) bar.hidden = true; } }
+
 async function request(url, init, retry = 1) {
+  busyStart();
+  try { return await requestOnce(url, init, retry); } finally { busyEnd(); }
+}
+
+async function requestOnce(url, init, retry) {
   let res;
   try {
     res = await fetch(url, init);
   } catch (e) {
     if (e.name === 'AbortError') throw e;
-    if (retry > 0) return request(url, init, retry - 1);
+    if (retry > 0) return requestOnce(url, init, retry - 1);
     throw new Error('The portal server could not be reached. Check that it is running.');
   }
   if (res.status === 401) {

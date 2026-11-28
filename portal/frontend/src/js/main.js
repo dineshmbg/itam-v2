@@ -19,7 +19,7 @@ let view = null;
 let running = false;
 let lastPath = '';
 
-const TITLES = { pm: 'Preventive maintenance', cycles: 'PM cycles', history: 'Past quarters', work: 'PM work orders', wo: 'PM work order', findings: 'PM findings', checklists: 'PM checklists', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', monitoring: 'Monitoring', 'monitoring-alerts': 'Monitoring alerts', 'monitoring-inventory': 'Monitoring inventory', 'monitoring-scan': 'Monitoring scanner', 'monitoring-topology': 'Network map', 'monitoring-retention': 'Data retention', 'monitoring-reports': 'Monitoring reports', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
+const TITLES = { pm: 'Preventive maintenance', cycles: 'PM cycles', history: 'Past quarters', work: 'PM work orders', wo: 'PM work order', findings: 'PM findings', checklists: 'PM checklists', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', monitoring: 'Monitoring', 'admin/monitoring': 'Monitoring setup', 'monitoring-alerts': 'Monitoring alerts', 'monitoring-inventory': 'Monitoring inventory', 'monitoring-scan': 'Monitoring scanner', 'monitoring-topology': 'Network map', 'monitoring-retention': 'Data retention', 'monitoring-reports': 'Monitoring reports', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
   integrity: 'Data integrity', audit: 'Change log', users: 'Users and security', activity: 'Activity log' };
 
 // Views are loaded on demand so the first screen stays small.
@@ -76,6 +76,7 @@ async function render(route) {
   clear(main);
   main.scrollTop = 0;
   shell.setActive(route.path.join('/'));
+  main.dataset.kind = a === 'dashboard' || (a === 'pm' && !b) ? 'dash' : 'work';      // dashboards keep the large title; registers and admin pages get a compact one
   let mount = null;
   if (a === 'dashboard' || a === 'pm') import('./ui/charts.js').then((m) => m.Chart()).catch(() => {});   // fetch the chart library while the view and its data load
   if (a === 'registers' && REGISTERS.includes(b)) mount = () => import('./views/register.js').then((m) => (root) => m.mountRegister(root, b));
@@ -89,7 +90,7 @@ async function render(route) {
   clear(main);
   view = go(main);
   const kind = a === 'registers' ? 'Register' : a === 'dashboard' ? 'Dashboard' : 'Control';
-  document.title = `${TITLES[b || a] || 'ITAM'} · ${kind} · ITAM Portal`;
+  document.title = `${TITLES[route.path.slice(0, 2).join('/')] || TITLES[b || a] || 'ITAM'} · ${kind} · ITAM Portal`;
   main.focus({ preventScroll: true });
   const p = route.path.join('/');
   if (p !== lastPath) { lastPath = p; send('/api/activity/view', { path: '#/' + p }).catch(() => {}); }
