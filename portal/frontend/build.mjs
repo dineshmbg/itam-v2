@@ -13,7 +13,7 @@ const tmp = path.join(root, '.tmp-icons');
 const carbonTgz = path.resolve(root, '../vendor/npm/carbon-icons-11.88.0.tgz');
 
 // ---------------------------------------------------------------- icons (Carbon, Apache-2.0) -> one inline SVG sprite
-const ICONS = `menu search close chevron--down chevron--up chevron--right chevron--left arrow--up arrow--down arrow--right chevron--sort chevron--sort--up
+const ICONS = `menu overflow-menu--horizontal search close chevron--down chevron--up chevron--right chevron--left arrow--up arrow--down arrow--right chevron--sort chevron--sort--up
 chevron--sort--down filter filter--reset restart launch information warning help keyboard settings light asleep screen checkmark--filled checkmark--outline
 close--filled close--outline error--filled warning--filled warning--alt--filled information--filled radio-button radio-button--checked checkbox checkbox--checked
 checkbox--checked--filled circle-dash pending in-progress time timer hourglass gender--male gender--female user user--avatar user--multiple laptop devices printer

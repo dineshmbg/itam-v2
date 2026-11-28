@@ -91,3 +91,23 @@ export const canvas = (label, cls = '') => h('div', { class: 'chart-box ' + cls 
 export const loading = () => h('div', { class: 'loading-line', role: 'status' }, 'Loading…');
 
 export function updatedNote() { return h('span', { class: 'updated', 'data-updated': '' }, ''); }
+
+/** A "More" menu for a page toolbar: each item runs the given button's own action, so moving a button into the menu changes nothing it does.
+ *  Keyboard: Enter/Space opens, Esc closes and returns focus, arrows move between items. */
+export function moreMenu(buttons, label = 'More') {
+  const btn = h('button', { class: 'btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, icon('overflow-menu--horizontal'), label, icon('chevron--down', 'sm'));
+  const menu = h('div', { class: 'menu', role: 'menu', hidden: true });
+  const wrap = h('div', { class: 'usr-wrap more-wrap' }, btn, menu);
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  buttons.forEach((b) => menu.append(h('button', { role: 'menuitem', type: 'button', title: b.title || null, onClick: () => { close(); b.click(); } },
+    ...[...b.childNodes].map((n) => n.cloneNode(true)))));
+  btn.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('button')?.focus(); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !wrap.contains(e.target)) close(); });
+  menu.addEventListener('keydown', (e) => {
+    const items = [...menu.querySelectorAll('[role="menuitem"]')], i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { close(); btn.focus(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  });
+  return wrap;
+}

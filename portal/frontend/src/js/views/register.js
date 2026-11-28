@@ -7,7 +7,7 @@ import { openDrawer } from '../ui/drawer.js';
 import { createFacets, optionLabel, BLANK } from '../ui/facets.js';
 import { clearSavedWidths, createTable } from '../ui/table.js';
 import { labelOf } from '../ui/badge.js';
-import { errorBlock, pageHead } from './common.js';
+import { errorBlock, pageHead, moreMenu } from './common.js';
 import { getSchema } from '../core/editor.js';
 import { mountRecord, newRecord } from './record.js';
 import { recordPmDialog } from './pm-record.js';
@@ -164,7 +164,7 @@ export function mountRegister(root, name, opts = {}) {
         if (!keys.length) { toast('No assets are listed.', 'bad'); return; }
         assignEngineerDialog({ keys, onDone: () => table.refresh() });
       } }, icon('user--multiple'), 'Assign engineer'));
-      if (schema?.can_create[name] && !pick) tools.push(h('button', { class: 'btn primary', type: 'button', onClick: () => newRecord({ name, label: ds.label.replace(/s$/, ''), onCreated: (id) => { table.refresh(); openDetail(id); } }) }, icon('add'), `New ${ds.label.replace(/s$/, '').toLowerCase()}`));
+      if (schema?.can_create[name] && !pick) tools.push(h('button', { class: 'btn primary', type: 'button', onClick: () => newRecord({ name, label: ds.label.replace(/s$/, ''), onCreated: (id) => { table.refresh(); openDetail(id); } }) }, icon('add'), `New ${ds.label.replace(/s$/, '')}`));
       let cols = await loadColumns(name, ds.columns);
       if (pick) cols = cols.map((c) => ({ ...c, visible: c.visible || ['serial_no', 'rate_value', 'cover_status'].includes(c.key) }));      // a basket needs the serial number and the rate in view
       const colsBtn = h('button', { class: 'btn', type: 'button', onClick: () => columnsDialog({ name, columns: cols, onApply: (next) => { if (!next) clearSavedWidths(widthKey); cols = next || ds.columns.map((c) => ({ ...c, visible: true })); rebuildTable(); } }) }, icon('settings'), 'Columns');
@@ -173,7 +173,14 @@ export function mountRegister(root, name, opts = {}) {
         onClick: async () => { try { const n = await downloadGet('/api/registers/' + name + '/export', paramsForServer(0, 0, false), name + '.csv'); toast(`Downloaded ${n}`); } catch (e) { toast(e.message, 'bad'); } } }, icon('download'), 'Export CSV'));
       if (name === 'assets' && !pick) tools.push(h('button', { class: 'btn', type: 'button', title: 'Print Code128 barcode stickers for everything matching the current search and filters (one per asset, Asset (CI) number)',
         onClick: async () => { try { const n = await downloadGet('/api/registers/assets/labels', paramsForServer(0, 0, false), 'asset_labels.pdf'); toast(`Downloaded ${n}`); } catch (e) { toast(e.message, 'bad'); } } }, icon('barcode'), 'Print barcode labels'));
-      if (!opts.embedded) holder.append(pick ? pageHead(pick.title, pick.sub, tools) : pageHead(ds.label, `${ds.label} — updates live as records change`, tools));
+      // one line of tools: Show archived, a More menu for the occasional actions, and the page's main action
+      let head = tools;
+      if (!pick) {
+        const main = tools.filter((t) => t.classList?.contains('primary')), pill = tools.filter((t) => t.classList?.contains('pill-toggle'));
+        const rest = tools.filter((t) => !main.includes(t) && !pill.includes(t));
+        if (rest.length > 1) head = [...pill, moreMenu(rest), ...main];
+      }
+      if (!opts.embedded) holder.append(pick ? pageHead(pick.title, pick.sub, tools) : pageHead(ds.label, `${ds.label} — updates live as records change`, head));
       if (pick?.steps) holder.append(pick.steps);
       facets = createFacets({ facets: ds.facets, defaults: ds.defaults, onChange: (f, clearAll) => { filters = clearAll ? Object.fromEntries(ds.facets.map((x) => [x.key, []])) : f; applyFilters(); } });
       const myEngineerKey = name === 'engineers' ? sessionUser()?.engineer_key : null;
@@ -197,7 +204,13 @@ export function mountRegister(root, name, opts = {}) {
       search.value = q; clearBtn.hidden = !q;
       const toolbar = h('div', { class: 'toolbar' }, h('div', { class: 'field' }, icon('search'), search, clearBtn), countEl, ...side);
       const results = h('section', { class: 'results', 'aria-label': `${ds.label} results` }, toolbar, pick ? pick.bar(api) : null, chipsEl, table.el);
-      holder.append(h('div', { class: 'register' }, facets.el, results));
+      // on narrow screens the filter panel folds away behind one button, so the records come first
+      facets.el.id = facets.el.id || `facets-${name}`;
+      const reg = h('div', { class: 'register' });
+      const fbtn = h('button', { class: 'btn reg-filters-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': facets.el.id,
+        onClick: () => { const open = reg.classList.toggle('filters-open'); fbtn.setAttribute('aria-expanded', String(open)); } }, icon('filter'), 'Filters');
+      reg.append(fbtn, facets.el, results);
+      holder.append(reg);
       facets.setFilters(filters);
       drawChips();
       requery();
