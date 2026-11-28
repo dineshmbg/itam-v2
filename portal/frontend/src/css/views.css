@@ -168,3 +168,16 @@
 .mon-switch:disabled { cursor: not-allowed; opacity: .6; }
 .mon-check { margin: 2px 0; }
 .mon-pick { max-height: 52vh; overflow: auto; margin: 8px 0; }
+/* monitoring dashboard: per-category figures are a smaller ruled strip inside the panel; the page's own headline strip stays the one big moment */
+.page .mon-cat .kpis.compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-bottom: 0; }
+.page .mon-cat .kpis.compact > .kpi.kpi, .page .mon-cat .kpis.compact > .kpi.kpi:first-child { padding: 10px 14px 12px; border-left: 1px solid var(--c-border); border-top: 1px solid var(--c-border); }
+.page .mon-cat .kpis.compact > .kpi.kpi .kpi-v, .page .mon-cat .kpis.compact > .kpi.kpi:first-child .kpi-v { font-size: clamp(22px, 0.8vw + 14px, 30px); letter-spacing: -0.03em; }
+.mon-list { margin-top: 18px; }
+.mon-list h3 { font-size: 12.5px; letter-spacing: .04em; color: var(--c-text-2); margin: 0 0 8px; }
+.mon-list ul.plain { list-style: none; margin: 0; padding: 0; columns: 2 180px; }
+.mon-list ul.plain li { padding: 3px 0; border-bottom: 1px solid var(--c-border); font-size: 13px; }
+.mon-how { margin-top: 16px; font-size: 13px; color: var(--c-text-2); }
+.mon-how summary { cursor: pointer; font-weight: 600; }
+.mon-how dl { display: grid; grid-template-columns: minmax(140px, max-content) 1fr; gap: 4px 16px; margin: 10px 0 0; }
+.mon-how dt { font-weight: 600; color: var(--c-text); }
+.mon-how dd { margin: 0; }

@@ -25,6 +25,7 @@ const TITLES = { pm: 'Preventive maintenance', cycles: 'PM cycles', history: 'Pa
 const VIEWS = {
   'dashboard/assets': () => import('./views/dash-assets.js').then((m) => m.mountAssetsDash),
   'dashboard/calls': () => import('./views/dash-calls.js').then((m) => m.mountCallsDash),
+  'dashboard/monitoring': () => import('./views/dash-monitoring.js').then((m) => m.mountMonitoringDash),
   'dashboard/engineers': () => import('./views/dash-engineers.js').then((m) => m.mountEngineersDash),
   integrity: () => import('./views/integrity.js').then((m) => m.mountIntegrity),
   audit: () => import('./views/audit.js').then((m) => m.mountAudit),

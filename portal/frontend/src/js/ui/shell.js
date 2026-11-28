@@ -12,7 +12,7 @@ import { accountDialog } from '../views/login.js';
 // mod: which --mod-* accent tints this item's icon (see tokens.css) - purely decorative wayfinding, never the only signal for anything.
 const NAV = [
   ['Dashboards', [
-    ['dashboard/assets', 'Assets', 'devices', false, 'assets'], ['dashboard/calls', 'Call tracker', 'phone', false, 'calls'], ['dashboard/engineers', 'Engineers', 'user--multiple', true, 'eng'],
+    ['dashboard/assets', 'Assets', 'devices', false, 'assets'], ['dashboard/calls', 'Call tracker', 'phone', false, 'calls'], ['dashboard/engineers', 'Engineers', 'user--multiple', true, 'eng'], ['dashboard/monitoring', 'Monitoring', 'chart--line', 'strict', 'adm'],
   ]],
   ['Registers', [
     ['registers/assets', 'Assets', 'data-table', false, 'assets'], ['registers/calls', 'Calls', 'catalog', 'parts', 'calls'], ['registers/inward', 'Inward', 'package', 'parts', 'spr'],
