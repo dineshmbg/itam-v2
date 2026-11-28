@@ -84,7 +84,8 @@ DDL = [
        BEGIN PERFORM pg_notify('portal_changes', TG_TABLE_NAME); RETURN NULL; END $$""",
 ]
 UPPER_TABLES = ["asset", "asset_snapshot", "svc_call", "spare_inward", "spare_outward", "oem_rma", "oem_serial_history", "employee", "employee_history",
-                "cipl_employee", "cipl_employee_snapshot", "cipl_onboarding", "cipl_event_log", "portal_engineer", "asset_verification"]
+                "cipl_employee", "cipl_employee_snapshot", "cipl_onboarding", "cipl_event_log", "portal_engineer", "asset_verification",
+                "mon.asset", "mon.site"]      # monitoring inventory names (host name, vendor, model, site); mon.target is left out: its adapter codes are lower case
 UPPER_SKIP = ["company_email", "personal_email", "email"]      # e-mail addresses stay as typed
 UPPER_FN = """CREATE OR REPLACE FUNCTION portal_uppercase() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE k text; v jsonb; o jsonb := '{}'::jsonb; skip text[] := TG_ARGV;
@@ -119,7 +120,7 @@ def main():
         con.execute(UPPER_FN)
         skip = ", ".join(f"'{c}'" for c in UPPER_SKIP)
         for t in UPPER_TABLES:       # every writer (portal, loaders, manual SQL) stores text in upper case
-            con.execute(f"CREATE OR REPLACE TRIGGER portal_uppercase_{t} BEFORE INSERT OR UPDATE ON {t} FOR EACH ROW EXECUTE FUNCTION portal_uppercase({skip})")
+            con.execute(f"CREATE OR REPLACE TRIGGER portal_uppercase_{t.replace('.', '_')} BEFORE INSERT OR UPDATE ON {t} FOR EACH ROW EXECUTE FUNCTION portal_uppercase({skip})")
         first = auth.bootstrap_admin(con)
         auth.ensure_demo_user(con)
         for t in NOTIFY_TABLES:
