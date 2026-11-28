@@ -21,8 +21,15 @@ the page title, which is the one bold element on each screen.
 All three are vendored through npm (`@fontsource-variable/archivo`, `@fontsource/atkinson-hyperlegible-next`,
 `@fontsource/fira-code`) and bundled by `node build.mjs`. Nothing is fetched at run time.
 
-The portal's standing **UPPER CASE text rule stays** (a user requirement that predates this design; e-mail, passwords and
-codes are exempt). Tight negative tracking on the expanded display face keeps upper-case titles compact.
+**Text case (the user's rule, 2026-11-28, replacing the old UPPER CASE rule):** everything on screen and in reports is shown in
+**Proper Case**, except Asset (CI) and serial numbers, any word containing a digit (models, host names such as ROOM-3), codes with
+underscores (location codes), abbreviations (CPU, SNMP, PM, AMC, ONGC, UPS ...) and e-mail addresses. Sentences (help text, messages)
+stay in sentence case. Data is still **stored in UPPER case** (register tables and the monitoring inventory, by database trigger). The rule
+lives in one place per side: `portal/frontend/src/js/core/case.js` (screen, charts) and `portal/app/textcase.py` (CSV, Excel, PDF).
+
+**Controls:** every button is the "Show archived" pill (fully rounded, 32 px, medium weight); the page's main action keeps its petrol
+fill, icon-only buttons are round. Every checkbox has one look (square, fine edge, petrol fill with a white tick when checked); every
+dropdown opens the portal's own list (`ui/dropdown.js`).
 
 ## Colour
 
