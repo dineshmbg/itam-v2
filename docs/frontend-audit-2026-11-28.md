@@ -1,0 +1,55 @@
+# ITAM portal front end - audit against the redesign brief (2026-11-28)
+
+Audit only: nothing was changed. Checked against "ITAM portal frontend redesign: recommended Claude tool and copy-ready brief" and `DESIGN.md` (Field Register).
+Method: read the code (routes, views, styles, server guards), counted states per view, and looked at key screens in a browser on a test copy of
+the database (port 8431, background jobs off) at desktop and phone width. Verified facts are marked as such; anything not opened is marked "not checked".
+
+## 1. What the portal is (verified)
+
+| Item | Finding |
+|---|---|
+| Stack | Starlette (Python 3.14) API + vanilla JavaScript views (47 files, ~5,800 lines), bundled offline by esbuild (`node build.mjs`); no framework |
+| Routes | 37 menu entries: 4 dashboards, 6 registers (assets, calls, inward, outward, OEM RMA, PM worklist), engineers, 6 PM pages, 3 reports, 7 monitoring pages, 9 control / data / administration pages, plus the record window and sign-in |
+| Roles | ADMIN / USER groups with extras (team lead, parts access, read-only, extended access) and monitoring grants |
+| Authorisation | **Server-side.** 140 API routes use the `read` / `write` wrappers (sign-in, group, CSRF header); the 5 upload routes outside them check the user themselves (verified: `check_upload`, `bulk_upload`, `docs_upload`, `match_file`); `/api/health` and `/api/mon/pulse` are public by design. The menu only hides; it is not the control. |
+| Design system | `DESIGN.md` (Field Register): Archivo display + Atkinson Hyperlegible, petrol / signal yellow, hairlines, one easing; Proper Case rule (core/case.js, app/textcase.py) |
+
+## 2. What already meets the brief (verified)
+
+- Distinctive, product-specific look (not a template dashboard); colour used for status; status always has an icon and a word.
+- Honest data on the newer pages: monitoring shows "no response", "no recent result", stale and missing figures as such, never as healthy or zero.
+- Error states: 41 of 47 views show a readable error with "Try again" (`errorBlock`); list pages (activity log, change log) inherit it from `list-page.js`.
+- Identifiers readable: Asset (CI), SR IDs, serials and IPs in a monospaced face; Proper Case elsewhere.
+- Tables: sortable headers, filters (facets) with counts, column chooser, CSV export, grouping; wide tables scroll inside their box (verified: the page itself does not overflow on a 375 px phone).
+- Destructive actions need confirmation (typed phrase for retention, confirmation dialogs elsewhere).
+- Dialogs and the record window trap focus, close on Esc and return focus.
+
+## 3. Gaps (most important first)
+
+| # | Gap | Where | Why it matters (brief) | Fix |
+|---|---|---|---|---|
+| G1 | **Five style layers fight each other.** `field.css` (the new look) sits on top of `modern.css` (1,228 lines: 47 gradients, 18 bouncy easings, 13 looping animations, 26 heavy shadows), `swiss.css`, `app.css`, `components.css`. Each old rule must be overridden by hand; the shaded strip inside focused fields came back exactly this way. | All pages | "No gradients / glass / motion without meaning"; consistency | Fold what is still needed into `components.css` + `field.css` and stop loading `modern.css` and `swiss.css`. Biggest job; needs a screen-by-screen visual check. |
+| G2 | **Page titles are oversized on working pages.** The display title (up to 54 px) and its sub-line take a large block above every register and admin page; long titles ("Preventive Maintenance", "Users And Security") crowd the toolbar. | Registers, PM, admin, reports | "Avoid oversized empty headers"; dense work first | Keep the big title on dashboards only; registers and admin pages get a compact title (about 32-36 px) with the toolbar on the same line. |
+| G3 | **Toolbars wrap into two or three rows.** Assets register: 6 buttons wrap to two rows on desktop and three on a phone. | Registers, PM work orders, users | Efficient frequent work | One main action visible, the rest in a "More" menu; same pattern on every register. |
+| G4 | **Two menu items called "Monitoring".** Dashboards > Monitoring (figures) and Monitoring > Monitoring (setup). | Menu | Clarity | Rename the setup page "Monitoring setup". |
+| G5 | **Loading is silent on many admin pages.** Only 14 of 47 views show a loading line; the others stay blank until data arrives. | Admin, AMC, monitoring setup, users, email | "Make loading ... states clear" | Shared loading line in every view (one helper already exists: `loading()`). |
+| G6 | **Live updates are not announced.** 24 views have no `aria-live` region; screen-reader users are not told when a save or refresh happened. | Registers, PM, dashboards | WCAG 2.2 | One shared status region in the shell for "Saved", "Updated" and errors. |
+| G7 | **Freshness is not shown everywhere.** Calls dashboard shows its snapshot date; monitoring shows its fresh rule; the Assets dashboard, PM pages and Inventory match do not say how old the figures are. | Dashboards, inventory match (Trend Micro) | "Show freshness ... only when verifiable" | Show the data's own date (snapshot / upload date) under each page title where the API returns it; not checked yet which APIs do. |
+| G8 | **Filter panel on phones.** The filter panel stacks above the table, so on a phone the records start far down the page. | Registers | Supported viewports | Collapse filters behind a "Filters (n)" button below 900 px. |
+| G9 | **Edit forms show stored UPPER case.** Values typed back into forms appear in capitals (they are saved in capitals by rule). | Record window, dialogs | Consistency with the Proper Case rule | Show Proper Case in read-only fields; keep inputs as typed. Small. |
+
+Not checked (needs more time or real use): keyboard-only walk-through of every page, the two-factor and forgot-password steps on the new sign-in, dark mode on every page,
+screen-reader pass, Trend Micro (Inventory match) detailed views with real uploaded files.
+
+## 4. Route-by-route plan (for your approval)
+
+| Order | Routes | Work | Gaps |
+|---|---|---|---|
+| 1 | All | Consolidate styles: retire `modern.css` / `swiss.css`, keep one base + Field Register; visual check of every route light/dark, desktop/phone | G1 |
+| 2 | Shell | Compact titles on working pages; shared loading line and live status region; rename "Monitoring setup" | G2, G4, G5, G6 |
+| 3 | Registers (assets, calls, inward, outward, RMA, PM worklist, engineers) | One-line toolbar with "More" menu; filters collapse on phones | G3, G8 |
+| 4 | Dashboards (assets, calls, engineers, PM, monitoring) and Inventory match | Show the data date where the API provides it | G7 |
+| 5 | Record window, dialogs | Proper Case display in read-only fields | G9 |
+| 6 | Verification | Full test suite, build, every route at 1440 / 900 / 375 px, light and dark, keyboard pass; report what was and was not checked | - |
+
+No route, API, permission, data or workflow changes are part of this plan; if a step turns out to need one, it stops and asks first (as the brief requires).
