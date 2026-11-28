@@ -298,3 +298,8 @@ dialog.modal { border-radius: var(--r-3); box-shadow: var(--shadow-float); }
   .page-head { align-items: flex-start; }
   .page-tools { justify-content: flex-start; }
 }
+
+/* ---------- form fields: the focus ring alone marks the active field (no gradient underline, no nudging field or label) ---------- */
+.frow::after, .frow:focus-within::after { display: none; }
+.frow input:focus-visible, .frow select:focus-visible, .frow textarea:focus-visible, .login-card .frow input:focus-visible { transform: none; }
+.frow:focus-within .flabel { transform: none; }
