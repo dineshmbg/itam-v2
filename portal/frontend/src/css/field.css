@@ -358,3 +358,6 @@ input[type="checkbox"]:not(.opt input):not(.ropt input):not(.pill-toggle input):
   .register .reg-filters-btn { display: inline-flex; align-self: flex-start; margin: 0 0 10px; }
   .register:not(.filters-open) > .facets { display: none; }
 }
+
+/* column-resize handles: the same focus ring as every other control, not only a thin coloured line (keyboard pass, 2026-11-28) */
+.gt-rz:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; border-radius: 4px; }

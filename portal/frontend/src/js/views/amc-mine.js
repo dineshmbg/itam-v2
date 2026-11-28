@@ -13,7 +13,7 @@ const label = (s) => titleCase(String(s || '').replace(/_/g, ' '));
 export function mountAmcMine(root) {
   let dead = false, data = null;
   const body = h('div', { class: 'grid' });
-  root.append(h('div', { class: 'page' }, pageHead('Remove from AMC', 'Ask for assets of yours to be taken out of the AMC. A team leader decides; nothing changes until then.'), body));
+  root.append(h('div', { class: 'page' }, pageHead('AMC removals', 'Ask for assets of yours to be taken out of the AMC. A team leader decides; nothing changes until then.'), body));
   const picked = new Map();                                    // asset_key -> row
 
   async function load() {

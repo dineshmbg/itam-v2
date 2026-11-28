@@ -50,6 +50,23 @@ screen-reader pass, Trend Micro (Inventory match) detailed views with real uploa
 | 3 | Registers (assets, calls, inward, outward, RMA, PM worklist, engineers) | **Done 2026-11-28.** Every register shows one toolbar line: "Show archived", a "More" menu (Assign engineer, Columns, Export CSV, Print barcode labels - each runs the same action as before) and the main action ("New …", "Record PM for listed assets"). Below 900 px the filter panel folds behind a "Filters" button so the records come first. "New OEM RMA" no longer lower-cased. Checked in a browser: all 7 registers at desktop, assets at 375 px (no overflow), menu by mouse and keyboard (arrows, Esc). | G3, G8 |
 | 4 | Dashboards (assets, calls, engineers, PM, monitoring) and Inventory match | **Done 2026-11-28.** Found on checking: Assets, Calls and Engineers already showed the register's own snapshot date, and Inventory match already shows each report's date and warns when it is old. Added: PM shows the register snapshot date and the date of the latest completed PM; Monitoring shows the time of the newest fresh measurement (or "No fresh measurement") instead of the time the page was fetched. Checked in a browser on the test copy (no collector there, so only the "No fresh measurement" case was seen). | G7 |
 | 5 | Record window, dialogs | **Done 2026-11-28.** Found on checking: the only locked boxes ever shown are identifiers (host name, serial, ONGC IDs), which keep their case anyway; the capitals were in the editable boxes. Free-text and note boxes (description, remarks, problem / part description, PM signed by …) now open in Proper Case; code fields the server marks upper-case, identifiers and pick lists stay as stored. A field counts as changed only if it differs from what the box showed, so opening and closing a form sends nothing; what is saved is still stored in capitals. WRTY and CCD added to the abbreviations. Checked in a browser: asset and call edit forms (Save stays disabled until something is typed). | G9 |
-| 6 | Verification | Full test suite, build, every route at 1440 / 900 / 375 px, light and dark, keyboard pass; report what was and was not checked | - |
+| 6 | Verification | **Done 2026-11-28** - results in section 5 below. | - |
+
+## 5. Final verification (2026-11-28, step 6)
+
+Done on the test copy of the database (port 8431, background jobs off), signed in as an administrator.
+
+| Check | Result |
+|---|---|
+| Test suite | 1,223 passed, 1 skipped (full suite, before the two small fixes below; they touch only CSS and page titles) |
+| Front-end build | Clean (`node build.mjs`, offline) |
+| Every menu route (37) at 1440, 900 and 375 px | Each page loads with its title; no error block, no script error, no sideways page overflow at any width |
+| Dark mode, all 37 routes at 1440 px | No light panel left over, no text below 3:1 contrast against its background (automatic check of every text element) |
+| Keyboard, all 37 routes | Skip link present; real Tab presses show a 2 px focus ring; every focusable control on every page checked for a ring after keyboard use. **Found and fixed:** the column-resize handles on six registers showed only a thin coloured line - they now get the same ring |
+| Menu labels vs page titles | **Found and fixed:** "AMC removals" (Reports) opened a page titled "Remove from AMC", the same name as the admin page; page and tab title now read "AMC removals" |
+
+Not checked: a screen-reader pass; a non-administrator account (menus and locked fields differ for a User); two-factor and forgot-password
+steps on the sign-in page; the contrast check covers text on solid backgrounds only (not text over images or charts); dark mode was swept at
+desktop width only.
 
 No route, API, permission, data or workflow changes are part of this plan; if a step turns out to need one, it stops and asks first (as the brief requires).
