@@ -1,5 +1,6 @@
 // Sign-in screen and the account floating windows (first-login password change, two-factor set-up, account).
 import { send } from '../core/api.js';
+import { SHOW_MONITORING } from '../core/features.js';
 import { h, icon } from '../core/dom.js';
 import * as session from '../core/session.js';
 import { openModal } from '../ui/modal.js';
@@ -52,7 +53,7 @@ export function mountLogin(root, { message, startAt2fa = false } = {}) {
   const brand = h('aside', { class: 'login-brand', 'aria-label': 'ITAM Portal' },
     h('div', { class: 'login-brand-top' }, h('span', { class: 'login-mark', 'aria-hidden': 'true' }), h('img', { class: 'login-logo', src: '/static/assets/ongc-logo.png', alt: 'ONGC' })),
     h('div', { class: 'login-title' }, h('strong', null, 'ITAM Portal'), h('span', null, 'IT asset management · Ankleshwar Asset')),
-    h('ul', { class: 'login-scope' }, ['Asset register', 'Calls and spares', 'Preventive maintenance', 'Monitoring'].map((t) => h('li', null, t))),
+    h('ul', { class: 'login-scope' }, ['Asset register', 'Calls and spares', 'Preventive maintenance', ...(SHOW_MONITORING ? ['Monitoring'] : [])].map((t) => h('li', null, t))),
     h('div', { class: 'login-foot' }, 'Authorised users only. Activity is recorded.'));
   root.append(h('div', { class: 'login-page' }, brand, h('div', { class: 'login-col' }, form)));
   let stage = 1, method = 'local';

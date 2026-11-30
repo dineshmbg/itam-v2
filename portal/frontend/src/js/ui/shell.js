@@ -5,12 +5,13 @@ import * as live from '../core/live.js';
 import * as session from '../core/session.js';
 import { createSearch } from './search.js';
 import { accountDialog } from '../views/login.js';
+import { SHOW_MONITORING } from '../core/features.js';
 
 // [path, label, icon, adminOnly, mod] - adminOnly: true = admins (and Users with extended access); 'strict' = real administrators only; 'lead' = admins, plus a Team Leader/SI User; 'lead_strict' = real administrators, plus a Team Leader/SI User;
 // 'parts' = admins, plus a User individually granted
 // Calls/Inward/Outward/OEM RMA access (session.hasCallPartsAccess()) - see Manage user -> Module access.
 // mod: which --mod-* accent tints this item's icon (see tokens.css) - purely decorative wayfinding, never the only signal for anything.
-const NAV = [
+const ALL_NAV = [
   ['Dashboards', [
     ['dashboard/assets', 'Assets', 'devices', false, 'assets'], ['dashboard/calls', 'Call tracker', 'phone', false, 'calls'], ['dashboard/engineers', 'Engineers', 'user--multiple', true, 'eng'], ['dashboard/monitoring', 'Monitoring', 'chart--line', 'strict', 'adm'],
   ]],
@@ -26,6 +27,7 @@ const NAV = [
   ['Data tools', [['admin/import', 'Data import', 'upload', 'strict', 'data'], ['admin/match', 'Inventory match', 'compare', 'lead_strict', 'data'], ['admin/amc', 'Remove from AMC', 'close', 'lead_strict', 'data'], ['admin/amc-requests', 'AMC removal requests', 'catalog', 'lead_strict', 'data'], ['admin/backup', 'Backup and restore', 'data--base', 'strict', 'data'], ['admin/update', 'Software update', 'restart', 'strict', 'data']]],
   ['Administration', [['admin/users', 'Users and security', 'user--multiple', 'lead_strict', 'adm'], ['admin/email', 'E-mail and alerts', 'email', 'strict', 'adm'], ['admin/activity', 'Activity log', 'time', 'lead_strict', 'adm']]],
 ];
+const NAV = ALL_NAV.map(([g, items]) => [g, items.filter((it) => SHOW_MONITORING || !it[0].includes('monitoring'))]).filter(([, items]) => items.length);
 
 const THEMES = [['light', 'Light', 'light'], ['dark', 'Dark', 'asleep'], ['auto', 'Automatic (follows system)', 'screen']];
 

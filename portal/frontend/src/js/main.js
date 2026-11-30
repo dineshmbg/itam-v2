@@ -5,6 +5,7 @@ import * as router from './core/router.js';
 import * as session from './core/session.js';
 import { watchTables } from './ui/fit-tables.js';
 import { buildShell } from './ui/shell.js';
+import { SHOW_MONITORING } from './core/features.js';
 import { destroyAll } from './ui/charts.js';
 import { closeDrawer } from './ui/drawer.js';
 import { initHoverCards } from './ui/hovercard.js';
@@ -57,6 +58,7 @@ const VIEWS = {
   'admin/users': () => import('./views/admin-users.js').then((m) => m.mountUsers),
   'admin/activity': () => import('./views/admin-activity.js').then((m) => m.mountActivity),
 };
+if (!SHOW_MONITORING) for (const k of Object.keys(VIEWS)) if (k.includes('monitoring')) delete VIEWS[k];
 const REGISTERS = ['assets', 'calls', 'inward', 'outward', 'rma', 'employees', 'engineers', 'pm'];
 
 function skeleton() {
