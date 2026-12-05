@@ -65,6 +65,15 @@ def test_lookup_finds_by_serial_host_and_cpf_and_flags_uncovered_types(env):
     assert keys["ZZMR-PR-1"]["coverage"] == "AMC" and keys["ZZMR-LT-1"]["coverage"] == "WARRANTY"
 
 
+def test_suggest_lists_people_by_cpf_or_name_and_assets_by_serial(env):
+    s = maint.suggest("99900", DESK)
+    assert {"cpf": "999001", "name": "TEST OWNER", "n": 3} in s["people"]
+    assert maint.suggest("test own", DESK)["people"][0]["cpf"] == "999001"
+    assert [a["asset_key"] for a in maint.suggest("zzseria", DESK)["assets"]] == ["ZZMR-LT-1"]
+    assert maint.suggest("z", DESK) == {"people": [], "assets": []}
+    assert maint.suggest("%%", DESK)["assets"] == []                 # LIKE wildcards are matched literally
+
+
 def test_receive_numbers_jobs_without_gaps_and_only_lists_of_the_asset_type(env):
     con = env["con"]
     with pytest.raises(Invalid):                    # missing mobile: refused, and no number is used up

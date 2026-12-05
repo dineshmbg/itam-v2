@@ -1019,7 +1019,9 @@ separate module from Inward / Outward / OEM RMA and from Calls. The approved flo
   - Status: Received → Diagnosis → Repair (⇄ Awaiting part / With vendor) → Testing → Ready → Handed over. Any open job can be Cancelled.
 - **Job no:** `MR-YYYY-NNNN`, by calendar year, restarting at 0001 every 1 January. It is given inside the save under a lock,
   so there are no gaps and no duplicates. Only one open job is allowed per asset.
-- **Lookup:** find the asset by CPF no, host name or serial no (asset key / CI no also work).
+- **Lookup:** find the asset by CPF no, host name or serial no (asset key / CI no also work). Results show while typing
+  (`GET /api/maint/suggest`, from 2 characters, part matches): people as "CPF no - name" (part of the CPF no or name),
+  assets as "asset id - type - make/model" (part of the serial no, host name or asset id); arrow keys + Enter pick one.
   - Switches, UPS and other non-desktop types are refused.
   - The asset details and coverage are frozen on the job at receipt.
   - If the asset has had 2+ jobs in 90 days, or its cover ends within 30 days, a warning is shown.

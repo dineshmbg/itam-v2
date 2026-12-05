@@ -303,6 +303,22 @@ def lookup(q, u):
     return {"rows": out}
 
 
+def suggest(q, u):
+    """Live list while typing: people (CPF no / name) and assets (serial / host / asset id) whose text contains q."""
+    require_any(u)
+    q = re.sub(r"\s+", " ", str(q or "")).strip().upper()
+    if len(q) < 2:
+        return {"people": [], "assets": []}
+    like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    base = "FROM asset WHERE is_current = 1 AND record_level = 'ASSET' "
+    people = db.query("SELECT cpf_no::text AS cpf, max(user_name) AS name, count(*)::int AS n " + base +
+                      "AND cpf_no > 0 AND (cpf_no::text LIKE %s OR upper(user_name) LIKE %s) GROUP BY cpf_no ORDER BY max(user_name), cpf_no LIMIT 10",
+                      [like.lstrip("%"), like])
+    assets = db.query("SELECT asset_key, asset_type, make, model, serial_no, hostname " + base +
+                      "AND (upper(serial_no) LIKE %s OR upper(hostname) LIKE %s OR upper(asset_key) LIKE %s) ORDER BY asset_key LIMIT 10", [like, like, like])
+    return {"people": people, "assets": assets}
+
+
 def receive(b, u):
     """Stage 1. Gives the job no and saves the job card in one transaction. Returns the job no; the caller then sends the slip by e-mail."""
     _need_desk(u)

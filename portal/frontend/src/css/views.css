@@ -316,3 +316,7 @@
 .mr-photos { display: flex; gap: 8px; flex-wrap: wrap; }
 .mr-photos img { width: 120px; height: 90px; object-fit: cover; border: 1px solid var(--c-border); border-radius: var(--r-1); }
 @media (max-width: 1100px) { .wo-stepper.mr-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Maintenance: live find list under the Receive search box */
+.mr-ac { position: relative; }
+.mr-ac .gs-pop { top: calc(100% + 4px); }
+.mr-ac .gs-item .t { min-width: 120px; }

@@ -1,7 +1,7 @@
 // Maintenance Register: assets brought to the office for repair - register, job card (six stages + timeline), reports and the lists.
 // Rules live on the server (portal/app/maint.py); this file only shows them. Approved design: samples/Maintenance_Register_Demo.html.
 import { get, send } from '../core/api.js';
-import { debounce, h, icon } from '../core/dom.js';
+import { debounce, h, hilite, icon } from '../core/dom.js';
 import { date, dec, humanize, int, person, when } from '../core/format.js';
 import * as router from '../core/router.js';
 import { isAdmin, user } from '../core/session.js';
@@ -94,23 +94,68 @@ function mountReceive(root) {
   root.append(h('div', { class: 'page', 'data-mod': 'spr' }, pageHead('Receive asset', 'Helpdesk: find the asset, then fill in who brought it and the problem. The job no is given when you click Receive.',
     [h('a', { class: 'btn', href: '#/maint' }, icon('arrow--left', 'sm'), 'Register')]), out));
 
-  const q = h('input', { id: 'mr-find', type: 'text', class: 'no-upper', placeholder: 'CPF no, host name or serial no', autocomplete: 'off' });
+  const q = h('input', { id: 'mr-find', type: 'text', class: 'no-upper', placeholder: 'CPF no, name, host name or serial no', autocomplete: 'off' });
   const found = h('div'), card = h('div');
   const now = h('input', { type: 'text', id: 'mr-now', readonly: true, value: when(new Date().toISOString()) });
   const clock = setInterval(() => { now.value = when(new Date().toISOString()); }, 30000);
-  q.addEventListener('input', debounce(async () => {
-    asset = null; card.replaceChildren(); refreshLists();
-    if (q.value.trim().length < 3) { found.replaceChildren(); return; }
+  // live list while typing: "CPF no - name" for people, "asset id - type - make/model" for serial / host / asset id matches
+  const pop = h('div', { class: 'gs-pop', id: 'mr-find-pop', role: 'listbox', hidden: true });
+  q.setAttribute('role', 'combobox'); q.setAttribute('aria-controls', 'mr-find-pop'); q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-autocomplete', 'list');
+  let hits = [], idx = -1, ctl;
+  const closePop = () => { pop.hidden = true; q.setAttribute('aria-expanded', 'false'); idx = -1; };
+  function mark(i) {
+    hits.forEach((x, n) => x.el.setAttribute('aria-selected', String(n === i)));
+    idx = i;
+    if (i >= 0) { hits[i].el.scrollIntoView({ block: 'nearest' }); q.setAttribute('aria-activedescendant', hits[i].el.id); }
+  }
+  async function pick(term) {
+    closePop();
     try {
-      const { rows } = await get('/api/maint/lookup', { q: q.value.trim() });
-      if (!rows.length) { found.replaceChildren(h('p', { class: 'muted' }, `No asset found for "${q.value.trim()}". Check the number, or look in Assets.`)); return; }
+      const { rows } = await get('/api/maint/lookup', { q: term });
+      if (!rows.length) { found.replaceChildren(h('p', { class: 'muted' }, `No asset found for "${term}". Check the number, or look in Assets.`)); return; }
       if (rows.length === 1) { found.replaceChildren(); choose(rows[0]); return; }
       found.replaceChildren(h('p', { class: 'muted' }, `${rows.length} assets match - pick the one brought in:`), h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('tbody', null,
         rows.map((r) => h('tr', { class: 'mr-hit', onClick: () => { found.replaceChildren(); choose(r); } }, h('td', { class: 'mono' }, r.asset_key), h('td', null, humanize(r.asset_type)),
           h('td', null, `${r.make || ''} ${r.model || ''}`), h('td', { class: 'mono' }, r.hostname || ''), h('td', { class: 'mono' }, r.serial_no || ''), h('td', null, r.user_name ? person(r.user_name) : ''),
           h('td', null, r.open_job ? badge('Open job ' + r.open_job.job_no, 'warn') : r.blocked ? badge('Not covered', 'mute') : covBadge(r.coverage))))))));
     } catch (e) { fail(e); }
-  }, 300));
+  }
+  function renderPop(res, term) {
+    hits = []; pop.replaceChildren();
+    const group = (label, list, row) => {
+      if (!list.length) return;
+      const box = h('div', { class: 'gs-group', role: 'group', 'aria-label': label }, h('h3', null, h('span', null, label), h('span', null, String(list.length))));
+      list.forEach((x) => {
+        const [t, sub, key] = row(x);
+        const el = h('div', { class: 'gs-item', role: 'option', id: 'mr-hit-' + hits.length, 'aria-selected': 'false' }, h('span', { class: 't' }, hilite(t, term)), h('span', { class: 's' }, hilite(sub, term)));
+        const it = { el, key };
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); q.value = key; pick(key); });
+        el.addEventListener('mousemove', () => mark(hits.indexOf(it)));
+        hits.push(it); box.append(el);
+      });
+      pop.append(box);
+    };
+    group('People (CPF no - name)', res.people, (p) => [p.cpf, `${person(p.name || '')}${p.n > 1 ? ` - ${p.n} assets` : ''}`, p.cpf]);
+    group('Assets (asset id - type - make/model)', res.assets, (a) => [a.asset_key, [humanize(a.asset_type), `${a.make || ''} ${a.model || ''}`.trim(), a.serial_no].filter(Boolean).join(' - '), a.asset_key]);
+    if (!hits.length) pop.append(h('div', { class: 'gs-empty' }, `Nothing matches "${term}".`));
+    pop.hidden = false; q.setAttribute('aria-expanded', 'true');
+    mark(hits.length ? 0 : -1);
+  }
+  q.addEventListener('input', debounce(async () => {
+    asset = null; card.replaceChildren(); found.replaceChildren(); refreshLists();
+    const term = q.value.trim();
+    if (term.length < 2) { closePop(); return; }
+    ctl?.abort(); ctl = new AbortController();
+    try { renderPop(await get('/api/maint/suggest', { q: term }, { signal: ctl.signal }), term); } catch (e) { if (e.name !== 'AbortError') fail(e); }
+  }, 150));
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (pop.hidden && hits.length) { pop.hidden = false; q.setAttribute('aria-expanded', 'true'); } mark(Math.min(hits.length - 1, idx + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); mark(Math.max(0, idx - 1)); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!pop.hidden && hits[idx]) { q.value = hits[idx].key; pick(hits[idx].key); } else if (q.value.trim().length >= 3) pick(q.value.trim()); }
+    else if (e.key === 'Escape') closePop();
+  });
+  q.addEventListener('blur', () => setTimeout(closePop, 120));
+  q.addEventListener('focus', () => { if (hits.length && !asset && q.value.trim().length >= 2) { pop.hidden = false; q.setAttribute('aria-expanded', 'true'); } });
 
   function choose(r) {
     if (r.open_job) { toast(`${r.asset_key} already has an open job - opening it.`); router.go('maint/job/' + r.open_job.job_no); return; }
@@ -178,7 +223,7 @@ function mountReceive(root) {
   meta().then(() => {
     prioRow.querySelector('.hint').textContent = prioHint();
     out.replaceChildren(
-      panel('1. Find the asset', { cls: 'span-12' }, h('div', { class: 'mr-form' }, h('div', { class: 'wide' }, frow('mr-find', 'Find by CPF no, host name or serial no', q, 'A CPF no can match several assets - you then pick one.')),
+      panel('1. Find the asset', { cls: 'span-12' }, h('div', { class: 'mr-form' }, h('div', { class: 'wide' }, frow('mr-find', 'Find by CPF no, name, host name or serial no', h('div', { class: 'mr-ac' }, q, pop), 'Results show while you type: people as CPF no - name, assets as asset id - type - make/model. Pick one with the mouse or the arrow keys and Enter.')),
         frow('mr-job', 'Job no (automatic)', h('input', { type: 'text', id: 'mr-job', readonly: true, value: 'Given when you click Receive' })), frow('mr-now', 'Received on (system date and time)', now),
         frow('mr-rby', 'Received by', h('input', { type: 'text', id: 'mr-rby', readonly: true, value: 'Helpdesk' }))), found, card),
       panel('Who brought it', { cls: 'span-6' }, h('div', { class: 'radio-row', role: 'radiogroup', 'aria-label': 'Brought by', style: { display: 'flex', gap: '18px', marginBottom: '8px' } },

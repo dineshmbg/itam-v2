@@ -25,6 +25,10 @@ async def lookup(request):
     return json_response(await _run(lambda: maint.lookup(request.query_params.get("q"), request.state.user)))
 
 
+async def suggest(request):
+    return json_response(await _run(lambda: maint.suggest(request.query_params.get("q"), request.state.user)))
+
+
 async def person(request):
     u = request.state.user
     def run():
@@ -121,6 +125,7 @@ P = "/api/maint/jobs/{no}"
 routes = [
     Route("/api/maint/meta", read(meta)),
     Route("/api/maint/lookup", read(lookup)),
+    Route("/api/maint/suggest", read(suggest)),
     Route("/api/maint/person", read(person)),
     Route("/api/maint/parts", read(part_names)),
     Route("/api/maint/jobs", read(jobs)),
