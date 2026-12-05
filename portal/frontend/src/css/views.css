@@ -287,7 +287,8 @@
 .wo-stepper.mr-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .wo-stepper.mr-steps li { cursor: pointer; }
 .mr-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; }
-.mr-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 18px; }
+.mr-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 18px; align-items: start; }
+.mr-form .frow select, .mr-form .frow input { width: 100%; }
 .mr-form .wide { grid-column: 1 / -1; }
 .mr-form[hidden], .mr-form [hidden] { display: none; }
 .mr-form.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }

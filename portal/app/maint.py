@@ -330,9 +330,10 @@ def receive(b, u):
     row = db.one("SELECT * FROM asset WHERE asset_key = %s AND is_current = 1", [key])
     if not row:
         raise NotFound(f"Asset '{key}' is not in the register.")
-    owner_email = cpf_mail(row.get("cpf_no"))
+    # filled as <owner CPF no>@ongc.co.in; the helpdesk may correct it (a typed address wins)
+    owner_email = _email(b.get("owner_email"), "owner_email") or cpf_mail(row.get("cpf_no"))
     if not owner_email:
-        raise Invalid(f"Asset {key} has no owner CPF no in the register, so there is no e-mail for the receipt slip. Put the owner on the asset first.", {"asset_key": "no owner CPF no"})
+        raise Invalid("Enter the owner's e-mail - this asset has no owner CPF no in the register.", {"owner_email": "required"})
     kind = kind_of(row)
     if not kind:
         raise Invalid("This asset type is not covered by the Maintenance Register.", {"asset_key": "type not covered"})

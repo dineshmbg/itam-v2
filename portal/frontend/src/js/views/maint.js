@@ -25,6 +25,7 @@ const days = (s) => (s == null ? '—' : `${dec(s / 86400)} d`);
 const docUrl = (no, which) => `/api/maint/jobs/${encodeURIComponent(no)}/doc/${which}`;
 const isDesk = () => META && ['ADMIN', 'HELPDESK'].includes(META.access);
 const fail = (e) => toast(e.message, 'bad');
+const cpfMail = (cpf) => (/^\d+$/.test(String(cpf ?? '').trim()) && Number(cpf) > 0 ? `${Number(cpf)}@ongc.co.in` : '');   // every ONGC mailbox is <CPF no>@ongc.co.in
 
 function stageOf(j) {
   if (j.status === 'RECEIVED' || j.status === 'DIAGNOSIS') return 1;
@@ -40,7 +41,7 @@ export function mountMaintRegister(root) {
   const head = h('div'), strip = h('div'), body = h('div');
   root.append(h('div', { class: 'page', 'data-mod': 'spr' }, head, strip, body));
   body.append(loading());
-  const search = h('input', { type: 'search', placeholder: 'Job no, NOC ticket, CPF, asset, serial, host name', 'aria-label': 'Search jobs', class: 'no-upper' });
+  const search = h('input', { type: 'text', placeholder: 'Job no, NOC ticket, CPF, asset, serial, host name', 'aria-label': 'Search jobs', class: 'no-upper' });
   search.addEventListener('input', debounce(() => { f.q = search.value; load(); }, 300));
   const pick = (id, items, key) => { const s = select(id, items, f[key]); s.addEventListener('change', () => { f[key] = s.value; load(); }); return s; };
 
@@ -93,9 +94,9 @@ function mountReceive(root) {
   root.append(h('div', { class: 'page', 'data-mod': 'spr' }, pageHead('Receive asset', 'Helpdesk: find the asset, then fill in who brought it and the problem. The job no is given when you click Receive.',
     [h('a', { class: 'btn', href: '#/maint' }, icon('arrow--left', 'sm'), 'Register')]), out));
 
-  const q = h('input', { id: 'mr-find', type: 'search', class: 'no-upper', placeholder: 'CPF no, host name or serial no', autocomplete: 'off' });
+  const q = h('input', { id: 'mr-find', type: 'text', class: 'no-upper', placeholder: 'CPF no, host name or serial no', autocomplete: 'off' });
   const found = h('div'), card = h('div');
-  const now = h('input', { id: 'mr-now', readonly: true, value: when(new Date().toISOString()) });
+  const now = h('input', { type: 'text', id: 'mr-now', readonly: true, value: when(new Date().toISOString()) });
   const clock = setInterval(() => { now.value = when(new Date().toISOString()); }, 30000);
   q.addEventListener('input', debounce(async () => {
     asset = null; card.replaceChildren(); refreshLists();
@@ -122,20 +123,20 @@ function mountReceive(root) {
     card.replaceChildren(h('div', { class: 'kv compact' }, kv.map(([k, v]) => [h('div', { class: 'k' }, k), h('div', { class: 'v' }, v)])),
       ...r.warnings.map((w) => h('div', { class: 'mr-warn' }, icon('warning'), ' ', w)));
     mobile.value = r.user_mobile || '';
-    email.value = r.owner_email || 'No owner CPF no on this asset - put the owner on the asset first';
+    email.value = r.owner_email || cpfMail(r.cpf_no);
     refreshLists();
   }
 
   const self = h('input', { type: 'radio', name: 'mr-by', value: 'SELF', checked: true }), other = h('input', { type: 'radio', name: 'mr-by', value: 'OTHER' });
-  const bCpf = h('input', { id: 'mr-bcpf', inputmode: 'numeric', maxlength: '10' }), bName = h('input', { id: 'mr-bname', maxlength: '120' }), bMail = h('input', { id: 'mr-bmail', type: 'email', maxlength: '120' });
+  const bCpf = h('input', { type: 'text', id: 'mr-bcpf', inputmode: 'numeric', maxlength: '10' }), bName = h('input', { type: 'text', id: 'mr-bname', maxlength: '120' }), bMail = h('input', { id: 'mr-bmail', type: 'email', maxlength: '120' });
   const otherRow = h('div', { class: 'mr-form', hidden: true }, frow('mr-bcpf', 'CPF no of the person', bCpf), frow('mr-bname', 'Name', bName), frow('mr-bmail', 'Their e-mail (optional, gets a copy)', bMail));
   [self, other].forEach((x) => x.addEventListener('change', () => { otherRow.hidden = !other.checked; }));
-  bCpf.addEventListener('change', async () => { if (!bCpf.value.trim()) return; try { const p = await get('/api/maint/person', { cpf: bCpf.value.trim() }); bName.value = person(p.name); if (p.email) bMail.value = p.email; } catch (e) { toast(e.message, 'warn'); } });
-  const mobile = h('input', { id: 'mr-mob', inputmode: 'tel', maxlength: '40' }), ext = h('input', { id: 'mr-ext', maxlength: '20' });
-  const email = h('input', { id: 'mr-mail', readonly: true, class: 'no-upper' });
+  bCpf.addEventListener('change', async () => { if (!bCpf.value.trim()) return; try { const p = await get('/api/maint/person', { cpf: bCpf.value.trim() }); bName.value = person(p.name); bMail.value = p.email || cpfMail(bCpf.value); } catch (e) { toast(e.message, 'warn'); } });
+  const mobile = h('input', { type: 'text', id: 'mr-mob', inputmode: 'tel', maxlength: '40' }), ext = h('input', { type: 'text', id: 'mr-ext', maxlength: '20' });
+  const email = h('input', { id: 'mr-mail', type: 'email', maxlength: '120' });
   const prob = h('select', { id: 'mr-pcat' }), prio = select('mr-prio', [['NORMAL', 'Normal'], ['HIGH', 'High'], ['CRITICAL', 'Critical / VIP']], 'NORMAL');
   const ptext = h('textarea', { id: 'mr-ptext', maxlength: '4000', rows: '4' });
-  const acc = h('div', { class: 'mr-checks' }), accOther = h('input', { id: 'mr-acco', maxlength: '300' });
+  const acc = h('div', { class: 'mr-checks' }), accOther = h('input', { type: 'text', id: 'mr-acco', maxlength: '300' });
   const cond = h('textarea', { id: 'mr-cond', maxlength: '2000', rows: '3' });
   const consent = h('input', { type: 'checkbox', checked: true });
   const photos = h('input', { id: 'mr-photos', type: 'file', accept: 'image/*', multiple: true });
@@ -159,7 +160,7 @@ function mountReceive(root) {
     const win = window.open('', '_blank');   // opened inside the click, so the browser does not block it; filled once the job no is known
     try {
       const r = await send('/api/maint/receive', { asset_key: asset.asset_key, brought_by: other.checked ? 'OTHER' : 'SELF', brought_cpf: bCpf.value, brought_name: bName.value, brought_email: bMail.value,
-        mobile: mobile.value, ext: ext.value, problem_cat: prob.value, problem_text: ptext.value, priority: prio.value,
+        mobile: mobile.value, ext: ext.value, owner_email: email.value, problem_cat: prob.value, problem_text: ptext.value, priority: prio.value,
         accessories: [...acc.querySelectorAll('input:checked')].map((x) => x.value), accessories_other: accOther.value, condition_text: cond.value, format_consent: consent.checked });
       const pics = await uploadPhotos(r.job_no, photos.files);
       if (win) win.location = docUrl(r.job_no, 'slip');
@@ -169,7 +170,7 @@ function mountReceive(root) {
   function doneDialog(r, pics) {
     const steps = ['Checked the required fields', 'Checked that the asset has no other open job', `Job no ${r.job_no} given and job card saved - status Received, by Helpdesk`,
       'Asset details and coverage saved on the job as they are today', 'Timeline and activity log updated', 'Receipt slip opened for printing (the slip file is not stored)',
-      r.mail.ok ? `Slip e-mailed to ${asset.owner_email}` : `Slip NOT e-mailed: ${r.mail.error} - use Resend on the job card`, pics ? `${pics} condition photo(s) saved` : null, 'Job moved to stage 2 - waiting for an engineer'].filter(Boolean);
+      r.mail.ok ? `Slip e-mailed to ${email.value}` : `Slip NOT e-mailed: ${r.mail.error} - use Resend on the job card`, pics ? `${pics} condition photo(s) saved` : null, 'Job moved to stage 2 - waiting for an engineer'].filter(Boolean);
     openModal({ title: `Job ${r.job_no} received`, body: h('ol', { class: 'tight' }, steps.map((s) => h('li', null, s))),
       actions: [{ label: 'Print slip again', onClick: () => { window.open(docUrl(r.job_no, 'slip'), '_blank', 'noopener'); return false; } }, { label: 'Open job card', primary: true, onClick: () => router.go('maint/job/' + r.job_no) }] });
   }
@@ -178,12 +179,12 @@ function mountReceive(root) {
     prioRow.querySelector('.hint').textContent = prioHint();
     out.replaceChildren(
       panel('1. Find the asset', { cls: 'span-12' }, h('div', { class: 'mr-form' }, h('div', { class: 'wide' }, frow('mr-find', 'Find by CPF no, host name or serial no', q, 'A CPF no can match several assets - you then pick one.')),
-        frow('mr-job', 'Job no (automatic)', h('input', { id: 'mr-job', readonly: true, value: 'Given when you click Receive' })), frow('mr-now', 'Received on (system date and time)', now),
-        frow('mr-rby', 'Received by', h('input', { id: 'mr-rby', readonly: true, value: 'Helpdesk' }))), found, card),
+        frow('mr-job', 'Job no (automatic)', h('input', { type: 'text', id: 'mr-job', readonly: true, value: 'Given when you click Receive' })), frow('mr-now', 'Received on (system date and time)', now),
+        frow('mr-rby', 'Received by', h('input', { type: 'text', id: 'mr-rby', readonly: true, value: 'Helpdesk' }))), found, card),
       panel('Who brought it', { cls: 'span-6' }, h('div', { class: 'radio-row', role: 'radiogroup', 'aria-label': 'Brought by', style: { display: 'flex', gap: '18px', marginBottom: '8px' } },
         h('label', null, self, ' Self (asset owner)'), h('label', null, other, ' Sent through someone')), otherRow,
         h('div', { class: 'mr-form' }, frow('mr-mob', 'Mobile no *', mobile), frow('mr-ext', 'Office ext', ext),
-          h('div', { class: 'wide' }, frow('mr-mail', "Owner's e-mail (automatic)", email, "Always the asset owner's CPF no @ongc.co.in - the receipt slip and every report go here.")))),
+          h('div', { class: 'wide' }, frow('mr-mail', "Owner's e-mail *", email, "Filled as the owner's CPF no @ongc.co.in - change it if needed. The receipt slip and every report go here.")))),
       panel('Problem and condition', { cls: 'span-6' }, h('div', { class: 'mr-form' }, frow('mr-pcat', 'Problem category *', prob), prioRow,
         h('div', { class: 'wide' }, frow('mr-ptext', 'Problem reported by the user *', ptext)), h('div', { class: 'wide' }, frow('mr-cond', 'Physical condition on receipt', cond)),
         h('div', { class: 'wide' }, frow('mr-photos', 'Condition photos (up to 4)', photos)))),
@@ -305,7 +306,7 @@ export function mountMaintJob(root) {
   function nocPanel() {
     const can = j.status !== 'CANCELLED' && (j.can.desk || j.can.work);
     if (!can) return panel('NOC ticket no', {}, h('p', { class: 'mono' }, j.noc_ticket || '—'));
-    const noc = h('input', { id: 'mr-noc', class: 'mono', maxlength: '60', value: j.noc_ticket || '', 'aria-label': 'NOC ticket no' });
+    const noc = h('input', { type: 'text', id: 'mr-noc', class: 'mono', maxlength: '60', value: j.noc_ticket || '', 'aria-label': 'NOC ticket no' });
     return panel('NOC ticket no', { hint: j.noc_ticket ? null : 'not entered yet' }, h('div', { class: 'mr-inline' }, noc,
       h('button', { class: 'btn', type: 'button', onClick: () => tryAct('noc', { noc_ticket: noc.value }, 'NOC ticket no saved') }, j.noc_ticket ? 'Update' : 'Save')),
     h('p', { class: 'hint' }, 'From the NOC ticketing system. Optional while the job is in progress - enter or correct it at any time, even after hand-over.'));
@@ -329,7 +330,7 @@ export function mountMaintJob(root) {
     const fault = select('mr-fault', j.lists.FAULT, j.fault_cat, 'Choose…');
     const route = select('mr-route', Object.entries(META.routes), j.repair_route, 'Choose…');
     const obs = h('textarea', { id: 'mr-obs', rows: '4', maxlength: '4000' }, j.observations || '');
-    const root_ = h('input', { id: 'mr-root', maxlength: '1000', value: j.root_cause || '' });
+    const root_ = h('input', { type: 'text', id: 'mr-root', maxlength: '1000', value: j.root_cause || '' });
     return panel('2. Diagnose', {}, top, h('hr', { class: 'mr-rule' }),
       h('div', { class: 'mr-form two' }, frow('mr-fault', `Fault category (${humanize(j.kind)}) *`, fault), frow('mr-route', 'Repair route *', route),
         h('div', { class: 'wide' }, frow('mr-obs', "Engineer's observations *", obs)), h('div', { class: 'wide' }, frow('mr-root', 'Root cause *', root_))),
@@ -363,8 +364,8 @@ export function mountMaintJob(root) {
   }
 
   function waitDialog(kind) {
-    const exp = h('input', { id: 'mr-exp', type: 'date' }), note = h('input', { id: 'mr-wnote', maxlength: '500' });
-    const vendor = h('input', { id: 'mr-vendor', maxlength: '120' }), docket = h('input', { id: 'mr-docket', maxlength: '80' });
+    const exp = h('input', { id: 'mr-exp', type: 'date' }), note = h('input', { type: 'text', id: 'mr-wnote', maxlength: '500' });
+    const vendor = h('input', { type: 'text', id: 'mr-vendor', maxlength: '120' }), docket = h('input', { type: 'text', id: 'mr-docket', maxlength: '80' });
     openModal({ title: kind === 'WITH_VENDOR' ? 'Send to vendor / OEM' : 'Awaiting part', lead: 'The owner is e-mailed a delay notice. The waiting time is counted separately in the turnaround.',
       body: h('div', null, kind === 'WITH_VENDOR' ? [frow('mr-vendor', 'Vendor / OEM *', vendor), frow('mr-docket', 'Docket / challan no', docket)] : null, frow('mr-exp', 'Expected by', exp), frow('mr-wnote', 'Note', note)),
       actions: [{ label: 'Back' }, { label: 'Save and notify owner', primary: true, onClick: () => act('wait', { kind, expected: exp.value, note: note.value, vendor: vendor.value, docket: docket.value }, META.status[kind]) }] });
@@ -372,9 +373,9 @@ export function mountMaintJob(root) {
 
   function partDialog() {
     const names = h('datalist', { id: 'mp-names' });
-    const part = h('input', { id: 'mp-part', maxlength: '200', list: 'mp-names', autocomplete: 'off', class: 'mr-caps' }), oldS = h('input', { id: 'mp-old', maxlength: '80' }), newS = h('input', { id: 'mp-new', maxlength: '80' });
+    const part = h('input', { type: 'text', id: 'mp-part', maxlength: '200', list: 'mp-names', autocomplete: 'off', class: 'mr-caps' }), oldS = h('input', { type: 'text', id: 'mp-old', maxlength: '80' }), newS = h('input', { type: 'text', id: 'mp-new', maxlength: '80' });
     const source = select('mp-src', META.sources.map((x) => [x, humanize(x)]), '', 'Choose…'), cov = select('mp-cov', Object.entries(META.coverage), s0(), 'Choose…');
-    const cost = h('input', { id: 'mp-cost', type: 'number', min: '0', step: '0.01' }), ref = h('input', { id: 'mp-ref', maxlength: '120' });
+    const cost = h('input', { id: 'mp-cost', type: 'number', min: '0', step: '0.01' }), ref = h('input', { type: 'text', id: 'mp-ref', maxlength: '120' });
     const disp = select('mp-disp', META.disposal.map((x) => [x, humanize(x)]), '', 'Choose…');
     const costRow = frow('mp-cost', 'Cost (Rs) *', cost); costRow.hidden = true;
     cov.addEventListener('change', () => { costRow.hidden = cov.value !== 'CHARGEABLE'; });
@@ -390,7 +391,7 @@ export function mountMaintJob(root) {
   }
 
   function voidPart(p) {
-    const r = h('input', { id: 'mp-void', maxlength: '300' });
+    const r = h('input', { type: 'text', id: 'mp-void', maxlength: '300' });
     openModal({ title: 'Wrong part line', lead: `"${p.part}" stays on record, marked as entered by mistake.`, body: frow('mp-void', 'Why is it wrong?', r),
       actions: [{ label: 'Back' }, { label: 'Mark as wrong', danger: true, onClick: () => act('part/void', { part_id: p.part_id, reason: r.value }, 'Line marked') }] });
   }
@@ -411,7 +412,7 @@ export function mountMaintJob(root) {
     const findings = h('textarea', { id: 'mr-find2', rows: '4', maxlength: '4000' });
     queueMicrotask(sync);
     return panel(`4. Testing (${humanize(j.kind)} checklist)`, {}, list, h('div', { class: 'mr-form', style: { marginTop: '12px' } }, h('div', { class: 'wide' }, frow('mr-find2', 'Test findings *', findings)),
-      frow('mr-tby', 'Tested by', h('input', { id: 'mr-tby', readonly: true, value: user()?.display_name ? person(user().display_name) : '' }))),
+      frow('mr-tby', 'Tested by', h('input', { type: 'text', id: 'mr-tby', readonly: true, value: user()?.display_name ? person(user().display_name) : '' }))),
     btns(h('button', { class: 'btn', type: 'button', onClick: () => tryAct('test', { result: 'FAIL', findings: findings.value, checks: Object.fromEntries(ans) }, 'Test failed - back to repair') }, 'Fail - back to repair'),
       passBtn = h('button', { class: 'btn cta', type: 'button', title: 'Not while a check is marked Fail', onClick: () => tryAct('test', { result: 'PASS', findings: findings.value, checks: Object.fromEntries(ans) }, 'Test passed') }, 'Pass - write closing report')));
   }
@@ -423,8 +424,8 @@ export function mountMaintJob(root) {
         : h('p', { class: 'muted' }, 'Written by the engineer after a passed test (or when the asset is not repairable).'), j.has_report ? btns(h('a', { class: 'btn', href: docUrl(j.job_no, 'report'), target: '_blank', rel: 'noopener' }, icon('document'), 'Open diagnosis report')) : null);
     }
     const outcome = select('mr-out', Object.entries(META.outcomes), j.test_result === 'PASS' ? 'REPAIRED' : j.repair_route === 'NOT_REPAIRABLE' ? 'NOT_REPAIRABLE' : '', 'Choose…');
-    const res = h('textarea', { id: 'mr-res', rows: '4', maxlength: '4000' }), adv = h('input', { id: 'mr-adv', maxlength: '1000' });
-    return panel('5. Closing - diagnosis report', {}, h('div', { class: 'mr-form' }, frow('mr-out', 'Final outcome *', outcome), frow('mr-tat', 'Turnaround (calculated)', h('input', { id: 'mr-tat', readonly: true, value: `${days(j.turnaround.total_s)} total · ${days(j.turnaround.net_s)} net` })),
+    const res = h('textarea', { id: 'mr-res', rows: '4', maxlength: '4000' }), adv = h('input', { type: 'text', id: 'mr-adv', maxlength: '1000' });
+    return panel('5. Closing - diagnosis report', {}, h('div', { class: 'mr-form' }, frow('mr-out', 'Final outcome *', outcome), frow('mr-tat', 'Turnaround (calculated)', h('input', { type: 'text', id: 'mr-tat', readonly: true, value: `${days(j.turnaround.total_s)} total · ${days(j.turnaround.net_s)} net` })),
       h('div', { class: 'wide' }, frow('mr-res', 'Resolution summary *', res)), h('div', { class: 'wide' }, frow('mr-adv', 'Advice to the user', adv))),
     btns(h('button', { class: 'btn cta', type: 'button', onClick: () => tryAct('close', { outcome: outcome.value, resolution: res.value, advice: adv.value }, 'Report saved and e-mailed') }, icon('send'), 'Close report and send')));
   }
@@ -437,20 +438,20 @@ export function mountMaintJob(root) {
     }
     if (!(j.can.desk && j.status === 'READY')) return panel('6. Hand over', {}, h('p', { class: 'muted' }, j.status === 'CANCELLED' ? 'Cancelled.' : 'The helpdesk hands the asset over once the closing report is done.'));
     const own = h('input', { type: 'radio', name: 'mr-to', checked: true }), oth = h('input', { type: 'radio', name: 'mr-to' });
-    const tCpf = h('input', { id: 'mr-tcpf', inputmode: 'numeric', maxlength: '10' }), tName = h('input', { id: 'mr-tname', readonly: true }), reason = h('input', { id: 'mr-treason', maxlength: '300' });
+    const tCpf = h('input', { type: 'text', id: 'mr-tcpf', inputmode: 'numeric', maxlength: '10' }), tName = h('input', { type: 'text', id: 'mr-tname', readonly: true }), reason = h('input', { type: 'text', id: 'mr-treason', maxlength: '300' });
     const otherRow = h('div', { class: 'mr-form', hidden: true }, frow('mr-tcpf', 'CPF no *', tCpf), frow('mr-tname', 'Name', tName), h('div', { class: 'wide' }, frow('mr-treason', 'Reason / authorised by owner *', reason)));
     [own, oth].forEach((x) => x.addEventListener('change', () => { otherRow.hidden = !oth.checked; }));
     tCpf.addEventListener('change', async () => { try { tName.value = person((await get('/api/maint/person', { cpf: tCpf.value.trim() })).name); } catch (e) { tName.value = ''; toast(e.message, 'warn'); } });
     const accBoxes = (j.accessories || []).map((a) => h('input', { type: 'checkbox', value: a, checked: true }));
-    const note = h('input', { id: 'mr-anote', maxlength: '500' });
+    const note = h('input', { type: 'text', id: 'mr-anote', maxlength: '500' });
     const checks = j.lists.HANDOVER.map((c) => h('input', { type: 'checkbox', value: c }));
     const fb = select('mr-fb', [['5', '5 - Excellent'], ['4', '4 - Good'], ['3', '3 - Fair'], ['2', '2 - Poor'], ['1', '1 - Very poor']], '', 'Not given');
-    const remarks = h('input', { id: 'mr-rem', maxlength: '500' });
+    const remarks = h('input', { type: 'text', id: 'mr-rem', maxlength: '500' });
     const desk = select('mr-desk', [['Helpdesk', 'Helpdesk']], 'Helpdesk');
     return panel('6. Hand over', {}, h('div', { style: { display: 'flex', gap: '18px', marginBottom: '8px' }, role: 'radiogroup', 'aria-label': 'Handed to' },
       h('label', null, own, ` Asset owner (${j.owner_name ? person(j.owner_name) : '—'})`), h('label', null, oth, " Someone else on the owner's behalf")), otherRow,
-    h('div', { class: 'mr-form' }, frow('mr-hon', 'Handed over on (system date and time)', h('input', { id: 'mr-hon', readonly: true, value: when(new Date().toISOString()) })),
-      frow('mr-heng', 'Engineer (assigned)', h('input', { id: 'mr-heng', readonly: true, value: j.engineer_key ? person(j.engineer_name || j.engineer_key) : '—' })), frow('mr-desk', 'Helpdesk', desk)),
+    h('div', { class: 'mr-form' }, frow('mr-hon', 'Handed over on (system date and time)', h('input', { type: 'text', id: 'mr-hon', readonly: true, value: when(new Date().toISOString()) })),
+      frow('mr-heng', 'Engineer (assigned)', h('input', { type: 'text', id: 'mr-heng', readonly: true, value: j.engineer_key ? person(j.engineer_name || j.engineer_key) : '—' })), frow('mr-desk', 'Helpdesk', desk)),
     h('div', { class: 'grid', style: { marginTop: '10px' } },
       h('div', { class: 'span-6' }, h('div', { class: 'flabel' }, 'Accessories returned (received at stage 1)'), accBoxes.length ? accBoxes.map((b) => checkOpt(b, b.value)) : h('p', { class: 'muted' }, 'None were received.'),
         frow('mr-anote', 'Note (required if something is not returned)', note)),
@@ -497,7 +498,7 @@ export function mountMaintLists(root) {
     try {
       const l = await get('/api/maint/lists', { kind, all: '1' });
       body.replaceChildren(h('div', { class: 'grid' }, Object.entries(NAMES).map(([key, title]) => {
-        const add = h('input', { maxlength: '120', 'aria-label': `New item for ${title}` });
+        const add = h('input', { type: 'text', maxlength: '120', 'aria-label': `New item for ${title}` });
         const save = (item, active) => send('/api/maint/lists', { kind, list: key, item, active }).then(() => { toast(active ? 'Saved' : 'Retired'); load(); }).catch(fail);
         return panel(title, { cls: 'span-6' }, h('ul', { class: 'tight' }, l[key].map((x) => h('li', { class: x.active ? null : 'faint' }, x.item, ' ',
           h('button', { class: 'btn ghost', type: 'button', onClick: () => save(x.item, !x.active) }, x.active ? 'Retire' : 'Bring back')))),

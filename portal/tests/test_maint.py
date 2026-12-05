@@ -183,8 +183,10 @@ def test_checklist_prints_in_list_order(monkeypatch):
 
 def test_owner_without_cpf_cannot_be_received_and_noc_can_be_set_after_hand_over(env):
     _asset(env["con"], "ZZMR-LT-9", serial="ZZSERIAL9", cpf=None)
-    with pytest.raises(Invalid):                                               # no CPF no = no mailbox for the slip
+    with pytest.raises(Invalid):                                               # no CPF no and nothing typed = no mailbox for the slip
         _receive("ZZMR-LT-9")
+    no = _receive("ZZMR-LT-9", owner_email="Someone.Else@ongc.co.in")         # the helpdesk may type or correct it
+    assert maint.job_detail(no, ADMIN)["owner_email"].lower() == "someone.else@ongc.co.in"
     assert maint.cpf_mail("072686") == "72686@ongc.co.in" and maint.cpf_mail("") is None and maint.cpf_mail("ABC") is None
 
 
