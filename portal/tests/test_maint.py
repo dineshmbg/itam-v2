@@ -171,3 +171,10 @@ def test_not_repairable_closes_without_a_test(env):
         maint.close(no, {"outcome": "REPAIRED", "resolution": "x"}, ADMIN)      # "repaired" still needs a passed test
     maint.close(no, {"outcome": "NOT_REPAIRABLE", "resolution": "Beyond economical repair"}, ADMIN)
     assert maint.job_detail(no, ADMIN)["status"] == "READY"
+
+
+def test_checklist_prints_in_list_order(monkeypatch):
+    # JSONB returns keys sorted by length; the report must follow the list as the engineer saw it
+    monkeypatch.setattr(maint, "lists", lambda kind: {"TEST": ["Powers on", "Wi-Fi", "Every key works"]})
+    assert maint._checklist_order("LAPTOP", {"Wi-Fi": "PASS", "Old retired check": "NA", "Every key works": "PASS", "Powers on": "FAIL"}) == \
+        ["Powers on", "Wi-Fi", "Every key works", "Old retired check"]

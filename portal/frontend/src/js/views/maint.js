@@ -143,7 +143,7 @@ function mountReceive(root) {
     if (!asset) { prob.replaceChildren(opt('', 'Find the asset first')); acc.replaceChildren(h('p', { class: 'muted' }, 'Find the asset first.')); return; }
     get('/api/maint/lists', { kind: asset.kind }).then((l) => {
       lists = l;
-      prob.replaceChildren(opt('', 'Choose…'), l.PROBLEM.map((x) => opt(x)));
+      prob.replaceChildren(opt('', 'Choose…'), ...l.PROBLEM.map((x) => opt(x)));
       acc.replaceChildren(...l.ACCESSORY.map((x) => checkOpt(h('input', { type: 'checkbox', value: x }), x)));
     }).catch(fail);
   }
@@ -156,14 +156,15 @@ function mountReceive(root) {
   async function submit() {
     if (!asset) { toast('Find the asset first.', 'bad'); q.focus(); return; }
     go.disabled = true;
+    const win = window.open('', '_blank');   // opened inside the click, so the browser does not block it; filled once the job no is known
     try {
       const r = await send('/api/maint/receive', { asset_key: asset.asset_key, brought_by: other.checked ? 'OTHER' : 'SELF', brought_cpf: bCpf.value, brought_name: bName.value, brought_email: bMail.value,
         mobile: mobile.value, ext: ext.value, owner_email: email.value, problem_cat: prob.value, problem_text: ptext.value, priority: prio.value,
         accessories: [...acc.querySelectorAll('input:checked')].map((x) => x.value), accessories_other: accOther.value, condition_text: cond.value, format_consent: consent.checked });
       const pics = await uploadPhotos(r.job_no, photos.files);
-      window.open(docUrl(r.job_no, 'slip'), '_blank', 'noopener');
+      if (win) win.location = docUrl(r.job_no, 'slip');
       doneDialog(r, pics);
-    } catch (e) { fail(e); } finally { go.disabled = false; }
+    } catch (e) { win?.close(); fail(e); } finally { go.disabled = false; }
   }
   function doneDialog(r, pics) {
     const steps = ['Checked the required fields', 'Checked that the asset has no other open job', `Job no ${r.job_no} given and job card saved - status Received, by Helpdesk`,
@@ -174,6 +175,7 @@ function mountReceive(root) {
   }
 
   meta().then(() => {
+    prioRow.querySelector('.hint').textContent = prioHint();
     out.replaceChildren(
       panel('1. Find the asset', { cls: 'span-12' }, h('div', { class: 'mr-form' }, h('div', { class: 'wide' }, frow('mr-find', 'Find by CPF no, host name or serial no', q, 'A CPF no can match several assets - you then pick one.')),
         frow('mr-job', 'Job no (automatic)', h('input', { id: 'mr-job', readonly: true, value: 'Given when you click Receive' })), frow('mr-now', 'Received on (system date and time)', now),
@@ -370,6 +372,7 @@ export function mountMaintJob(root) {
     const disp = select('mp-disp', META.disposal.map((x) => [x, humanize(x)]), '', 'Choose…');
     const costRow = frow('mp-cost', 'Cost (Rs) *', cost); costRow.hidden = true;
     cov.addEventListener('change', () => { costRow.hidden = cov.value !== 'CHARGEABLE'; });
+    part.addEventListener('change', () => { if (/(HDD|SSD|HARD ?DIS[KC]|DISK|NVME)/i.test(part.value)) disp.value = 'KEPT BY ONGC (DATA SECURITY)'; });
     function s0() { const c = j.snapshot.coverage; return c === 'OUT_OF_COVER' ? '' : c; }
     openModal({ title: 'Add a replaced part', lead: 'A faulty hard disk or SSD always stays with ONGC (data security).',
       body: h('div', { class: 'mr-form' }, h('div', { class: 'wide' }, frow('mp-part', 'Part *', part)), frow('mp-old', 'Old part serial', oldS), frow('mp-new', 'New part serial', newS), frow('mp-src', 'Source', source),
@@ -446,7 +449,7 @@ export function mountMaintJob(root) {
     btns(h('a', { class: 'btn', href: docUrl(j.job_no, 'report'), target: '_blank', rel: 'noopener' }, icon('document'), 'Diagnosis report'),
       h('button', { class: 'btn cta', type: 'button', onClick: () => confirmBox({ title: `Hand over and close job ${j.job_no}?`, lead: 'The hand-over note is made and the owner is e-mailed every report. The job then becomes read-only.', confirm: 'Hand over and close' })
         .then((ok) => ok && tryAct('handover', { to: oth.checked ? 'OTHER' : 'OWNER', to_cpf: tCpf.value, reason: reason.value, accessories_returned: accBoxes.filter((b) => b.checked).map((b) => b.value), accessories_note: note.value,
-          handover_checks: checks.filter((b) => b.checked).map((b) => b.value), feedback: fb.value, user_remarks: remarks.value, helpdesk: desk.value }, 'Handed over - job closed').then(() => { if (j?.has_handover) window.open(docUrl(j.job_no, 'handover'), '_blank', 'noopener'); })) }, icon('checkmark'), 'Hand over and close job')));
+          handover_checks: checks.filter((b) => b.checked).map((b) => b.value), feedback: fb.value, user_remarks: remarks.value, helpdesk: desk.value }, 'Handed over - job closed')) }, icon('checkmark'), 'Hand over and close job')));
   }
 
   load();

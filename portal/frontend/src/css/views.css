@@ -289,6 +289,7 @@
 .mr-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; }
 .mr-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 18px; }
 .mr-form .wide { grid-column: 1 / -1; }
+.mr-form[hidden] { display: none; }
 .mr-warn { border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); padding: 6px 12px; margin: 8px 0; font-size: 13px; }
 .mr-hit { cursor: pointer; }
 .mr-test { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--c-border); }

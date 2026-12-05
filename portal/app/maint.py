@@ -891,6 +891,12 @@ def slip_pdf(job):
     ], signatures=["Helpdesk", "User / bearer"])
 
 
+def _checklist_order(kind, tests):
+    """Checks in the list's own order (JSONB keeps keys sorted by length, not as entered); retired items go last."""
+    order = {t: i for i, t in enumerate(lists(kind)["TEST"])}
+    return sorted(tests, key=lambda t: order.get(t, len(order)))
+
+
 def report_pdf(job, parts, con=None):
     live = [p for p in parts if not p["void_reason"]]
     tests = job["test_checks"] or {}
@@ -907,9 +913,9 @@ def report_pdf(job, parts, con=None):
         blocks += [("h", "Actions taken"), ("t", ["When", "By", "Action"], [[_d(a["at"]), a["by_user"], a["text"]] for a in actions])]
     blocks += [("h", "Parts replaced"), ("t", ["Part", "Old serial", "New serial", "Covered under", "Ref", "Faulty part"],
                                          [[p["part"], p["old_serial"] or "-", p["new_serial"] or "-", COVERAGE[p["coverage"]] + (f" (Rs {p['cost']})" if p["cost"] is not None else ""),
-                                           p["ref"] or "-", (p["disposal"] or "-").capitalize()] for p in live]) if live else ("p", "No parts replaced.")]
+                                           p["ref"] or "-", (p["disposal"] or "-").capitalize().replace("ongc", "ONGC")] for p in live]) if live else ("p", "No parts replaced.")]
     if tests or job["test_findings"]:
-        blocks += [("h", "Testing"), ("t", ["Check", "Result"], [[k, {"PASS": "Pass", "FAIL": "Fail", "NA": "N/A"}[v]] for k, v in tests.items()]) if tests else ("p", ""),
+        blocks += [("h", "Testing"), ("t", ["Check", "Result"], [[k, {"PASS": "Pass", "FAIL": "Fail", "NA": "N/A"}[tests[k]]] for k in _checklist_order(job["kind"], tests)]) if tests else ("p", ""),
                    ("p", f"Findings: {job['test_findings'] or '-'} (tested by {job['tested_by'] or '-'}, {_d(job['tested_at'])})")]
     blocks += [("h", "Resolution"), ("p", job["resolution"] or "-")]
     if job["advice"]:
