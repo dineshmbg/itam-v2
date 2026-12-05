@@ -1,7 +1,9 @@
+import { get } from '../core/api.js';
 import { h, icon } from '../core/dom.js';
 import { proper } from '../core/case.js';
 import { date, dec, int, label as fieldLabel, person } from '../core/format.js';
 import { href } from '../core/router.js';
+import { maintAccess } from '../core/session.js';
 import { badge } from '../ui/badge.js';
 import { entity } from '../ui/hovercard.js';
 
@@ -94,5 +96,20 @@ export function renderDetail(ds, payload, ctx = {}) {
     if (!rows || !rows.length) return;
     out.push(h('div', { class: 'dsec rel' }, h('h3', null, `${title} (${rows.length})`), relTable(rows, cols, target)));
   });
+  if (ds === 'assets' && maintAccess() !== 'NONE') out.push(repairHistory(row.asset_key));
   return out;
+}
+
+// Maintenance Register jobs for this asset, filled in once loaded; the section stays empty (hidden) when there are none.
+function repairHistory(key) {
+  const sec = h('div', { class: 'dsec rel', hidden: true });
+  get('/api/maint/asset/' + encodeURIComponent(key)).then(({ rows }) => {
+    if (!rows.length) return;
+    sec.append(h('h3', null, `Repairs at the office (${rows.length})`), h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+      h('thead', null, h('tr', null, ['Job no', 'Received', 'Problem', 'Fault', 'Outcome', 'Status'].map((t) => h('th', null, t)))),
+      h('tbody', null, rows.map((r) => h('tr', null, h('td', null, h('a', { class: 'mono', href: '#/maint/job/' + r.job_no }, r.job_no)), h('td', null, date(r.received_at)),
+        h('td', null, r.problem_cat), h('td', null, r.fault_cat || ''), h('td', null, proper((r.outcome || '').replace(/_/g, ' '))), h('td', null, proper(r.status.replace(/_/g, ' '))))))))); 
+    sec.hidden = false;
+  }).catch(() => {});
+  return sec;
 }

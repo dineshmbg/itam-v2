@@ -19,6 +19,8 @@ export const hasLeadTools = () => !!me.has_lead_tools;
 /** A non-admin engineer individually granted into Calls/Inward/Outward/OEM RMA (see Manage user -> Module access). */
 export const callPartsAccess = () => (isAdmin() ? 'FULL' : me.user?.call_parts_access || 'NONE');
 export const hasCallPartsAccess = () => callPartsAccess() !== 'NONE';
+/** Maintenance Register: ADMIN, HELPDESK (counter staff), ENGINEER (own jobs) or NONE - see Manage user -> Module access. */
+export const maintAccess = () => (isAdmin() ? 'ADMIN' : me.user?.maint_access || 'NONE');
 export const state = () => me.state || null;
 export const current = () => me;
 export const onSession = (fn) => { subs.add(fn); return () => subs.delete(fn); };

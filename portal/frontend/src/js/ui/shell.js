@@ -19,6 +19,7 @@ const ALL_NAV = [
     ['registers/assets', 'Assets', 'data-table', false, 'assets'], ['registers/calls', 'Calls', 'catalog', 'parts', 'calls'], ['registers/inward', 'Inward', 'package', 'parts', 'spr'],
     ['registers/outward', 'Outward', 'box', 'parts', 'spr'], ['registers/rma', 'OEM RMA', 'tools', 'parts', 'spr'],
   ]],
+  ['Maintenance', [['maint', 'Repair register', 'tools', 'maint', 'spr'], ['maint/new', 'Receive asset', 'add', 'maint_desk', 'spr'], ['maint/reports', 'Repair reports', 'report', 'maint_desk', 'spr'], ['maint/lists', 'Repair lists', 'catalog', true, 'spr']]],
   ['People', [['registers/engineers', 'Engineers', 'user--avatar', false, 'eng']]],
   ['Preventive maintenance', [['pm', 'PM dashboard', 'analytics', false, 'pm'], ['pm/work', 'PM work orders', 'in-progress', false, 'pm'], ['pm/findings', 'PM findings', 'warning', false, 'pm'], ['registers/pm', 'PM worklist', 'checkmark--outline', false, 'pm'], ['pm/history', 'Past quarters', 'time', false, 'pm'], ['pm/cycles', 'Cycles and snapshots', 'calendar', 'lead', 'pm']]],
   ['Reports', [['reports', 'Report builder', 'report', false, 'rep'], ['reports/inventory', 'My inventory report', 'compare', false, 'rep'], ['reports/amc', 'AMC removals', 'close', false, 'rep']]],
@@ -99,7 +100,7 @@ export function buildShell(app) {
 
   clear(nav);
   NAV.forEach(([title, items]) => {
-    const shown = items.filter(([, , , adminOnly]) => !adminOnly || (adminOnly === 'strict' || adminOnly === 'lead_strict' ? session.isFullAdmin() : session.isAdmin()) || (adminOnly.startsWith?.('lead') && session.hasLeadTools()) || (adminOnly === 'parts' && session.hasCallPartsAccess()));
+    const shown = items.filter(([, , , adminOnly]) => !adminOnly || (adminOnly === 'strict' || adminOnly === 'lead_strict' ? session.isFullAdmin() : session.isAdmin()) || (adminOnly.startsWith?.('lead') && session.hasLeadTools()) || (adminOnly === 'parts' && session.hasCallPartsAccess()) || (adminOnly === 'maint' && session.maintAccess() !== 'NONE') || (adminOnly === 'maint_desk' && session.maintAccess() === 'HELPDESK'));
     if (!shown.length) return;
     nav.append(h('div', { class: 'nav-group' }, h('h2', null, title), shown.map(([path, label, ic, , mod]) =>
       h('a', { class: 'nav-item', href: '#/' + path, 'data-path': path, title: label, style: mod ? { '--mod-c': `var(--mod-${mod})` } : null }, h('span', { class: 'ico-wrap' }, icon(ic, 'lg')), h('span', null, label)))));

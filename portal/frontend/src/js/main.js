@@ -20,7 +20,7 @@ let view = null;
 let running = false;
 let lastPath = '';
 
-const TITLES = { pm: 'Preventive maintenance', cycles: 'PM cycles', history: 'Past quarters', work: 'PM work orders', wo: 'PM work order', findings: 'PM findings', checklists: 'PM checklists', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'reports/amc': 'AMC removals', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', monitoring: 'Monitoring', 'admin/monitoring': 'Monitoring setup', 'monitoring-alerts': 'Monitoring alerts', 'monitoring-inventory': 'Monitoring inventory', 'monitoring-scan': 'Network scanner', 'monitoring-topology': 'Network map', 'monitoring-retention': 'Data retention', 'monitoring-reports': 'Monitoring reports', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
+const TITLES = { maint: 'Maintenance register', 'maint/new': 'Receive asset', 'maint/job': 'Repair job card', 'maint/reports': 'Maintenance reports', 'maint/lists': 'Maintenance lists', pm: 'Preventive maintenance', cycles: 'PM cycles', history: 'Past quarters', work: 'PM work orders', wo: 'PM work order', findings: 'PM findings', checklists: 'PM checklists', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'reports/amc': 'AMC removals', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', monitoring: 'Monitoring', 'admin/monitoring': 'Monitoring setup', 'monitoring-alerts': 'Monitoring alerts', 'monitoring-inventory': 'Monitoring inventory', 'monitoring-scan': 'Network scanner', 'monitoring-topology': 'Network map', 'monitoring-retention': 'Data retention', 'monitoring-reports': 'Monitoring reports', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
   integrity: 'Data integrity', audit: 'Change log', users: 'Users and security', activity: 'Activity log' };
 
 // Views are loaded on demand so the first screen stays small.
@@ -40,6 +40,11 @@ const VIEWS = {
   'pm/checklists': () => import('./views/pm-checklists.js').then((m) => m.mountPmChecklists),
   reports: () => import('./views/reports.js').then((m) => m.mountReports),
   'reports/inventory': () => import('./views/inventory-mine.js').then((m) => m.mountInventoryMine),
+  maint: () => import('./views/maint.js').then((m) => m.mountMaintRegister),
+  'maint/new': () => import('./views/maint.js').then((m) => m.mountMaintJob),
+  'maint/job': () => import('./views/maint.js').then((m) => m.mountMaintJob),
+  'maint/reports': () => import('./views/maint.js').then((m) => m.mountMaintReports),
+  'maint/lists': () => import('./views/maint.js').then((m) => m.mountMaintLists),
   'reports/amc': () => import('./views/amc-mine.js').then((m) => m.mountAmcMine),
   'admin/amc-requests': () => import('./views/amc-requests.js').then((m) => m.mountAmcRequests),
   'admin/amc': () => import('./views/amc-basket.js').then((m) => m.mountAmcPick),

@@ -130,6 +130,8 @@ export function mountUsers(root) {
     eng.value = u.engineer_key || '';
     const parts = h('select', { id: 'u-parts' }, [['NONE', 'No access'], ['READ', 'Read-only'], ['FULL', 'Full access (view, add, edit)']].map(([v, t]) => h('option', { value: v }, t)));
     parts.value = u.call_parts_access || 'NONE';
+    const maint = h('select', { id: 'u-maint' }, [['NONE', 'No access'], ['ENGINEER', 'Engineer (own repair jobs)'], ['HELPDESK', 'Helpdesk (receive, assign, hand over)']].map(([v, t]) => h('option', { value: v }, t)));
+    maint.value = u.maint_access || 'NONE';
     const assetAccess = h('select', { id: 'u-assets' }, [['NONE', 'No extra access - their own assigned assets only'], ['READ', 'View the whole fleet (dashboard, register, reports) - no editing'], ['FULL', 'View the whole fleet, and edit / add / archive any asset']].map(([v, t]) => h('option', { value: v }, t)));
     assetAccess.value = u.asset_access || 'NONE';
     const ext = h('input', { type: 'checkbox', id: 'u-ext' }); ext.checked = !!u.extended_access;
@@ -150,11 +152,12 @@ export function mountUsers(root) {
       body: h('div', null, f('u-name', 'User name', username), f('u-full', 'Full name', name), f('u-mail', 'E-mail (for notifications)', email),
         h('div', { class: 'frow' }, h('span', { class: 'flabel' }, 'Group'), role), f('u-eng', 'Linked engineer (optional)', eng),
         f('u-parts', 'Calls / Inward / Outward / OEM RMA access', parts, 'For a User account only - an administrator already has full access to every register.'),
+        f('u-maint', 'Maintenance register (repairs)', maint, 'Helpdesk receives assets and hands them over; an engineer works only on jobs assigned to them. Administrators have it all.'),
         f('u-assets', 'Asset dashboard / register / reports access', assetAccess, 'Independent of Extended access below - never grants Engineers, PM, or editing beyond Assets on its own.'), extWrap,
         u.role_locked ? h('p', { class: 'hint' }, 'Group set here by hand - Sync from roster keeps it.') : null, activeRow, extra),
       actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async () => {
         const g = role.querySelector('input:checked').value;
-        await send('/api/admin/users/update', { user_id: u.user_id, display_name: name.value, email: email.value, role: g, active: active.checked, engineer_key: eng.value, call_parts_access: parts.value, asset_access: assetAccess.value, extended_access: !lead && g === 'USER' && ext.checked });
+        await send('/api/admin/users/update', { user_id: u.user_id, display_name: name.value, email: email.value, role: g, active: active.checked, engineer_key: eng.value, call_parts_access: parts.value, maint_access: maint.value, asset_access: assetAccess.value, extended_access: !lead && g === 'USER' && ext.checked });
         toast('User saved'); await load();
       } }],
     });

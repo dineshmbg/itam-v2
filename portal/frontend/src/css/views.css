@@ -282,3 +282,16 @@
 .ns-match li { margin-bottom: 8px; }
 @media (max-width: 900px) { .ns-filters { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .ns-filters, .ns-form { grid-template-columns: 1fr; } }
+
+/* Maintenance Register (views/maint.js) */
+.wo-stepper.mr-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.wo-stepper.mr-steps li { cursor: pointer; }
+.mr-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; }
+.mr-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 18px; }
+.mr-form .wide { grid-column: 1 / -1; }
+.mr-warn { border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); padding: 6px 12px; margin: 8px 0; font-size: 13px; }
+.mr-hit { cursor: pointer; }
+.mr-test { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--c-border); }
+.mr-photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.mr-photos img { width: 120px; height: 90px; object-fit: cover; border: 1px solid var(--c-border); border-radius: var(--r-1); }
+@media (max-width: 1100px) { .wo-stepper.mr-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

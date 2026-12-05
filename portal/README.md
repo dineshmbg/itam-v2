@@ -990,3 +990,55 @@ The portal and its database share one physical host, so if that host dies nothin
 - **Restore drill:** `python portal/db/restore_drill.py` (or `check.ps1 -Drill`) now also compares the monitoring schema's tables, functions and retention policy. `--keep` leaves the scratch database for you to drop.
 - Full results, threat model, standards table and the real-versus-simulated list: `docs/monitoring-portal/09-hardening-and-final-report.md`.
 
+
+## Maintenance Register - repairs at the office (2026-12-05)
+
+A job card for every asset brought to the office for repair, from the helpdesk counter back to the user. It is a
+separate module from Inward / Outward / OEM RMA and from Calls. The approved flow is in
+`samples/Maintenance_Register_Demo.html`, which is git-ignored and kept on the dev PC only. The code is in
+`app/maint.py` (rules, PDFs, e-mail), `app/routes_maint.py` and `frontend/src/js/views/maint.js`. The tests are in
+`tests/test_maint.py`.
+
+- **Menu "Maintenance":**
+  - Repair register.
+  - Receive asset (helpdesk).
+  - Repair reports (helpdesk).
+  - Repair lists (administrators).
+  - The asset's detail window also shows its repair history.
+- **Access** (Manage user → "Maintenance register (repairs)", off by default):
+  - **Helpdesk** receives assets, assigns engineers and hands assets over.
+  - **Engineer** sees and works only the jobs assigned to them.
+  - Administrators have both, plus mark report reviewed, cancel, reopen and edit the lists.
+- **Six stages:**
+  1. Receive.
+  2. Diagnose.
+  3. Repair.
+  4. Test.
+  5. Close report.
+  6. Hand over.
+  - Status: Received → Diagnosis → Repair (⇄ Awaiting part / With vendor) → Testing → Ready → Handed over. Any open job can be Cancelled.
+- **Job no:** `MR-YYYY-NNNN`, by calendar year, restarting at 0001 every 1 January. It is given inside the save under a lock,
+  so there are no gaps and no duplicates. Only one open job is allowed per asset.
+- **Lookup:** find the asset by CPF no, host name or serial no (asset key / CI no also work).
+  - Switches, UPS and other non-desktop types are refused.
+  - The asset details and coverage are frozen on the job at receipt.
+  - If the asset has had 2+ jobs in 90 days, or its cover ends within 30 days, a warning is shown.
+- **Lists depend on the asset type** (Desktop / Laptop / Server / Printer / Scanner): problem categories, accessories, fault
+  categories, test checklist and hand-over checks. Administrators can add or retire items; a retired item stays on old jobs.
+- **NOC ticket no** comes from the outside NOC system. It is blank at receipt, can be entered at any stage, and is required to close.
+- **Parts:** each part is recorded as Warranty, AMC, Stock or Chargeable; cost is recorded only on Chargeable parts. A faulty HDD/SSD
+  must be "Kept by ONGC (data security)". A wrong line is marked as entered by mistake, never deleted.
+- **E-mails** go through the portal's mailer:
+  - Receipt slip when the asset is received.
+  - Delay notice when a job is set to awaiting part or with vendor.
+  - Diagnosis report when the job is closed.
+  - All reports when the asset is handed over.
+  - A daily reminder when the asset is not collected 3 days after it is Ready.
+  - The owner's e-mail is typed at receipt; the HR master has none, so it is remembered from that CPF's last job.
+  - A failed e-mail never blocks or undoes the job. It is written on the timeline with a **Resend** button.
+- **Documents (PDF):**
+  - The receipt slip is made on demand and never stored.
+  - The diagnosis report and the hand-over note are stored on the job.
+- **Turnaround** is shown both as total time and net of time spent waiting for parts or the vendor. Target days by priority:
+  Normal 5, High 2, Critical 1.
+- **Text case:** free text is stored as typed. The maint tables are not on the UPPER CASE triggers.
