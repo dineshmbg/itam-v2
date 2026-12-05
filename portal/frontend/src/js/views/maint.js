@@ -94,7 +94,7 @@ function mountReceive(root) {
   root.append(h('div', { class: 'page', 'data-mod': 'spr' }, pageHead('Receive asset', 'Helpdesk: find the asset, then fill in who brought it and the problem. The job no is given when you click Receive.',
     [h('a', { class: 'btn', href: '#/maint' }, icon('arrow--left', 'sm'), 'Register')]), out));
 
-  const q = h('input', { id: 'mr-find', type: 'text', class: 'no-upper', placeholder: 'CPF no, name, host name or serial no', autocomplete: 'off' });
+  const q = h('input', { id: 'mr-find', type: 'text', class: 'no-upper', placeholder: 'CPF no, name, host name or serial no (desktop, workstation, printer, UPS, scanner)', autocomplete: 'off' });
   const found = h('div'), card = h('div');
   const now = h('input', { type: 'text', id: 'mr-now', readonly: true, value: when(new Date().toISOString()) });
   const clock = setInterval(() => { now.value = when(new Date().toISOString()); }, 30000);
@@ -111,8 +111,8 @@ function mountReceive(root) {
   async function pick(term) {
     closePop();
     try {
-      const { rows } = await get('/api/maint/lookup', { q: term });
-      if (!rows.length) { found.replaceChildren(h('p', { class: 'muted' }, `No asset found for "${term}". Check the number, or look in Assets.`)); return; }
+      const { rows, note } = await get('/api/maint/lookup', { q: term });
+      if (!rows.length) { found.replaceChildren(note ? h('div', { class: 'mr-warn' }, note) : h('p', { class: 'muted' }, `No asset found for "${term}". Check the number, or look in Assets.`)); return; }
       if (rows.length === 1) { found.replaceChildren(); choose(rows[0]); return; }
       found.replaceChildren(h('p', { class: 'muted' }, `${rows.length} assets match - pick the one brought in:`), h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('tbody', null,
         rows.map((r) => h('tr', { class: 'mr-hit', onClick: () => { found.replaceChildren(); choose(r); } }, h('td', { class: 'mono' }, r.asset_key), h('td', null, humanize(r.asset_type)),
@@ -534,7 +534,7 @@ export function mountMaintReports(root) {
 export function mountMaintLists(root) {
   let kind = 'DESKTOP';
   const body = h('div');
-  const pick = select('ml-kind', ['DESKTOP', 'LAPTOP', 'SERVER', 'PRINTER', 'SCANNER'].map((k) => [k, humanize(k)]), kind);
+  const pick = select('ml-kind', ['DESKTOP', 'PRINTER', 'UPS', 'SCANNER', 'LAPTOP', 'SERVER'].map((k) => [k, humanize(k)]), kind);
   pick.addEventListener('change', () => { kind = pick.value; load(); });
   root.append(h('div', { class: 'page', 'data-mod': 'spr' }, pageHead('Maintenance lists', 'Problem categories, accessories, faults, test checklist and hand-over checks for each asset type. A retired item stays on old jobs.',
     [pick, h('a', { class: 'btn', href: '#/maint' }, icon('arrow--left', 'sm'), 'Register')]), body));

@@ -16,7 +16,7 @@ OTHER = {"username": "T_OTHER", "role": "USER", "maint_access": "ENGINEER", "eng
 NOBODY = {"username": "T_NONE", "role": "USER", "maint_access": "NONE", "engineer_key": ENG}
 
 
-def _asset(con, key, cls="LAPTOP", typ="LAPTOP", cover="WRTY", ends=TODAY + dt.timedelta(days=400), serial=None, host=None, cpf=999001):
+def _asset(con, key, cls="DESKTOP", typ="OFFICE LAPTOP", cover="WRTY", ends=TODAY + dt.timedelta(days=400), serial=None, host=None, cpf=999001):
     con.execute("""INSERT INTO asset (snapshot_date, asset_key, ci_no, asset_class, asset_type, record_level, is_current, first_seen_date, last_seen_date,
                      serial_no, hostname, cpf_no, user_name, cover_type, cover_expiry_date, engineer_name, make, model)
                    VALUES (%s,%s,%s,%s,%s,'ASSET',1,%s,%s,%s,%s,%s,'TEST OWNER',%s,%s,%s,'HP','ELITEBOOK 840')""",
@@ -54,24 +54,32 @@ def test_kind_of_maps_register_classes():
     assert maint.kind_of({"asset_class": "WORKSTATION", "asset_type": "WORKSTATION"}) == "DESKTOP"
     assert maint.kind_of({"asset_class": "PRINTER", "asset_type": "PRINTER"}) == "PRINTER"
     assert maint.kind_of({"asset_class": "SWITCH", "asset_type": "L2 SWITCH"}) is None
+    assert maint.kind_of({"asset_class": "UPS", "asset_type": "UPS"}) == "UPS"
+    for cls in ("LAPTOP", "SERVER"):                                  # only desktop/workstation/printer/UPS/scanner classes are handled
+        assert maint.kind_of({"asset_class": cls, "asset_type": cls}) is None
 
 
 def test_lookup_finds_by_serial_host_and_cpf_and_flags_uncovered_types(env):
     assert [r["asset_key"] for r in maint.lookup("zzserial1", DESK)["rows"]] == ["ZZMR-LT-1"]
     assert [r["asset_key"] for r in maint.lookup("ZZHOST1", DESK)["rows"]] == ["ZZMR-LT-1"]
     keys = {r["asset_key"]: r for r in maint.lookup("999001", DESK)["rows"]}
-    assert {"ZZMR-LT-1", "ZZMR-PR-1", "ZZMR-SW-1"} <= set(keys)
-    assert keys["ZZMR-SW-1"]["blocked"] and not keys["ZZMR-LT-1"]["blocked"]
+    assert {"ZZMR-LT-1", "ZZMR-PR-1"} <= set(keys) and "ZZMR-SW-1" not in keys     # a switch is not listed at all
+    assert not keys["ZZMR-LT-1"]["blocked"] and keys["ZZMR-LT-1"]["kind"] == "LAPTOP"     # desktop-class office laptop keeps laptop lists
+    assert "switch" in maint.lookup("ZZMR-SW-1", DESK)["note"]
     assert keys["ZZMR-PR-1"]["coverage"] == "AMC" and keys["ZZMR-LT-1"]["coverage"] == "WARRANTY"
 
 
 def test_suggest_lists_people_by_cpf_or_name_and_assets_by_serial(env):
     s = maint.suggest("99900", DESK)
-    assert {"cpf": "999001", "name": "TEST OWNER", "n": 3} in s["people"]
+    assert {"cpf": "999001", "name": "TEST OWNER", "n": 2} in s["people"]
     assert maint.suggest("test own", DESK)["people"][0]["cpf"] == "999001"
     assert [a["asset_key"] for a in maint.suggest("zzseria", DESK)["assets"]] == ["ZZMR-LT-1"]
     assert maint.suggest("z", DESK) == {"people": [], "assets": []}
     assert maint.suggest("%%", DESK)["assets"] == []                 # LIKE wildcards are matched literally
+    _asset(env["con"], "ZZMR-LP-1", cls="LAPTOP", typ="LAPTOP", serial="ZZLAPSER1", cpf=999002)
+    assert maint.suggest("zzlapser", DESK)["assets"] == [] and maint.suggest("999002", DESK)["people"] == []
+    r = maint.lookup("ZZLAPSER1", DESK)
+    assert r["rows"] == [] and "laptop" in r["note"]
 
 
 def test_receive_numbers_jobs_without_gaps_and_only_lists_of_the_asset_type(env):

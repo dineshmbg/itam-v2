@@ -1022,7 +1022,9 @@ separate module from Inward / Outward / OEM RMA and from Calls. The approved flo
 - **Lookup:** find the asset by CPF no, host name or serial no (asset key / CI no also work). Results show while typing
   (`GET /api/maint/suggest`, from 2 characters, part matches): people as "CPF no - name" (part of the CPF no or name),
   assets as "asset id - type - make/model" (part of the serial no, host name or asset id); arrow keys + Enter pick one.
-  - Switches, UPS and other non-desktop types are refused.
+  - Only register classes DESKTOP, WORKSTATION, PRINTER, UPS and SCANNER are listed or received (user's rule, 12-05).
+    Class LAPTOP, SERVER, switches and the rest are left out; typing one in full shows why. A DESKTOP-class "Office laptop"
+    is listed and uses the laptop checklists. UPS has its own starter lists; LAPTOP/SERVER lists stay for older jobs.
   - The asset details and coverage are frozen on the job at receipt.
   - If the asset has had 2+ jobs in 90 days, or its cover ends within 30 days, a warning is shown.
 - **Lists depend on the asset type** (Desktop / Laptop / Server / Printer / Scanner): problem categories, accessories, fault

@@ -21,7 +21,10 @@ import re
 from . import auth, db, mailer
 from .edit import Conflict, Invalid, NotFound, _rows
 
-KINDS = ("DESKTOP", "LAPTOP", "SERVER", "PRINTER", "SCANNER")
+KINDS = ("DESKTOP", "LAPTOP", "SERVER", "PRINTER", "SCANNER", "UPS")   # checklist sets; LAPTOP/SERVER stay for older jobs
+# only assets of these register classes are found and received (user's rule, 12-05); a DESKTOP-class office laptop keeps the laptop lists
+RECEIVE_CLASSES = ("DESKTOP", "WORKSTATION", "PRINTER", "UPS", "SCANNER")
+NOT_COVERED = "This asset class is not handled by the Maintenance Register (desktops, workstations, printers, UPS and scanners only)."
 LISTS = ("PROBLEM", "ACCESSORY", "FAULT", "TEST", "HANDOVER")
 STATUS = {"RECEIVED": "Received", "DIAGNOSIS": "Under diagnosis", "REPAIR": "Under repair", "AWAITING_PART": "Awaiting part", "WITH_VENDOR": "With vendor",
           "TESTING": "Testing", "READY": "Ready for hand over", "HANDED_OVER": "Handed over", "CANCELLED": "Cancelled"}
@@ -124,6 +127,12 @@ STARTER = {
         "FAULT": ["Feed roller / ADF", "Image sensor", "Lamp", "Glass", "Main board", "Driver / software", "No fault found"],
         "TEST": ["Flatbed scan clean", "ADF 20 sheets, no misfeed", "Duplex scan", "Resolution check", "Scan to user PC", "No lines or streaks"],
         "HANDOVER": ["Sample scan shown to user", "Driver installed on user PC", "Asset tag intact"]},
+    "UPS": {
+        "PROBLEM": ["No output", "Battery backup low", "Continuous beeping / alarm", "Not switching on", "Overload", "Not charging", "Burning smell / noise", "Display / panel fault", "Other"],
+        "ACCESSORY": ["Power cord", "Output cables", "External battery pack", "Communication cable"],
+        "FAULT": ["Battery", "Inverter board", "Charger board", "Relay", "Fan", "Display / panel", "MOSFET / power section", "Fuse", "No fault found"],
+        "TEST": ["Output voltage within limits", "Switches to battery on mains failure", "Backup time at load", "Battery charges", "No alarm or fault LED", "Overload cut-off works", "2-hour load run"],
+        "HANDOVER": ["Installed and load connected", "Backup shown to user", "Asset tag intact"]},
 }
 
 
@@ -183,6 +192,8 @@ def _need_work(u, job):
 # ---------------------------------------------------------------- helpers
 def kind_of(row):
     t, c = (row.get("asset_type") or "").upper(), (row.get("asset_class") or "").upper()
+    if c not in RECEIVE_CLASSES:
+        return None
     if t in ("LAPTOP", "OFFICE LAPTOP", "TABLET") or c == "LAPTOP":
         return "LAPTOP"
     if c in ("DESKTOP", "WORKSTATION"):
@@ -277,14 +288,18 @@ def lookup(q, u):
     q = re.sub(r"\s+", "", str(q or "")).upper()
     if len(q) < 3:
         return {"rows": []}
-    params = [q, q, q, q]
+    params = [list(RECEIVE_CLASSES), q, q, q, q]
     cpf_sql = ""
     if q.isdigit():
         cpf_sql = " OR cpf_no = %s"
         params.append(int(q))
     rows = db.query("SELECT asset_key, ci_no, asset_class, asset_type, make, model, serial_no, hostname, cpf_no, user_name, user_designation, user_mobile, user_department, "
                     "location_code, floor_area, room, engineer_name, cover_type, cover_expiry_date FROM asset WHERE is_current = 1 AND record_level = 'ASSET' "
-                    "AND (upper(serial_no) = %s OR upper(hostname) = %s OR upper(asset_key) = %s OR upper(ci_no::text) = %s" + cpf_sql + ") ORDER BY asset_class, asset_key LIMIT 50", params)
+                    "AND asset_class = ANY(%s) AND (upper(serial_no) = %s OR upper(hostname) = %s OR upper(asset_key) = %s OR upper(ci_no::text) = %s" + cpf_sql + ") ORDER BY asset_class, asset_key LIMIT 50", params)
+    if not rows:
+        other = db.one("SELECT asset_key, asset_class FROM asset WHERE is_current = 1 AND record_level = 'ASSET' AND (upper(serial_no) = %s OR upper(hostname) = %s "
+                       "OR upper(asset_key) = %s OR upper(ci_no::text) = %s" + cpf_sql + ") LIMIT 1", params[1:])
+        return {"rows": [], "note": f"{other['asset_key']} is a {other['asset_class'].lower().replace('_', ' ')}. {NOT_COVERED}" if other else None}
     out = []
     today = dt.date.today()
     for r in rows:
@@ -299,7 +314,7 @@ def lookup(q, u):
         if cov != "OUT_OF_COVER" and r["cover_expiry_date"] and (r["cover_expiry_date"] - today).days <= 30:
             warn.append(f"{COVERAGE[cov]} cover ends on {r['cover_expiry_date']:%d-%m-%Y}.")
         out.append({**r, "kind": k, "coverage": cov, "open_job": open_job, "history": hist, "warnings": warn, "owner_email": cpf_mail(r["cpf_no"]),
-                    "blocked": None if k else "This asset type is not covered by the Maintenance Register (desktops, workstations, laptops, servers, printers and scanners only)."})
+                    "blocked": None if k else NOT_COVERED})
     return {"rows": out}
 
 
@@ -310,12 +325,12 @@ def suggest(q, u):
     if len(q) < 2:
         return {"people": [], "assets": []}
     like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-    base = "FROM asset WHERE is_current = 1 AND record_level = 'ASSET' "
+    base = "FROM asset WHERE is_current = 1 AND record_level = 'ASSET' AND asset_class = ANY(%s) "
     people = db.query("SELECT cpf_no::text AS cpf, max(user_name) AS name, count(*)::int AS n " + base +
                       "AND cpf_no > 0 AND (cpf_no::text LIKE %s OR upper(user_name) LIKE %s) GROUP BY cpf_no ORDER BY max(user_name), cpf_no LIMIT 10",
-                      [like.lstrip("%"), like])
+                      [list(RECEIVE_CLASSES), like.lstrip("%"), like])
     assets = db.query("SELECT asset_key, asset_type, make, model, serial_no, hostname " + base +
-                      "AND (upper(serial_no) LIKE %s OR upper(hostname) LIKE %s OR upper(asset_key) LIKE %s) ORDER BY asset_key LIMIT 10", [like, like, like])
+                      "AND (upper(serial_no) LIKE %s OR upper(hostname) LIKE %s OR upper(asset_key) LIKE %s) ORDER BY asset_key LIMIT 10", [list(RECEIVE_CLASSES), like, like, like])
     return {"people": people, "assets": assets}
 
 
@@ -352,7 +367,7 @@ def receive(b, u):
         raise Invalid("Enter the owner's e-mail - this asset has no owner CPF no in the register.", {"owner_email": "required"})
     kind = kind_of(row)
     if not kind:
-        raise Invalid("This asset type is not covered by the Maintenance Register.", {"asset_key": "type not covered"})
+        raise Invalid(NOT_COVERED, {"asset_key": "class not covered"})
     allowed = set(lists(kind)["ACCESSORY"])
     acc = [a for a in (b.get("accessories") or []) if a in allowed]
     if cat not in lists(kind)["PROBLEM"]:
