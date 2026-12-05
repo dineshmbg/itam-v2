@@ -122,7 +122,7 @@ function mountReceive(root) {
     card.replaceChildren(h('div', { class: 'kv compact' }, kv.map(([k, v]) => [h('div', { class: 'k' }, k), h('div', { class: 'v' }, v)])),
       ...r.warnings.map((w) => h('div', { class: 'mr-warn' }, icon('warning'), ' ', w)));
     mobile.value = r.user_mobile || '';
-    email.value = r.owner_email || '';
+    email.value = r.owner_email || 'No owner CPF no on this asset - put the owner on the asset first';
     refreshLists();
   }
 
@@ -132,7 +132,7 @@ function mountReceive(root) {
   [self, other].forEach((x) => x.addEventListener('change', () => { otherRow.hidden = !other.checked; }));
   bCpf.addEventListener('change', async () => { if (!bCpf.value.trim()) return; try { const p = await get('/api/maint/person', { cpf: bCpf.value.trim() }); bName.value = person(p.name); if (p.email) bMail.value = p.email; } catch (e) { toast(e.message, 'warn'); } });
   const mobile = h('input', { id: 'mr-mob', inputmode: 'tel', maxlength: '40' }), ext = h('input', { id: 'mr-ext', maxlength: '20' });
-  const email = h('input', { id: 'mr-mail', type: 'email', maxlength: '120' });
+  const email = h('input', { id: 'mr-mail', readonly: true, class: 'no-upper' });
   const prob = h('select', { id: 'mr-pcat' }), prio = select('mr-prio', [['NORMAL', 'Normal'], ['HIGH', 'High'], ['CRITICAL', 'Critical / VIP']], 'NORMAL');
   const ptext = h('textarea', { id: 'mr-ptext', maxlength: '4000', rows: '4' });
   const acc = h('div', { class: 'mr-checks' }), accOther = h('input', { id: 'mr-acco', maxlength: '300' });
@@ -159,7 +159,7 @@ function mountReceive(root) {
     const win = window.open('', '_blank');   // opened inside the click, so the browser does not block it; filled once the job no is known
     try {
       const r = await send('/api/maint/receive', { asset_key: asset.asset_key, brought_by: other.checked ? 'OTHER' : 'SELF', brought_cpf: bCpf.value, brought_name: bName.value, brought_email: bMail.value,
-        mobile: mobile.value, ext: ext.value, owner_email: email.value, problem_cat: prob.value, problem_text: ptext.value, priority: prio.value,
+        mobile: mobile.value, ext: ext.value, problem_cat: prob.value, problem_text: ptext.value, priority: prio.value,
         accessories: [...acc.querySelectorAll('input:checked')].map((x) => x.value), accessories_other: accOther.value, condition_text: cond.value, format_consent: consent.checked });
       const pics = await uploadPhotos(r.job_no, photos.files);
       if (win) win.location = docUrl(r.job_no, 'slip');
@@ -169,7 +169,7 @@ function mountReceive(root) {
   function doneDialog(r, pics) {
     const steps = ['Checked the required fields', 'Checked that the asset has no other open job', `Job no ${r.job_no} given and job card saved - status Received, by Helpdesk`,
       'Asset details and coverage saved on the job as they are today', 'Timeline and activity log updated', 'Receipt slip opened for printing (the slip file is not stored)',
-      r.mail.ok ? `Slip e-mailed to ${email.value}` : `Slip NOT e-mailed: ${r.mail.error} - use Resend on the job card`, pics ? `${pics} condition photo(s) saved` : null, 'Job moved to stage 2 - waiting for an engineer'].filter(Boolean);
+      r.mail.ok ? `Slip e-mailed to ${asset.owner_email}` : `Slip NOT e-mailed: ${r.mail.error} - use Resend on the job card`, pics ? `${pics} condition photo(s) saved` : null, 'Job moved to stage 2 - waiting for an engineer'].filter(Boolean);
     openModal({ title: `Job ${r.job_no} received`, body: h('ol', { class: 'tight' }, steps.map((s) => h('li', null, s))),
       actions: [{ label: 'Print slip again', onClick: () => { window.open(docUrl(r.job_no, 'slip'), '_blank', 'noopener'); return false; } }, { label: 'Open job card', primary: true, onClick: () => router.go('maint/job/' + r.job_no) }] });
   }
@@ -183,7 +183,7 @@ function mountReceive(root) {
       panel('Who brought it', { cls: 'span-6' }, h('div', { class: 'radio-row', role: 'radiogroup', 'aria-label': 'Brought by', style: { display: 'flex', gap: '18px', marginBottom: '8px' } },
         h('label', null, self, ' Self (asset owner)'), h('label', null, other, ' Sent through someone')), otherRow,
         h('div', { class: 'mr-form' }, frow('mr-mob', 'Mobile no *', mobile), frow('mr-ext', 'Office ext', ext),
-          h('div', { class: 'wide' }, frow('mr-mail', "Owner's e-mail *", email, 'The receipt slip and every report go here. Filled from this person\'s last job when known.')))),
+          h('div', { class: 'wide' }, frow('mr-mail', "Owner's e-mail (automatic)", email, "Always the asset owner's CPF no @ongc.co.in - the receipt slip and every report go here.")))),
       panel('Problem and condition', { cls: 'span-6' }, h('div', { class: 'mr-form' }, frow('mr-pcat', 'Problem category *', prob), prioRow,
         h('div', { class: 'wide' }, frow('mr-ptext', 'Problem reported by the user *', ptext)), h('div', { class: 'wide' }, frow('mr-cond', 'Physical condition on receipt', cond)),
         h('div', { class: 'wide' }, frow('mr-photos', 'Condition photos (up to 4)', photos)))),
@@ -283,7 +283,7 @@ export function mountMaintJob(root) {
       h('div', { class: 'faint' }, `${when(e.at)} · ${e.by_user}`))));
     const stagePanel = [receiveView, diagnoseView, repairView, testView, closeView, handoverView][view]();
     body.replaceChildren(stepper, h('div', { class: 'span-8 stack-v' }, stagePanel),
-      h('div', { class: 'span-4 stack-v' }, panel('Asset and owner', { flush: true }, facts), panel('Documents', {}, docs, review, admin), panel('Timeline', { flush: true }, timeline)));
+      h('div', { class: 'span-4 stack-v' }, nocPanel(), panel('Asset and owner', { flush: true }, facts), panel('Documents', {}, docs, review, admin), panel('Timeline', { flush: true }, timeline)));
   }
 
   function reasonDialog(title, lead, step, msg) {
@@ -302,33 +302,38 @@ export function mountMaintJob(root) {
     h('div', { class: 'mr-photos' }, j.photos.length ? j.photos.map((p) => h('a', { href: `/api/maint/jobs/${encodeURIComponent(j.job_no)}/photo/${p}`, target: '_blank', rel: 'noopener' }, h('img', { src: `/api/maint/jobs/${encodeURIComponent(j.job_no)}/photo/${p}`, alt: 'Condition photo' }))) : h('span', { class: 'muted' }, 'None.'), add));
   }
 
-  function nocField(id) {
-    const noc = h('input', { id, class: 'mono', maxlength: '60', value: j.noc_ticket || '' });
-    const can = open() && (j.can.desk || j.can.work);
-    noc.disabled = !can;
-    return frow(id, 'NOC ticket no', h('div', { class: 'btn-row tight' }, noc, can ? h('button', { class: 'btn', type: 'button', onClick: () => tryAct('noc', { noc_ticket: noc.value }, 'NOC ticket no saved') }, 'Save') : null),
-      'From the NOC ticketing system - enter it once logged. Required before the job can be closed.');
+  function nocPanel() {
+    const can = j.status !== 'CANCELLED' && (j.can.desk || j.can.work);
+    if (!can) return panel('NOC ticket no', {}, h('p', { class: 'mono' }, j.noc_ticket || '—'));
+    const noc = h('input', { id: 'mr-noc', class: 'mono', maxlength: '60', value: j.noc_ticket || '', 'aria-label': 'NOC ticket no' });
+    return panel('NOC ticket no', { hint: j.noc_ticket ? null : 'not entered yet' }, h('div', { class: 'mr-inline' }, noc,
+      h('button', { class: 'btn', type: 'button', onClick: () => tryAct('noc', { noc_ticket: noc.value }, 'NOC ticket no saved') }, j.noc_ticket ? 'Update' : 'Save')),
+    h('p', { class: 'hint' }, 'From the NOC ticketing system. Optional while the job is in progress - enter or correct it at any time, even after hand-over.'));
   }
 
   function diagnoseView() {
-    const assign = j.can.desk && open() ? (() => {
-      const s = select('mr-eng', META.engineers.map((e) => [e.key, person(e.name)]), j.engineer_key, 'Choose an engineer…');
-      return frow('mr-eng', 'Assigned engineer', h('div', { class: 'btn-row tight' }, s, h('button', { class: j.engineer_key ? 'btn' : 'btn cta', type: 'button', onClick: () => tryAct('assign', { engineer_key: s.value }, 'Engineer assigned') }, j.engineer_key ? 'Change' : 'Assign')));
-    })() : frow('mr-eng', 'Assigned engineer', h('div', null, j.engineer_key ? person(j.engineer_name || j.engineer_key) : 'Not assigned yet'));
     const editable = j.can.work && ['DIAGNOSIS', 'REPAIR'].includes(j.status);
+    let assign;
+    if (j.can.desk && open()) {
+      const s = select('mr-eng', META.engineers.map((e) => [e.key, person(e.name)]), j.engineer_key, 'Choose an engineer…');
+      // the main action of this stage is Assign until someone is assigned; after that it is Save diagnosis
+      assign = h('div', { class: 'mr-inline' }, s, h('button', { class: j.engineer_key ? 'btn' : 'btn cta', type: 'button', onClick: () => tryAct('assign', { engineer_key: s.value }, 'Engineer assigned') }, j.engineer_key ? 'Change engineer' : 'Assign'));
+    } else assign = h('div', null, j.engineer_key ? person(j.engineer_name || j.engineer_key) : 'Not assigned yet');
+    const top = h('div', { class: 'mr-form two' }, frow('mr-eng', 'Assigned engineer', assign),
+      frow('mr-dstart', 'Diagnosis started', h('div', { id: 'mr-dstart', class: 'mr-value' }, j.diag_at ? when(j.diag_at) : 'When an engineer is assigned')));
     if (!editable) {
-      return panel('2. Diagnose', {}, h('div', { class: 'mr-form' }, assign, nocField('mr-noc2')),
-        j.fault_cat ? ro([['Diagnosis started', when(j.diag_at)], ['Fault category', j.fault_cat], ['Repair route', META.routes[j.repair_route]], ['Observations', j.observations], ['Root cause', j.root_cause]])
+      return panel('2. Diagnose', {}, top, h('hr', { class: 'mr-rule' }),
+        j.fault_cat ? ro([['Fault category', j.fault_cat], ['Repair route', META.routes[j.repair_route]], ['Observations', j.observations], ['Root cause', j.root_cause]])
           : h('p', { class: 'muted' }, j.engineer_key ? 'Waiting for the assigned engineer to diagnose.' : 'Assign an engineer to start the diagnosis.'));
     }
     const fault = select('mr-fault', j.lists.FAULT, j.fault_cat, 'Choose…');
     const route = select('mr-route', Object.entries(META.routes), j.repair_route, 'Choose…');
     const obs = h('textarea', { id: 'mr-obs', rows: '4', maxlength: '4000' }, j.observations || '');
     const root_ = h('input', { id: 'mr-root', maxlength: '1000', value: j.root_cause || '' });
-    return panel('2. Diagnose', {}, h('div', { class: 'mr-form' }, assign, nocField('mr-noc2'),
-      frow('mr-dstart', 'Diagnosis started', h('input', { id: 'mr-dstart', readonly: true, value: when(j.diag_at) })), frow('mr-fault', `Fault category (${humanize(j.kind)})`, fault), frow('mr-route', 'Repair route', route),
-      h('div', { class: 'wide' }, frow('mr-obs', "Engineer's observations", obs)), h('div', { class: 'wide' }, frow('mr-root', 'Root cause', root_))),
-    btns(h('button', { class: 'btn cta', type: 'button', onClick: () => tryAct('diagnose', { fault_cat: fault.value, repair_route: route.value, observations: obs.value, root_cause: root_.value }, 'Diagnosis saved') }, 'Save diagnosis')));
+    return panel('2. Diagnose', {}, top, h('hr', { class: 'mr-rule' }),
+      h('div', { class: 'mr-form two' }, frow('mr-fault', `Fault category (${humanize(j.kind)}) *`, fault), frow('mr-route', 'Repair route *', route),
+        h('div', { class: 'wide' }, frow('mr-obs', "Engineer's observations *", obs)), h('div', { class: 'wide' }, frow('mr-root', 'Root cause *', root_))),
+      btns(h('button', { class: j.engineer_key ? 'btn cta' : 'btn primary', type: 'button', onClick: () => tryAct('diagnose', { fault_cat: fault.value, repair_route: route.value, observations: obs.value, root_cause: root_.value }, 'Diagnosis saved') }, 'Save diagnosis')));
   }
 
   function repairView() {
@@ -366,16 +371,20 @@ export function mountMaintJob(root) {
   }
 
   function partDialog() {
-    const part = h('input', { id: 'mp-part', maxlength: '200' }), oldS = h('input', { id: 'mp-old', maxlength: '80' }), newS = h('input', { id: 'mp-new', maxlength: '80' });
+    const names = h('datalist', { id: 'mp-names' });
+    const part = h('input', { id: 'mp-part', maxlength: '200', list: 'mp-names', autocomplete: 'off', class: 'mr-caps' }), oldS = h('input', { id: 'mp-old', maxlength: '80' }), newS = h('input', { id: 'mp-new', maxlength: '80' });
     const source = select('mp-src', META.sources.map((x) => [x, humanize(x)]), '', 'Choose…'), cov = select('mp-cov', Object.entries(META.coverage), s0(), 'Choose…');
     const cost = h('input', { id: 'mp-cost', type: 'number', min: '0', step: '0.01' }), ref = h('input', { id: 'mp-ref', maxlength: '120' });
     const disp = select('mp-disp', META.disposal.map((x) => [x, humanize(x)]), '', 'Choose…');
     const costRow = frow('mp-cost', 'Cost (Rs) *', cost); costRow.hidden = true;
     cov.addEventListener('change', () => { costRow.hidden = cov.value !== 'CHARGEABLE'; });
+    const suggest = debounce(() => get('/api/maint/parts', { q: part.value }).then((r) => names.replaceChildren(...r.rows.map((x) => h('option', { value: x })))).catch(() => {}), 250);
+    part.addEventListener('input', () => { const at = part.selectionStart; part.value = part.value.toUpperCase(); part.setSelectionRange(at, at); suggest(); });
+    suggest();
     part.addEventListener('change', () => { if (/(HDD|SSD|HARD ?DIS[KC]|DISK|NVME)/i.test(part.value)) disp.value = 'KEPT BY ONGC (DATA SECURITY)'; });
     function s0() { const c = j.snapshot.coverage; return c === 'OUT_OF_COVER' ? '' : c; }
     openModal({ title: 'Add a replaced part', lead: 'A faulty hard disk or SSD always stays with ONGC (data security).',
-      body: h('div', { class: 'mr-form' }, h('div', { class: 'wide' }, frow('mp-part', 'Part *', part)), frow('mp-old', 'Old part serial', oldS), frow('mp-new', 'New part serial', newS), frow('mp-src', 'Source', source),
+      body: h('div', { class: 'mr-form' }, h('div', { class: 'wide' }, frow('mp-part', 'Part *', part, 'Pick a part used before, or type a new one.'), names), frow('mp-old', 'Old part serial', oldS), frow('mp-new', 'New part serial', newS), frow('mp-src', 'Source', source),
         frow('mp-cov', 'Covered under *', cov), costRow, frow('mp-ref', 'Vendor / OEM case or order ref', ref), frow('mp-disp', 'Faulty part', disp)),
       actions: [{ label: 'Back' }, { label: 'Add part', primary: true, onClick: () => act('part', { part: part.value, old_serial: oldS.value, new_serial: newS.value, source: source.value, coverage: cov.value, cost: cost.value, ref: ref.value, disposal: disp.value }, 'Part added') }] });
   }
@@ -389,21 +398,22 @@ export function mountMaintJob(root) {
   function testView() {
     const editable = j.can.work && j.status === 'TESTING' && j.test_result !== 'PASS';
     const prev = j.test_checks || {};
-    const ans = new Map(Object.entries(prev));
-    const seg = (item) => {
-      const mk = (v, t) => h('button', { type: 'button', class: 'wo-seg-b', 'aria-pressed': String(ans.get(item) === v), onClick: (e) => { ans.set(item, v); [...e.currentTarget.parentNode.children].forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, t);
-      return h('div', { class: 'wo-seg', role: 'group', 'aria-label': item }, mk('PASS', 'Pass'), mk('FAIL', 'Fail'), mk('NA', 'N/A'));
-    };
-    const list = j.lists.TEST.map((t) => h('div', { class: 'mr-test' }, h('span', null, t), editable ? seg(t) : badge({ PASS: 'Pass', FAIL: 'Fail', NA: 'N/A' }[prev[t]] || 'Not checked', { PASS: 'ok', FAIL: 'bad' }[prev[t]] || 'mute')));
+    const ans = new Map(j.lists.TEST.map((t) => [t, prev[t] || 'PASS']));
+    let passBtn = null;
+    const sync = () => { if (passBtn) passBtn.disabled = [...ans.values()].includes('FAIL'); };
+    const radios = (item, i) => h('div', { class: 'mr-rg', role: 'radiogroup', 'aria-label': item }, [['PASS', 'Pass', 'pass'], ['FAIL', 'Fail', 'fail'], ['NA', 'N/A', 'na']].map(([v, t, cls]) =>
+      h('label', { class: 'mr-rb ' + cls }, h('input', { type: 'radio', name: 'mr-t' + i, value: v, checked: ans.get(item) === v ? true : null, onChange: () => { ans.set(item, v); sync(); } }), t)));
+    const list = j.lists.TEST.map((t, i) => h('div', { class: 'mr-test' }, h('span', null, t), editable ? radios(t, i) : badge({ PASS: 'Pass', FAIL: 'Fail', NA: 'N/A' }[prev[t]] || 'Not checked', { PASS: 'ok', FAIL: 'bad' }[prev[t]] || 'mute')));
     if (!editable) {
       return panel(`4. Testing (${humanize(j.kind)} checklist)`, {}, list, j.test_findings ? ro([['Findings', j.test_findings], ['Result', j.test_result === 'PASS' ? badge('Pass', 'ok') : badge('Fail', 'bad')], ['Tested by', `${j.tested_by} · ${when(j.tested_at)}`]])
         : h('p', { class: 'muted' }, j.status === 'TESTING' ? 'Waiting for the assigned engineer.' : 'Testing starts once the repair is done.'));
     }
     const findings = h('textarea', { id: 'mr-find2', rows: '4', maxlength: '4000' });
+    queueMicrotask(sync);
     return panel(`4. Testing (${humanize(j.kind)} checklist)`, {}, list, h('div', { class: 'mr-form', style: { marginTop: '12px' } }, h('div', { class: 'wide' }, frow('mr-find2', 'Test findings *', findings)),
       frow('mr-tby', 'Tested by', h('input', { id: 'mr-tby', readonly: true, value: user()?.display_name ? person(user().display_name) : '' }))),
     btns(h('button', { class: 'btn', type: 'button', onClick: () => tryAct('test', { result: 'FAIL', findings: findings.value, checks: Object.fromEntries(ans) }, 'Test failed - back to repair') }, 'Fail - back to repair'),
-      h('button', { class: 'btn cta', type: 'button', onClick: () => tryAct('test', { result: 'PASS', findings: findings.value, checks: Object.fromEntries(ans) }, 'Test passed') }, 'Pass - write closing report')));
+      passBtn = h('button', { class: 'btn cta', type: 'button', title: 'Not while a check is marked Fail', onClick: () => tryAct('test', { result: 'PASS', findings: findings.value, checks: Object.fromEntries(ans) }, 'Test passed') }, 'Pass - write closing report')));
   }
 
   function closeView() {
@@ -415,7 +425,7 @@ export function mountMaintJob(root) {
     const outcome = select('mr-out', Object.entries(META.outcomes), j.test_result === 'PASS' ? 'REPAIRED' : j.repair_route === 'NOT_REPAIRABLE' ? 'NOT_REPAIRABLE' : '', 'Choose…');
     const res = h('textarea', { id: 'mr-res', rows: '4', maxlength: '4000' }), adv = h('input', { id: 'mr-adv', maxlength: '1000' });
     return panel('5. Closing - diagnosis report', {}, h('div', { class: 'mr-form' }, frow('mr-out', 'Final outcome *', outcome), frow('mr-tat', 'Turnaround (calculated)', h('input', { id: 'mr-tat', readonly: true, value: `${days(j.turnaround.total_s)} total · ${days(j.turnaround.net_s)} net` })),
-      h('div', { class: 'wide' }, nocField('mr-noc5')), h('div', { class: 'wide' }, frow('mr-res', 'Resolution summary *', res)), h('div', { class: 'wide' }, frow('mr-adv', 'Advice to the user', adv))),
+      h('div', { class: 'wide' }, frow('mr-res', 'Resolution summary *', res)), h('div', { class: 'wide' }, frow('mr-adv', 'Advice to the user', adv))),
     btns(h('button', { class: 'btn cta', type: 'button', onClick: () => tryAct('close', { outcome: outcome.value, resolution: res.value, advice: adv.value }, 'Report saved and e-mailed') }, icon('send'), 'Close report and send')));
   }
 

@@ -289,7 +289,26 @@
 .mr-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; }
 .mr-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 18px; }
 .mr-form .wide { grid-column: 1 / -1; }
-.mr-form[hidden] { display: none; }
+.mr-form[hidden], .mr-form [hidden] { display: none; }
+.mr-form.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) { .mr-form.two { grid-template-columns: 1fr; } }
+.mr-inline { display: flex; gap: 10px; align-items: center; }
+.mr-inline > select, .mr-inline > input { flex: 1 1 auto; min-width: 0; }
+.mr-inline > .btn { flex: none; }
+.mr-value { min-height: 40px; display: flex; align-items: center; font-family: var(--font-mono); }
+.mr-rule { border: 0; border-top: 1px solid var(--c-border); margin: 14px 0 10px; }
+.mr-caps { text-transform: uppercase; }
+/* stage 4 checks: real radio buttons; the chosen answer is filled - Pass green, Fail red, N/A neutral grey */
+.mr-rg { display: inline-flex; gap: 6px; }
+.mr-rb { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--c-border); border-radius: 999px; cursor: pointer; font-size: 13px; user-select: none; }
+.mr-rb input { margin: 0; }
+.mr-rb.pass input { accent-color: var(--c-ok); }
+.mr-rb.fail input { accent-color: var(--c-bad); }
+.mr-rb.na input { accent-color: var(--c-mute); }
+.mr-rb.pass:has(input:checked) { background: var(--c-ok-bg); border-color: var(--c-ok); color: var(--c-ok); font-weight: 600; }
+.mr-rb.fail:has(input:checked) { background: var(--c-bad-bg); border-color: var(--c-bad); color: var(--c-bad); font-weight: 600; }
+.mr-rb.na:has(input:checked) { background: var(--c-mute-bg); border-color: var(--c-mute); color: var(--c-text); font-weight: 600; }
+.mr-rb:has(input:focus-visible) { outline: 2px solid var(--c-focus, #0B5D63); outline-offset: 2px; }
 .mr-warn { border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); padding: 6px 12px; margin: 8px 0; font-size: 13px; }
 .mr-hit { cursor: pointer; }
 .mr-test { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--c-border); }

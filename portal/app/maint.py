@@ -245,6 +245,15 @@ def lists(kind, active_only=True):
     return out
 
 
+MAIL_DOMAIN = "ongc.co.in"
+
+
+def cpf_mail(cpf):
+    """Every ONGC employee's mailbox is <CPF no>@ongc.co.in, so the e-mail is never typed."""
+    c = str(cpf or "").strip()
+    return f"{int(c)}@{MAIL_DOMAIN}" if c.isdigit() and int(c) > 0 else None
+
+
 def _person(cpf):
     if not cpf:
         return None
@@ -259,8 +268,7 @@ def person(cpf):
     p = _person(cpf)
     if not p:
         raise NotFound(f"No employee with CPF no {cpf}.")
-    last = db.one("SELECT owner_email FROM maint_job WHERE owner_cpf = %s ORDER BY received_at DESC LIMIT 1", [str(p["cpf_no"])])
-    return {"cpf": str(p["cpf_no"]), "name": p["employee_name"], "designation": p["designation"], "mobile": p["mobile_no"], "email": last["owner_email"] if last else None}
+    return {"cpf": str(p["cpf_no"]), "name": p["employee_name"], "designation": p["designation"], "mobile": p["mobile_no"], "email": cpf_mail(p["cpf_no"])}
 
 
 # ---------------------------------------------------------------- stage 1: find the asset and receive it
@@ -290,8 +298,7 @@ def lookup(q, u):
             warn.append(f"Repeat repair: {recent['n']} jobs on this asset in the last 90 days.")
         if cov != "OUT_OF_COVER" and r["cover_expiry_date"] and (r["cover_expiry_date"] - today).days <= 30:
             warn.append(f"{COVERAGE[cov]} cover ends on {r['cover_expiry_date']:%d-%m-%Y}.")
-        last = db.one("SELECT owner_email FROM maint_job WHERE owner_cpf = %s ORDER BY received_at DESC LIMIT 1", [str(r["cpf_no"])]) if r["cpf_no"] else None
-        out.append({**r, "kind": k, "coverage": cov, "open_job": open_job, "history": hist, "warnings": warn, "owner_email": last["owner_email"] if last else None,
+        out.append({**r, "kind": k, "coverage": cov, "open_job": open_job, "history": hist, "warnings": warn, "owner_email": cpf_mail(r["cpf_no"]),
                     "blocked": None if k else "This asset type is not covered by the Maintenance Register (desktops, workstations, laptops, servers, printers and scanners only)."})
     return {"rows": out}
 
@@ -312,9 +319,6 @@ def receive(b, u):
     cat = _txt(b.get("problem_cat"), 120)
     if not cat:
         missing["problem_cat"] = "required"
-    owner_email = _email(b.get("owner_email"), "owner_email")
-    if not owner_email:
-        missing["owner_email"] = "required - the receipt slip is e-mailed to it"
     by = "OTHER" if b.get("brought_by") == "OTHER" else "SELF"
     if by == "OTHER" and not _txt(b.get("brought_name"), 120):
         missing["brought_name"] = "who brought it"
@@ -326,6 +330,9 @@ def receive(b, u):
     row = db.one("SELECT * FROM asset WHERE asset_key = %s AND is_current = 1", [key])
     if not row:
         raise NotFound(f"Asset '{key}' is not in the register.")
+    owner_email = cpf_mail(row.get("cpf_no"))
+    if not owner_email:
+        raise Invalid(f"Asset {key} has no owner CPF no in the register, so there is no e-mail for the receipt slip. Put the owner on the asset first.", {"asset_key": "no owner CPF no"})
     kind = kind_of(row)
     if not kind:
         raise Invalid("This asset type is not covered by the Maintenance Register.", {"asset_key": "type not covered"})
@@ -349,7 +356,7 @@ def receive(b, u):
                        VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s)""",
                     (no, now.year, seq, key, kind, json.dumps(snap, default=str), str(row["cpf_no"]) if row.get("cpf_no") else None, row.get("user_name"), owner_email,
                      by, str(bp["cpf_no"]) if bp else (_txt(b.get("brought_cpf"), 20) if by == "OTHER" else None), (bp["employee_name"] if bp else _txt(b.get("brought_name"), 120)) if by == "OTHER" else None,
-                     _email(b.get("brought_email"), "brought_email") if by == "OTHER" else None,
+                     (cpf_mail(b.get("brought_cpf")) or _email(b.get("brought_email"), "brought_email")) if by == "OTHER" else None,
                      mobile, _txt(b.get("ext"), 20), cat, problem, pr, json.dumps(acc), _txt(b.get("accessories_other"), 300), _txt(b.get("condition_text"), 2000),
                      bool(b.get("format_consent")), now, u["username"]))
         _event(con, no, u["username"], "RECEIVED", f"Asset {key} received by Helpdesk, job card created", {"coverage": snap["coverage"]})
@@ -383,9 +390,15 @@ def set_noc(no, noc, u):
         job = _load(con, no)
         if not (is_desk(u) or _can_work(u, job)):
             _deny()
-        _must_be(job, *OPEN)
+        if job["status"] == "CANCELLED":
+            raise Conflict("This job is cancelled.", {})
         con.execute("UPDATE maint_job SET noc_ticket = %s WHERE job_no = %s", (noc.upper() if noc else None, job["job_no"]))
         _event(con, job["job_no"], u["username"], "NOC", f"NOC ticket no set to {noc.upper()}" if noc else "NOC ticket no cleared")
+        fresh = _load(con, no, lock=False)
+        if job["report_pdf"] is not None:
+            con.execute("UPDATE maint_job SET report_pdf = %s WHERE job_no = %s", (report_pdf(fresh, _parts(con, no), con), job["job_no"]))
+        if job["handover_pdf"] is not None:
+            con.execute("UPDATE maint_job SET handover_pdf = %s WHERE job_no = %s", (handover_pdf(fresh, con), job["job_no"]))
 
 
 # ---------------------------------------------------------------- stages 2-4
@@ -420,7 +433,7 @@ def action(no, text, u):
 
 
 def add_part(no, b, u):
-    part, cov = _txt(b.get("part"), 200), b.get("coverage")
+    part, cov = (_txt(b.get("part"), 200) or "").upper(), b.get("coverage")
     bad = {}
     if not part:
         bad["part"] = "required"
@@ -449,6 +462,14 @@ def add_part(no, b, u):
                     (job["job_no"], part, _txt(b.get("old_serial"), 80), _txt(b.get("new_serial"), 80), b.get("source") if b.get("source") in SOURCES else None, cov, cost,
                      _txt(b.get("ref"), 120), disposal, u["username"]))[0]["part_id"]
         _event(con, job["job_no"], u["username"], "PART", f"Part replaced: {part} ({COVERAGE[cov]})", {"part_id": pid})
+
+
+def part_names(q, u):
+    """Part names used on earlier jobs, for the Part box; a new name is simply typed and saved with the part."""
+    require_any(u)
+    q = re.sub(r"\s+", " ", str(q or "")).strip().upper()
+    return {"rows": [r["part"] for r in db.query("SELECT part, count(*) n FROM maint_part WHERE void_reason IS NULL AND part LIKE %s GROUP BY part ORDER BY n DESC, part LIMIT 30",
+                                                  [f"%{q}%"])]}
 
 
 def void_part(no, part_id, reason, u):
@@ -547,8 +568,6 @@ def close(no, b, u):
             _must_be(job, "DIAGNOSIS", "REPAIR", "TESTING")
         if not job["fault_cat"]:
             raise Conflict("Save the diagnosis (stage 2) before the closing report.", {})
-        if not job["noc_ticket"]:
-            raise Invalid("Enter the NOC ticket no first - the job cannot be closed without it.", {"noc_ticket": "required"})
         con.execute("UPDATE maint_job SET outcome=%s, resolution=%s, advice=%s, ready_at=now(), closed_by=%s WHERE job_no=%s",
                     (outcome, resolution, _txt(b.get("advice"), 1000), u["username"], job["job_no"]))
         _status(con, job, "READY", u["username"], f"Closing report saved ({OUTCOMES[outcome].lower()}) - ready for hand over")
@@ -723,7 +742,7 @@ def jobs(f, u):
         where.append("j.engineer_key = %s"); p.append(f["engineer"])
     flag = f.get("flag")
     if flag == "NOC":
-        where.append("j.noc_ticket IS NULL AND j.status = ANY(%s)"); p.append(list(OPEN))
+        where.append("j.noc_ticket IS NULL AND j.status <> 'CANCELLED'")
     elif flag == "REVIEW":
         where.append("j.report_pdf IS NOT NULL AND j.reviewed_at IS NULL")
     elif flag == "UNCOLLECTED":
@@ -744,10 +763,10 @@ def jobs(f, u):
         r["age_days"] = ((r["handed_at"] or now) - r["received_at"]).days
     scope, sp = ("WHERE engineer_key = %s", [u.get("engineer_key") or "\x00"]) if access(u) == "ENGINEER" else ("", [])
     k = db.one(f"""SELECT count(*) FILTER (WHERE status = ANY(%s)) open, count(*) FILTER (WHERE status IN ('AWAITING_PART','WITH_VENDOR')) waiting,
-                   count(*) FILTER (WHERE status = ANY(%s) AND noc_ticket IS NULL) noc, count(*) FILTER (WHERE report_pdf IS NOT NULL AND reviewed_at IS NULL) review,
+                   count(*) FILTER (WHERE status <> 'CANCELLED' AND noc_ticket IS NULL) noc, count(*) FILTER (WHERE report_pdf IS NOT NULL AND reviewed_at IS NULL) review,
                    count(*) FILTER (WHERE status = 'READY' AND ready_at < now() - interval '{UNCOLLECTED_DAYS} days') uncollected,
                    avg(extract(epoch FROM handed_at - received_at) / 86400) FILTER (WHERE status = 'HANDED_OVER' AND handed_at > now() - interval '30 days') avg_days
-                   FROM maint_job {scope}""", [list(OPEN), list(OPEN), *sp])
+                   FROM maint_job {scope}""", [list(OPEN), *sp])
     every = db.query(f"SELECT status, priority, received_at FROM maint_job {scope}", sp)
     k["overdue"] = sum(1 for r in every if _overdue(r, now))
     return {"rows": rows, "kpi": k}

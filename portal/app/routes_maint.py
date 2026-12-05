@@ -33,6 +33,10 @@ async def person(request):
     return json_response(await _run(run))
 
 
+async def part_names(request):
+    return json_response(await _run(lambda: maint.part_names(request.query_params.get("q"), request.state.user)))
+
+
 async def jobs(request):
     return json_response(await _run(lambda: maint.jobs(dict(request.query_params), request.state.user)))
 
@@ -118,6 +122,7 @@ routes = [
     Route("/api/maint/meta", read(meta)),
     Route("/api/maint/lookup", read(lookup)),
     Route("/api/maint/person", read(person)),
+    Route("/api/maint/parts", read(part_names)),
     Route("/api/maint/jobs", read(jobs)),
     Route("/api/maint/summary", read(summary)),
     Route("/api/maint/lists", read(lists)),

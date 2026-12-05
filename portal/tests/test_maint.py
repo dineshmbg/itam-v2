@@ -39,7 +39,7 @@ def env(box, monkeypatch):
 
 
 def _receive(key="ZZMR-LT-1", **over):
-    b = {"asset_key": key, "mobile": "98250 12345", "ext": "2234", "problem_cat": "No power", "problem_text": "Dead since Monday", "owner_email": "owner@example.com",
+    b = {"asset_key": key, "mobile": "98250 12345", "ext": "2234", "problem_cat": "No power", "problem_text": "Dead since Monday",
          "accessories": ["Adapter / charger", "Laptop bag", "Monitor"], "condition_text": "Dent on lid", "format_consent": True}
     b.update(over)
     return maint.receive(b, DESK)
@@ -96,6 +96,7 @@ def test_full_life_cycle_with_reports_and_mails(env):
     no = _receive(brought_by="OTHER", brought_name="P SOLANKI", brought_email="bearer@example.com")
     maint.notify(no, "RECEIVED", "T_DESK")
     assert sent[-1]["att"] == [f"Receipt_Slip_{no}.pdf"] and sent[-1]["cc"] == ["bearer@example.com"]
+    assert sent[-1]["to"] == "999001@ongc.co.in"                               # the owner's mailbox comes from the asset's CPF no, never typed
     maint.assign(no, ENG, DESK)
     assert maint.job_detail(no, ENGU)["status"] == "DIAGNOSIS"
     maint.diagnose(no, {"fault_cat": "RAM", "observations": "3 beeps", "root_cause": "RAM failed", "repair_route": "PART"}, ENGU)
@@ -112,12 +113,12 @@ def test_full_life_cycle_with_reports_and_mails(env):
     assert maint.job_detail(no, ENGU)["status"] == "REPAIR"                    # failed test goes back to repair
     maint.repair_done(no, ENGU)
     maint.test(no, {"result": "PASS", "findings": "All good", "checks": {"Powers on, no beep codes": "PASS"}}, ENGU)
-    with pytest.raises(Invalid):                                               # the NOC ticket no is required to close
-        maint.close(no, {"outcome": "REPAIRED", "resolution": "RAM replaced"}, ENGU)
-    maint.set_noc(no, "noc-884213", ENGU)
-    maint.close(no, {"outcome": "REPAIRED", "resolution": "RAM replaced", "advice": "Use a padded bag"}, ENGU)
+    maint.close(no, {"outcome": "REPAIRED", "resolution": "RAM replaced", "advice": "Use a padded bag"}, ENGU)   # the NOC ticket no can come later
     job = maint.job_detail(no, ADMIN)
-    assert job["status"] == "READY" and job["has_report"] and job["noc_ticket"] == "NOC-884213"
+    assert job["status"] == "READY" and job["has_report"] and job["noc_ticket"] is None
+    assert maint.jobs({"flag": "NOC"}, ADMIN)["kpi"]["noc"] >= 1
+    maint.set_noc(no, "noc-884213", ENGU)
+    assert maint.job_detail(no, ADMIN)["noc_ticket"] == "NOC-884213"
     assert maint.document(no, "report", ADMIN)[1][:4] == b"%PDF"
     maint.notify(no, "READY", "T_ENG")
     assert sent[-1]["att"] == [f"Diagnosis_Report_{no}.pdf"]
@@ -178,3 +179,19 @@ def test_checklist_prints_in_list_order(monkeypatch):
     monkeypatch.setattr(maint, "lists", lambda kind: {"TEST": ["Powers on", "Wi-Fi", "Every key works"]})
     assert maint._checklist_order("LAPTOP", {"Wi-Fi": "PASS", "Old retired check": "NA", "Every key works": "PASS", "Powers on": "FAIL"}) == \
         ["Powers on", "Wi-Fi", "Every key works", "Old retired check"]
+
+
+def test_owner_without_cpf_cannot_be_received_and_noc_can_be_set_after_hand_over(env):
+    _asset(env["con"], "ZZMR-LT-9", serial="ZZSERIAL9", cpf=None)
+    with pytest.raises(Invalid):                                               # no CPF no = no mailbox for the slip
+        _receive("ZZMR-LT-9")
+    assert maint.cpf_mail("072686") == "72686@ongc.co.in" and maint.cpf_mail("") is None and maint.cpf_mail("ABC") is None
+
+
+def test_part_names_are_upper_case_and_offered_again(env):
+    no = _receive()
+    maint.assign(no, ENG, DESK)
+    maint.diagnose(no, {"fault_cat": maint.lists("LAPTOP")["FAULT"][0], "repair_route": "IN_HOUSE", "observations": "x", "root_cause": "y"}, ADMIN)
+    maint.add_part(no, {"part": "ram 8 gb ddr4", "coverage": "AMC"}, ADMIN)
+    assert maint.job_detail(no, ADMIN)["parts"][0]["part"] == "RAM 8 GB DDR4"
+    assert "RAM 8 GB DDR4" in maint.part_names("ddr4", ADMIN)["rows"]
