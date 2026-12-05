@@ -283,7 +283,7 @@ def public_user(u):
             "totp_enabled": u["totp_enabled"], "must_change": u["must_change"], "locked": bool(u["locked_until"] and u["locked_until"] > _now()),
             "last_login_at": u["last_login_at"].isoformat() if u["last_login_at"] else None, "created_at": u["created_at"].isoformat(), "engineer_key": u["engineer_key"],
             "read_only": bool(u.get("read_only")), "call_parts_access": u.get("call_parts_access") or "NONE",
-            "extended_access": bool(u.get("extended_access")), "asset_access": u.get("asset_access") or "NONE", "role_locked": bool(u.get("role_locked")),
+            "extended_access": bool(u.get("extended_access")), "asset_access": u.get("asset_access") or "NONE", "maint_access": u.get("maint_access") or "NONE", "role_locked": bool(u.get("role_locked")),
             "lead_tools": bool(u.get("lead_tools")), "auth_source": u.get("auth_source") or "local", "starting_pw_expired": _starting_pw_expired(u, settings())}
 
 
@@ -444,6 +444,11 @@ def update_user(user_id, changes, editor, lock_role=False):
             if v not in ("NONE", "READ", "FULL"):
                 raise AuthError("Choose none, view-only or full access.", 400, fields={"asset_access": "invalid"})
             sets.append("asset_access = %s"); vals.append(v)
+        if "maint_access" in changes:
+            v = changes["maint_access"] or "NONE"
+            if v not in ("NONE", "ENGINEER", "HELPDESK"):
+                raise AuthError("Choose no access, engineer or helpdesk.", 400, fields={"maint_access": "invalid"})
+            sets.append("maint_access = %s"); vals.append(v)
         if changes.get("unlock"):
             sets.append("failed_attempts = 0"); sets.append("locked_until = NULL")
         if changes.get("reset_2fa"):

@@ -17,7 +17,7 @@ from starlette.responses import FileResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import auth, cards, config, dashboards, db, engineers, export, integrity, queries, routes_amcremoval, routes_mon, routes_mon_alerts, routes_mon_inventory, routes_mon_scan, routes_mon_dashboard, routes_mon_reports, routes_mon_retention, routes_mon_topology, routes_auth, routes_edit, routes_engdocs, routes_lifecycle, routes_swobs, routes_tools, routes_update, scheduler
+from . import auth, cards, config, dashboards, db, engineers, export, integrity, queries, routes_amcremoval, routes_mon, routes_mon_alerts, routes_mon_inventory, routes_mon_scan, routes_mon_dashboard, routes_mon_reports, routes_mon_retention, routes_mon_topology, routes_auth, routes_edit, routes_engdocs, routes_lifecycle, routes_maint, routes_swobs, routes_tools, routes_update, scheduler
 from .live import hub, sse
 from .web import client_ip, dumps, error, guarded, read
 
@@ -242,6 +242,7 @@ routes = [
     *routes_edit.routes,
     *routes_lifecycle.routes,
     *routes_amcremoval.routes,
+    *routes_maint.routes,
     *routes_engdocs.routes,
     *routes_swobs.routes,
     *routes_mon.routes,

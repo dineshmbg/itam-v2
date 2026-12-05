@@ -9,7 +9,7 @@ import os
 import threading
 import time
 
-from . import amcremoval, domain, auth, backup, db, mailer, mon_alerts, pm, pmwo
+from . import amcremoval, domain, auth, backup, db, mailer, maint, mon_alerts, pm, pmwo
 
 log = logging.getLogger("itam.scheduler")
 DEFAULT_BACKUP = {"enabled": True, "time": "02:00", "keep": 14}
@@ -89,6 +89,14 @@ def tick(now=None):
                 auth.log("SCHEDULER", None, "AMC_REMOVE", no, {"applied": done, "skipped": skipped})
         job("amc_removals", do_amc)
         st["last_amc"] = today; changed = True
+
+    if st.get("last_maint") != today and now.hour >= 10:          # office hours: the owner reads it the same day
+        def do_maint():
+            n = maint.remind_uncollected()
+            if n:
+                auth.log("SCHEDULER", None, "MAINT_REMIND", None, {"jobs": n})
+        job("maint_reminders", do_maint)
+        st["last_maint"] = today; changed = True
 
     last_rules = st.get("last_rules_ts", 0)
     if time.time() - last_rules >= mailer.RULE_INTERVAL_S:
