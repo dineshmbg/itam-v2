@@ -1025,8 +1025,10 @@ separate module from Inward / Outward / OEM RMA and from Calls. The approved flo
   - If the asset has had 2+ jobs in 90 days, or its cover ends within 30 days, a warning is shown.
 - **Lists depend on the asset type** (Desktop / Laptop / Server / Printer / Scanner): problem categories, accessories, fault
   categories, test checklist and hand-over checks. Administrators can add or retire items; a retired item stays on old jobs.
-- **NOC ticket no** comes from the outside NOC system. It is blank at receipt, can be entered at any stage, and is required to close.
-- **Parts:** each part is recorded as Warranty, AMC, Stock or Chargeable; cost is recorded only on Chargeable parts. A faulty HDD/SSD
+- **NOC ticket no** comes from the outside NOC system. It is optional and has its own panel on the job card. It can be entered
+  or corrected at any time, even after hand-over, and stored reports are made again so they carry it. The register counts the
+  jobs that still have none.
+- **Parts:** names are kept in capitals, and names used before are offered while typing. Each part is recorded as Warranty, AMC, Stock or Chargeable; cost is recorded only on Chargeable parts. A faulty HDD/SSD
   must be "Kept by ONGC (data security)". A wrong line is marked as entered by mistake, never deleted.
 - **E-mails** go through the portal's mailer:
   - Receipt slip when the asset is received.
@@ -1034,7 +1036,8 @@ separate module from Inward / Outward / OEM RMA and from Calls. The approved flo
   - Diagnosis report when the job is closed.
   - All reports when the asset is handed over.
   - A daily reminder when the asset is not collected 3 days after it is Ready.
-  - The owner's e-mail is typed at receipt; the HR master has none, so it is remembered from that CPF's last job.
+  - The owner's e-mail is always `<owner CPF no>@ongc.co.in`, filled in automatically. An asset with no owner CPF no
+    cannot be received. The person who brought it, if it was not the owner, gets a copy at their own CPF address.
   - A failed e-mail never blocks or undoes the job. It is written on the timeline with a **Resend** button.
 - **Documents (PDF):**
   - The receipt slip is made on demand and never stored.
