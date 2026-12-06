@@ -232,7 +232,7 @@ DATASETS = {
         "columns": [
             col("job_no", "Job no", "mono"),
             col("received_at", "Received", "when"),
-            col("kind", "Type", "text", expr="initcap(kind)"),
+            col("kind", "Type", "text", expr="CASE kind WHEN 'UPS' THEN 'UPS' ELSE initcap(kind) END"),
             col("asset_key", "Asset", "mono", ref="asset"),
             col("make_model", "Make / model", "text", expr="trim(coalesce(snapshot->>'make','') || ' ' || coalesce(snapshot->>'model',''))"),
             col("serial_no", "Serial", "mono", expr="snapshot->>'serial_no'"),
