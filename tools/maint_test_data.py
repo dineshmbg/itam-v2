@@ -9,7 +9,8 @@ days) has something to show. Repeat jobs on the same asset are included.
 Every fabricated job's problem text starts with "TEST DATA - " so it can be found (and, with the user's
 consent, removed) later. Run with the portal's venv Python from the project root:
 
-    portal\\.venv\\Scripts\\python tools\\maint_test_data.py --dev
+    portal\\.venv\\Scripts\\python tools\\maint_test_data.py --dev              # the hand-made cases
+    portal\\.venv\\Scripts\\python tools\\maint_test_data.py --dev --bulk 1000  # a year of ordinary jobs (--dry-run to try first)
 """
 import argparse
 import contextlib
@@ -188,10 +189,45 @@ def retime(no, marks, start, end):
         if job["handover_pdf"] is not None:
             con.execute("UPDATE maint_job SET handover_pdf = %s WHERE job_no = %s", (maint.handover_pdf(job, con), no))
 
+# ---- bulk mode (--bulk N): a year of ordinary traffic on top of the hand-made cases above
+CLOSED = [("assign diag:IN_HOUSE pass close:REPAIRED review handover", 30), ("assign diag:IN_HOUSE part pass close:REPAIRED review handover", 20),
+          ("assign diag:PART wait_part resume part pass close:REPAIRED review handover", 12), ("assign diag:VENDOR vendor resume pass close:REPAIRED review handover", 8),
+          ("assign diag:IN_HOUSE fail part pass close:REPAIRED review handover", 5), ("assign diag:NOT_REPAIRABLE close:NOT_REPAIRABLE review handover", 4),
+          ("assign diag:IN_HOUSE close:NO_FAULT review handover", 4), ("assign diag:IN_HOUSE part pass close:REPAIRED review handover_other", 3),
+          ("assign diag:IN_HOUSE pass close:REPAIRED handover", 8), ("cancel", 2), ("assign cancel", 2)]
+OPEN_PATHS = [("", 3), ("assign", 3), ("assign diag:IN_HOUSE", 4), ("assign diag:PART wait_part", 3), ("assign diag:VENDOR vendor", 2), ("assign diag:IN_HOUSE done", 2),
+              ("assign diag:IN_HOUSE part pass close:REPAIRED", 3), ("assign diag:IN_HOUSE pass close:REPAIRED review", 2)]
+KIND_W = {"DESKTOP": 45, "PRINTER": 20, "LAPTOP": 12, "UPS": 13, "SCANNER": 10}
+
+
+def bulk(n, rng, now):
+    """n scenarios in the same shape as S, spread over this year; about 1 in 7 is a repeat on an asset already used."""
+    days = (now.date() - dt.date(now.year, 1, 2)).days
+    jobs, by_kind = [], {k: [] for k in KIND_W}
+    for i in range(n):
+        kind = rng.choices(list(KIND_W), list(KIND_W.values()))[0]
+        slot = rng.choice(by_kind[kind]) if by_kind[kind] and rng.random() < 0.15 else f"B{i}"
+        if slot == f"B{i}":
+            by_kind[kind].append(slot)
+        jobs.append([slot, kind, rng.choices(["NORMAL", "HIGH", "CRITICAL"], [80, 15, 5])[0], rng.randrange(days), 0, rng.randrange(20)])
+    jobs.sort(key=lambda j: -j[3])
+    last = {j[0]: j for j in jobs}                         # an asset's newest job is the only one that may still be open
+    for j in jobs:
+        recent = last[j[0]] is j and j[3] <= 14 and rng.random() < 0.6
+        steps = rng.choices(*zip(*(OPEN_PATHS if recent else CLOSED)))[0]
+        if recent:
+            end_ago = rng.randrange(0, min(j[3], 6) + 1) if "close" in steps else rng.randrange(0, j[3] + 1)
+        else:
+            end_ago = max(0, j[3] - rng.randint(1, 12 if "vendor" in steps or "wait" in steps else 6))
+        j[4] = end_ago
+        j += [steps, f"BULK {maint.lists(j[1])['PROBLEM'][j[5] % len(maint.lists(j[1])['PROBLEM'])].lower()}"]
+    return [tuple(j) for j in jobs]
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dev", action="store_true", help="confirm this is the development database")
+    ap.add_argument("--bulk", type=int, metavar="N", help="add N ordinary jobs spread over this year instead of the hand-made set")
     ap.add_argument("--dry-run", action="store_true", help="do everything, print the jobs, then roll back")
     args = ap.parse_args()
     if not args.dev:
@@ -212,17 +248,19 @@ def main():
             return cur.fetchall()
     db.write, db.query, db.one = write, rows, lambda sql, params=None: (rows(sql, params) or [None])[0]
     try:
-        if db.one("SELECT 1 FROM maint_job WHERE problem_text LIKE %s LIMIT 1", [TAG + "%"]):
-            sys.exit("Test jobs are already in this database (problem text starts 'TEST DATA - '); not adding them twice.")
-        rng = random.Random(20261206)
+        mark = TAG + ("BULK" if args.bulk else "")
+        if db.one("SELECT 1 FROM maint_job WHERE problem_text LIKE %s LIMIT 1", [mark + "%"]):
+            sys.exit(f"These test jobs are already in this database (problem text starts '{mark}'); not adding them twice.")
+        rng = random.Random(20261206 + (args.bulk or 0))
         now = maint._now()
+        scen = bulk(args.bulk, rng, now) if args.bulk else S
         slots, used = {}, set()
-        for slot, kind, *_ in S:
+        for slot, kind, *_ in scen:
             if slot not in slots:
                 slots[slot] = assets(kind, 1, rng, used)[0]
                 used.add(slots[slot]["asset_key"])
         made = []
-        for slot, kind, pr, ago, end_ago, pi, steps, note in sorted(S, key=lambda s: -s[3]):   # oldest first, so job nos follow each other in time
+        for slot, kind, pr, ago, end_ago, pi, steps, note in sorted(scen, key=lambda s: -s[3]):   # oldest first, so job nos follow each other in time
             a = slots[slot]
             acc = maint.lists(kind)["ACCESSORY"][:2]
             other = slot == "A5"
@@ -236,8 +274,12 @@ def main():
             end = min(max(start, (now - dt.timedelta(days=end_ago)).replace(hour=11) + dt.timedelta(minutes=rng.randrange(300))), now)
             retime(no, marks, start, end)
             made.append((no, slot, kind, db.one("SELECT status FROM maint_job WHERE job_no = %s", [no])["status"], note))
-        for m in made:
-            print(" ".join(f"{x:<14}" for x in m[:4]), m[4])
+        if args.bulk:
+            import collections
+            print(dict(collections.Counter(m[3] for m in made)), dict(collections.Counter(m[2] for m in made)))
+        else:
+            for m in made:
+                print(" ".join(f"{x:<14}" for x in m[:4]), m[4])
         if args.dry_run:
             con.rollback()
             print(f"{len(made)} test jobs built and rolled back (dry run).")
