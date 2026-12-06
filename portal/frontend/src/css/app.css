@@ -131,6 +131,35 @@ a.ent:hover { text-decoration: none; }
 .sc-note { font-size: 12px; color: var(--c-warn); }
 /* the short card for an asset */
 .hcard.asset { max-width: 330px; }
+/* repair job card (Maintenance Register job no) - approved demo: samples/Maintenance_Job_Hover_Demo.html */
+.hcard.job { max-width: 660px; font-size: 12.5px; text-transform: none; }
+.jc-h { padding: 11px 14px 9px; border-bottom: 2px solid var(--c-text); }
+.jc-t { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.jc-no { font: 700 17px var(--font-display); font-stretch: 118%; letter-spacing: -0.02em; margin-right: 4px; }
+.jc-m { color: var(--c-text-2); margin-top: 3px; }
+.jc-m b { color: var(--c-text); }
+.jc-steps { display: flex; list-style: none; margin: 0; padding: 10px 14px 4px; }
+.jc-steps li { flex: 1; position: relative; text-align: center; padding-top: 14px; font-size: 10.5px; color: var(--c-text-3); }
+.jc-steps li::before { content: ""; position: absolute; top: 4px; left: 0; right: 0; height: 2px; background: var(--c-border); }
+.jc-steps li:first-child::before { left: 50%; } .jc-steps li:last-child::before { right: 50%; }
+.jc-steps i { position: absolute; top: 0; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--c-surface); border: 2px solid var(--c-border-strong); }
+.jc-steps li.done::before { background: var(--c-accent); } .jc-steps li.done i { background: var(--c-accent); border-color: var(--c-accent); }
+.jc-steps li.now { color: var(--c-text); font-weight: 700; } .jc-steps li.now i { background: var(--c-cta); border-color: var(--c-text); }
+.jc-steps small { display: block; font: 400 10px var(--font-mono); color: var(--c-text-3); }
+.jc-cancel { margin: 10px 14px 0; color: var(--c-text-2); }
+.jc-wait { margin: 6px 14px 0; padding: 5px 10px; border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); }
+.jc-rep { margin: 8px 14px 0; padding: 6px 10px; border: 1px solid var(--c-border); border-left: 3px solid var(--c-warn); background: var(--c-warn-bg); }
+.jc-rep b { color: var(--c-warn); } .jc-rep ul { margin: 3px 0 0; padding-left: 16px; } .jc-rep li { font-size: 11.5px; }
+.jc-g { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; border-top: 1px solid var(--c-border); }
+.jc-s { padding: 7px 14px 8px; border-bottom: 1px solid var(--c-border); min-width: 0; }
+.jc-s:nth-child(odd) { border-right: 1px solid var(--c-border); }
+.jc-s h4 { margin: 0 0 3px; font: 700 11px var(--font-sans); color: var(--c-text-2); }
+.jc-s dl { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 2px 8px; margin: 0; }
+.jc-s dt { color: var(--c-text-3); } .jc-s dd { margin: 0; overflow-wrap: anywhere; }
+.jc-miss { color: var(--c-bad); font-weight: 700; }
+.jc-last { padding: 7px 14px; color: var(--c-text-2); } .jc-last span { color: var(--c-text-3); }
+.jc-f { display: flex; justify-content: space-between; padding: 6px 14px; border-top: 1px solid var(--c-border); color: var(--c-text-3); font-size: 11.5px; }
+.jc-f b { color: var(--c-accent); }
 .ac-h { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px 9px; }
 .ac-glyph { width: 30px; height: 30px; border-radius: 8px; background: var(--c-accent-bg); color: var(--c-accent); display: grid; place-items: center; flex: none; }
 .ac-glyph .ico { width: 18px; height: 18px; }

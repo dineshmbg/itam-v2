@@ -45,6 +45,10 @@ async def jobs(request):
     return json_response(await _run(lambda: maint.jobs(dict(request.query_params), request.state.user)))
 
 
+async def card(request):
+    return json_response(await _run(lambda: maint.card(request.path_params["no"], request.state.user)))
+
+
 async def job(request):
     return json_response(await _run(lambda: maint.job_detail(request.path_params["no"], request.state.user)))
 
@@ -135,6 +139,7 @@ routes = [
     Route("/api/maint/asset/{key:path}", read(history)),
     Route("/api/maint/receive", write(receive), methods=["POST"]),
     Route(P, read(job)),
+    Route(P + "/card", read(card)),
     Route(P + "/doc/{which}", read(document)),
     Route(P + "/photo/{pid:int}", read(photo)),
     Route(P + "/photo", write(add_photo), methods=["POST"]),

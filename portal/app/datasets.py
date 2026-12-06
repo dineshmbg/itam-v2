@@ -230,7 +230,7 @@ DATASETS = {
         "table": "maint_job", "pk": "job_no", "base": "true", "label": "Maintenance jobs", "search": MAINT_SEARCH, "readonly": True,
         "sort": ("received_at", "desc"), "then": "job_no DESC", "defaults": {"job_status": MAINT_OPEN},
         "columns": [
-            col("job_no", "Job no", "mono"),
+            col("job_no", "Job no", "mono", ref="maint"),
             col("received_at", "Received", "when"),
             col("kind", "Type", "text", expr="CASE kind WHEN 'UPS' THEN 'UPS' ELSE initcap(kind) END"),
             col("asset_key", "Asset", "mono", ref="asset"),

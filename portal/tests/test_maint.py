@@ -238,3 +238,24 @@ def test_register_dataset_matches_rules_and_scopes_by_access(env):
     queries.check_access("maint", ENGU)
     with pytest.raises(queries.BadRequest):
         queries.detail("maint", mine, user=ADMIN)                                                           # opened as the job card only
+
+
+def test_hover_card_summarises_the_job_for_those_who_may_see_it(env):
+    first = _receive()
+    maint.assign(first, ENG, DESK)
+    maint.cancel(first, "booked twice", ADMIN)
+    no = _receive()
+    maint.assign(no, ENG, DESK)
+    maint.diagnose(no, {"fault_cat": maint.lists("LAPTOP")["FAULT"][0], "observations": "x", "root_cause": "y", "repair_route": "VENDOR"}, ENGU)
+    maint.wait(no, "WITH_VENDOR", {"vendor": "HP SERVICE", "docket": "D1"}, ENGU)
+    c = maint.card(no, ENGU)
+    assert c["status"] == "WITH_VENDOR" and c["step"] == 2 and all(c["dates"][:3]) and not any(c["dates"][3:])
+    assert c["wait"]["vendor"] == "HP SERVICE" and c["asset"]["serial"] == "ZZSERIAL1" and c["paper"]["noc"] is None
+    assert c["work"]["engineer"] == ENG and c["handover"] is None
+    assert c["repeat"] == []                                          # a cancelled job is not a repeat repair
+    assert maint.card(first, DESK)["step"] is None                    # cancelled: no progress line
+    with pytest.raises(auth.AuthError):
+        maint.card(no, OTHER)                                         # another engineer's job: same rule as the job card
+    with pytest.raises(auth.AuthError):
+        maint.card(no, NOBODY)
+

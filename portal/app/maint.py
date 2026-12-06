@@ -755,6 +755,58 @@ def job_detail(no, u):
     return out
 
 
+STEP_OF = {"RECEIVED": 0, "DIAGNOSIS": 1, "REPAIR": 2, "AWAITING_PART": 2, "WITH_VENDOR": 2, "TESTING": 3, "READY": 4, "HANDED_OVER": 5}
+
+
+def card(no, u):
+    """Hover card on a job no: the job at a glance (approved demo: samples/Maintenance_Job_Hover_Demo.html). Same visibility as the job card."""
+    job = _visible(no, u)
+    now = _now()
+    ev = db.query("SELECT at, by_user, kind, text, detail FROM maint_event WHERE job_no = %s ORDER BY event_id", [job["job_no"]])
+    reached = {}                                   # step -> when it was last reached (a reopened job keeps its latest dates)
+    tests = []
+    for e in ev:
+        d = e["detail"] or {}
+        if e["kind"] == "RECEIVED":
+            reached[0] = e["at"]
+        elif e["kind"] == "STATUS" and d.get("to") in STEP_OF:
+            reached[STEP_OF[d["to"]]] = e["at"]
+        elif e["kind"] == "TEST":
+            tests.append({"at": e["at"], "result": d.get("result")})
+    step = STEP_OF.get(job["status"])
+    dates = [reached.get(i) if step is not None and i <= step else None for i in range(6)]
+    snap = job["snapshot"] or {}
+    eng = db.one("SELECT display_name FROM portal_engineer WHERE engineer_key = %s", [job["engineer_key"]]) if job["engineer_key"] else None
+    repeat = db.query("""SELECT job_no, received_at, problem_cat, fault_cat, outcome, status, engineer_key FROM maint_job WHERE asset_key = %s AND job_no <> %s
+                         AND status <> 'CANCELLED' AND received_at > %s - interval '365 days' ORDER BY received_at DESC LIMIT 6""", [job["asset_key"], job["job_no"], job["received_at"]])
+    if access(u) == "ENGINEER":
+        repeat = [r for r in repeat if r["engineer_key"] == u.get("engineer_key")]
+    last = ev[-1] if ev else None
+    received = job["accessories"] or []
+    return {
+        "job_no": job["job_no"], "status": job["status"], "priority": job["priority"], "kind": job["kind"], "received_at": job["received_at"],
+        "overdue": _overdue(job, now), "target_days": PRIORITY_DAYS[job["priority"]], "turnaround": turnaround(job, now),
+        "uncollected_days": (now - job["ready_at"]).days if job["status"] == "READY" and job["ready_at"] else None,
+        "step": step, "dates": dates,
+        "wait": {"kind": job["wait_kind"], "since": job["wait_since"], **(job["wait_detail"] or {})} if job["wait_since"] else None,
+        "asset": {"key": job["asset_key"], "make": snap.get("make"), "model": snap.get("model"), "type": snap.get("asset_type"), "serial": snap.get("serial_no"),
+                  "hostname": snap.get("hostname"), "coverage": snap.get("coverage"), "cover_ends": snap.get("cover_expiry_date")},
+        "owner": {"name": job["owner_name"], "cpf": job["owner_cpf"], "department": snap.get("user_department"),
+                  "place": " · ".join(x for x in (snap.get("location_code"), snap.get("floor_area"), snap.get("room")) if x), "mobile": job["mobile"], "ext": job["ext"],
+                  "brought_by": job["brought_name"] if job["brought_by"] == "OTHER" else None},
+        "problem": {"cat": job["problem_cat"], "text": job["problem_text"], "accessories": received},
+        "work": {"engineer": (eng or {}).get("display_name") or job["engineer_key"], "fault": job["fault_cat"], "route": ROUTES.get(job["repair_route"]),
+                 "parts": [{"part": p["part"], "coverage": COVERAGE.get(p["coverage"]), "cost": p["cost"]} for p in _parts(None, job["job_no"]) if not p.get("void_reason")],
+                 "tests": tests, "outcome": OUTCOMES.get(job["outcome"])},
+        "paper": {"noc": job["noc_ticket"], "report": job["report_pdf"] is not None, "reviewed_at": job["reviewed_at"]},
+        "handover": {"to": job["handed_to_name"], "other": bool(job["handed_to_cpf"] and job["handed_to_cpf"] != job["owner_cpf"]), "reason": job["handed_reason"],
+                     "at": job["handed_at"], "missing": [a for a in received if a not in (job["accessories_returned"] or [])], "feedback": job["feedback"]} if job["handed_at"] else None,
+        "cancel_reason": job["cancel_reason"],
+        "repeat": repeat,
+        "last": {"at": last["at"], "by": last["by_user"], "text": last["text"]} if last else None,
+    }
+
+
 def jobs(f, u):
     """The register: every job the person may see, newest first, plus the figures for the strip at the top."""
     require_any(u)

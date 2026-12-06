@@ -74,7 +74,7 @@ export function mountRegister(root, name, opts = {}) {
   }
 
   const countEl = h('span', { class: 'count-line', 'aria-live': 'polite' }, '');
-  const search = h('input', { type: 'search', placeholder: 'Search this register', 'aria-label': `Search ${name}`, autocomplete: 'off', spellcheck: 'false' });
+  const search = h('input', { type: 'search', placeholder: 'Search this register', 'aria-label': `Search ${opts.title || name}`, autocomplete: 'off', spellcheck: 'false' });
   const clearBtn = h('button', { class: 'clear', type: 'button', 'aria-label': 'Clear search', hidden: true }, icon('close'));
   const chipsEl = h('div', { class: 'chips', hidden: true, 'aria-label': 'Active filters' });
   const runSearch = debounce(() => { q = search.value.trim(); clearBtn.hidden = !search.value; syncUrl(); requery(); }, 120);
