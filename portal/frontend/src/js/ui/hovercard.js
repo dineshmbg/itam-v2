@@ -156,6 +156,15 @@ function place(target) {
   const r = target.getBoundingClientRect();
   const w = Math.min(el.classList.contains('job') ? 660 : el.classList.contains('asset') ? 330 : el.classList.contains('small') ? 300 : 420, window.innerWidth - 16);
   el.style.width = w + 'px';
+  el.style.maxHeight = Math.max(200, window.innerHeight - 24) + 'px';
+  if (el.classList.contains('job')) {
+    // a repair job card sits in the middle of the screen, but never over the job no it belongs to: if the middle would cover it,
+    // the card moves just to its right; only when there is no room for that either does it fall back to above / below the job no
+    const vw = window.innerWidth, vh = window.innerHeight, ch = el.offsetHeight;
+    let x = (vw - w) / 2;
+    if (x < r.right + 12 && x + w > r.left - 12) x = r.right + 12 + w <= vw - 8 ? r.right + 12 : r.left - 12 - w >= 8 ? r.left - 12 - w : null;
+    if (x != null) { el.style.left = x + 'px'; el.style.top = Math.max(8, (vh - ch) / 2) + 'px'; return; }
+  }
   let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
   el.style.left = left + 'px';
   const h2 = el.offsetHeight;
@@ -195,7 +204,8 @@ function hide(now, keepTitle) {   // keepTitle: only swapping one card for anoth
   clearTimeout(timer); clearTimeout(hideTimer);
   if (now) { el?.remove(); el = null; if (!keepTitle) release(); }
 }
-function scheduleHide() { clearTimeout(hideTimer); hideTimer = setTimeout(() => { hide(true); owner = null; }, 220); }
+// a centred job card is further from the pointer, so it waits longer before closing (time to move onto it)
+function scheduleHide() { clearTimeout(hideTimer); hideTimer = setTimeout(() => { hide(true); owner = null; }, el?.classList.contains('job') ? 700 : 220); }
 
 export function initHoverCards() {
   const find = (e) => (e.target instanceof Element ? e.target.closest('[data-card]') : null);
