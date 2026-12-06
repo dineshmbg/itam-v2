@@ -214,3 +214,27 @@ def test_part_names_are_upper_case_and_offered_again(env):
     maint.add_part(no, {"part": "ram 8 gb ddr4", "coverage": "AMC"}, ADMIN)
     assert maint.job_detail(no, ADMIN)["parts"][0]["part"] == "RAM 8 GB DDR4"
     assert "RAM 8 GB DDR4" in maint.part_names("ddr4", ADMIN)["rows"]
+
+
+def test_register_dataset_matches_rules_and_scopes_by_access(env):
+    """The job list is the shared register (dataset "maint"); its copies of the rules must match maint.py, and access follows the module's."""
+    from portal.app import auth as _auth, datasets, queries
+    assert datasets.MAINT_OPEN == list(maint.OPEN) and datasets.MAINT_STATUS == maint.STATUS
+    assert maint.PRIORITY_DAYS == {"NORMAL": 5, "HIGH": 2, "CRITICAL": 1} and maint.UNCOLLECTED_DAYS == 3     # written into _M_ATTENTION
+    mine = _receive()
+    maint.assign(mine, ENG, DESK)
+    theirs = _receive("ZZMR-PR-1", problem_cat="Paper jam", accessories=[])
+    maint.assign(theirs, ENG2, DESK)
+    args = {"q": "zzmr", "facets": "1"}
+    ids = lambda u: {r["id"] for r in queries.list_rows("maint", args, u)["rows"]}  # noqa: E731
+    assert ids(ADMIN) == ids(DESK) == {mine, theirs}
+    assert ids(ENGU) == {mine} and ids(OTHER) == {theirs}
+    res = queries.list_rows("maint", args, DESK)
+    assert {i["v"] for i in res["facets"]["job_status"] if i["n"]} == {"DIAGNOSIS"} and {i["v"] for i in res["facets"]["kind"]} == {"LAPTOP", "PRINTER"}
+    assert "NOC no pending" in {i["v"] for i in res["facets"]["attention"]}
+    assert not queries.list_rows("maint", {**args, "f.job_status": "HANDED_OVER"}, DESK)["rows"]          # the default (open jobs) can be replaced
+    with pytest.raises(_auth.AuthError):
+        queries.check_access("maint", NOBODY)
+    queries.check_access("maint", ENGU)
+    with pytest.raises(queries.BadRequest):
+        queries.detail("maint", mine, user=ADMIN)                                                           # opened as the job card only

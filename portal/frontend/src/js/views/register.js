@@ -1,4 +1,6 @@
 // Generic register: live facets + instant search + virtual table + detail drawer for any dataset described by /api/meta.
+// opts (a page built on a register, e.g. the Maintenance Register): title, sub, actions (head buttons), below (shown under the head),
+// onOpen(row) instead of the record drawer, noArchive (no Show archived toggle).
 import { downloadGet, get } from '../core/api.js';
 import { h, icon, debounce } from '../core/dom.js';
 import { int } from '../core/format.js';
@@ -16,7 +18,7 @@ import { toast } from '../ui/toast.js';
 import { columnsDialog, loadColumns } from '../ui/columns.js';
 import { user as sessionUser, isAdmin } from '../core/session.js';
 
-const TABLE_OF = { assets: 'asset', pm: 'asset', calls: 'svc_call', inward: 'spare_inward', outward: 'spare_outward', rma: 'oem_rma', employees: 'employee', engineers: 'portal_engineer' };
+const TABLE_OF = { maint: 'maint_job', assets: 'asset', pm: 'asset', calls: 'svc_call', inward: 'spare_inward', outward: 'spare_outward', rma: 'oem_rma', employees: 'employee', engineers: 'portal_engineer' };
 let metaP;
 export const getMeta = () => (metaP ||= get('/api/meta'));
 
@@ -152,7 +154,7 @@ export function mountRegister(root, name, opts = {}) {
       const arch = h('input', { type: 'checkbox', 'aria-label': 'Show archived records' });
       arch.checked = archived;
       arch.addEventListener('change', () => { archived = arch.checked; syncUrl(); requery(); });
-      if (!pick) tools.push(h('label', { class: 'pill-toggle' }, arch, icon('checkbox', 'off'), icon('checkbox--checked--filled', 'on'), 'Show archived'));
+      if (!pick && !opts.noArchive) tools.push(h('label', { class: 'pill-toggle' }, arch, icon('checkbox', 'off'), icon('checkbox--checked--filled', 'on'), 'Show archived'));
       if (pick) tools.push(...pick.head(api));
       if (name === 'pm' && !pick) tools.push(h('button', { class: 'btn primary', type: 'button', onClick: async () => {
         const keys = await api.allKeys(500);
@@ -180,7 +182,8 @@ export function mountRegister(root, name, opts = {}) {
         const rest = tools.filter((t) => !main.includes(t) && !pill.includes(t));
         if (rest.length > 1) head = [...pill, moreMenu(rest), ...main];
       }
-      if (!opts.embedded) holder.append(pick ? pageHead(pick.title, pick.sub, tools) : pageHead(ds.label, `${ds.label} — updates live as records change`, head));
+      if (!opts.embedded) holder.append(pick ? pageHead(pick.title, pick.sub, tools) : pageHead(opts.title || ds.label, opts.sub || `${ds.label} — updates live as records change`, [...head, ...(opts.actions || [])]));
+      if (opts.below) holder.append(opts.below);
       if (pick?.steps) holder.append(pick.steps);
       facets = createFacets({ facets: ds.facets, defaults: ds.defaults, onChange: (f, clearAll) => { filters = clearAll ? Object.fromEntries(ds.facets.map((x) => [x.key, []])) : f; applyFilters(); } });
       const myEngineerKey = name === 'engineers' ? sessionUser()?.engineer_key : null;
@@ -188,7 +191,7 @@ export function mountRegister(root, name, opts = {}) {
       function buildTable() {
         return createTable({
           columns: [...(pick ? [{ key: '_pick', label: '', kind: 'mark', visible: true }] : []), ...cols.filter((c) => c.visible)], isMarked: pick ? (row) => pick.isPicked(row.id) : undefined, sort: { key: sort.key, dir: sort.dir }, ariaLabel: ds.label, search: () => q, fetchPage,
-          onSort: (key, dir) => { sort = { key, dir }; syncUrl(); requery(); }, onOpen: (row) => (pick ? pick.toggle(row) : openDetail(row.id)),
+          onSort: (key, dir) => { sort = { key, dir }; syncUrl(); requery(); }, onOpen: (row) => (pick ? pick.toggle(row) : opts.onOpen ? opts.onOpen(row) : openDetail(row.id)),
           widthKey,
           rowClass: (row) => (name === 'calls' && row.priority === 'P1' && (row.call_status === 'OPEN' || !row.call_status) ? 'row-p1' : (myEngineerKey && row.id === myEngineerKey ? 'row-self' : null)),
         });

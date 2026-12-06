@@ -1005,6 +1005,14 @@ separate module from Inward / Outward / OEM RMA and from Calls. The approved flo
   - Repair reports (helpdesk).
   - Repair lists (administrators).
   - The asset's detail window also shows its repair history.
+- **Repair register page (2026-12-06):** built on the same shared register as Assets (`views/register.js`, dataset `maint` in
+  `app/datasets.py`, `GET /api/registers/maint`). It has the same search box, filter panel with live counts, filter chips,
+  Columns, sorting and Export CSV. Filters: Status (open jobs by default), Needs attention (over target, awaiting part / vendor,
+  NOC no pending, report not reviewed, uncollected 3+ days, repeat asset in 90 days), Asset type, Priority, Engineer, Coverage,
+  Problem, Fault found, Repair route, Outcome and Month received. A row opens the job card, not the record drawer (the raw row is
+  never served). The figures strip comes from `GET /api/maint/jobs?rows=0`. `maint_job` fires the live-update trigger, so the
+  list and the figures refresh by themselves. `datasets.py` repeats maint.py's open statuses, target days and the 3-day
+  uncollected rule; `test_maint.py` checks that they still match.
 - **Access** (Manage user → "Maintenance register (repairs)", off by default):
   - **Helpdesk** receives assets, assigns engineers and hands assets over.
   - **Engineer** sees and works only the jobs assigned to them.

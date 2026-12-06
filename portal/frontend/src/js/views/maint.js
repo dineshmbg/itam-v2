@@ -35,56 +35,45 @@ function stageOf(j) {
 }
 
 // ================================================================ register
+// The job list is the shared register (views/register.js, dataset "maint" in app/datasets.py): the same search box, filter panel,
+// chips, columns, sorting and CSV export as the Assets register. A row opens the job card; the figures strip sits under the head.
 export function mountMaintRegister(root) {
-  let dead = false;
-  const f = { q: '', status: 'OPEN', kind: '', flag: '' };
-  const head = h('div'), strip = h('div'), body = h('div');
-  root.append(h('div', { class: 'page', 'data-mod': 'spr' }, head, strip, body));
-  body.append(loading());
-  const search = h('input', { type: 'text', placeholder: 'Job no, NOC ticket, CPF, asset, serial, host name', 'aria-label': 'Search jobs', class: 'no-upper' });
-  search.addEventListener('input', debounce(() => { f.q = search.value; load(); }, 300));
-  const pick = (id, items, key) => { const s = select(id, items, f[key]); s.addEventListener('change', () => { f[key] = s.value; load(); }); return s; };
-
-  async function load() {
+  let dead = false, reg = null;
+  const strip = h('div');
+  async function figures() {
+    try {
+      const { kpi: k } = await get('/api/maint/jobs', { status: 'ALL', rows: '0' });
+      if (dead) return;
+      strip.replaceChildren(kpiStrip([
+        { id: 'open', label: 'Open jobs', value: int(k.open) },
+        { id: 'wait', label: 'Awaiting part / vendor', value: int(k.waiting), tone: k.waiting ? 'warn' : null },
+        { id: 'late', label: 'Over target days', value: int(k.overdue), tone: k.overdue ? 'bad' : 'ok' },
+        { id: 'noc', label: 'NOC no pending', value: int(k.noc), tone: k.noc ? 'warn' : 'ok' },
+        { id: 'rev', label: 'Reports not reviewed', value: int(k.review), tone: k.review ? 'warn' : 'ok' },
+        { id: 'unc', label: `Uncollected ${META.uncollected_days}+ days`, value: int(k.uncollected), tone: k.uncollected ? 'warn' : 'ok' },
+        { id: 'avg', label: 'Avg days to hand over (30 d)', value: k.avg_days == null ? '—' : dec(k.avg_days) },
+      ]));
+    } catch (e) { if (!dead) strip.replaceChildren(errorBlock(e, figures)); }
+  }
+  (async () => {
     try {
       await meta();
-      const d = await get('/api/maint/jobs', Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
-      if (!dead) draw(d);
-    } catch (e) { if (!dead) body.replaceChildren(errorBlock(e, load)); }
-  }
-
-  function draw(d) {
-    head.replaceChildren(pageHead('Maintenance register', 'Assets brought to the office for repair, from the helpdesk counter back to the user.',
-      [isDesk() ? h('a', { class: 'btn cta', href: '#/maint/new' }, icon('add'), 'Receive asset') : null,
-        isDesk() ? h('a', { class: 'btn', href: '#/maint/reports' }, icon('report'), 'Reports') : null]));
-    const k = d.kpi;
-    strip.replaceChildren(kpiStrip([
-      { id: 'open', label: 'Open jobs', value: int(k.open) },
-      { id: 'wait', label: 'Awaiting part / vendor', value: int(k.waiting), tone: k.waiting ? 'warn' : null },
-      { id: 'late', label: 'Over target days', value: int(k.overdue), tone: k.overdue ? 'bad' : 'ok' },
-      { id: 'noc', label: 'NOC no pending', value: int(k.noc), tone: k.noc ? 'warn' : 'ok' },
-      { id: 'rev', label: 'Reports not reviewed', value: int(k.review), tone: k.review ? 'warn' : 'ok' },
-      { id: 'unc', label: `Uncollected ${META.uncollected_days}+ days`, value: int(k.uncollected), tone: k.uncollected ? 'warn' : 'ok' },
-      { id: 'avg', label: 'Avg days to hand over (30 d)', value: k.avg_days == null ? '—' : dec(k.avg_days) },
-    ]));
-    const filters = h('div', { class: 'mr-form', style: { marginBottom: '10px' } },
-      frow('mr-q', 'Search', search),
-      frow('mr-st', 'Status', pick('mr-st', [['OPEN', 'All open'], ...Object.entries(META.status), ['CLOSED', 'Closed (handed over / cancelled)'], ['ALL', 'Everything']], 'status')),
-      frow('mr-k', 'Asset type', pick('mr-k', [['', 'All types'], ...META.kinds.map((x) => [x, humanize(x)])], 'kind')),
-      frow('mr-f', 'Needs attention', pick('mr-f', [['', 'Any'], ['NOC', 'NOC no pending'], ['REVIEW', 'Report not reviewed'], ['UNCOLLECTED', 'Uncollected']], 'flag')));
-    const rows = d.rows.map((r) => h('tr', { class: 'mr-hit', tabindex: '0', onClick: () => router.go('maint/job/' + r.job_no), onKeydown: (e) => { if (e.key === 'Enter') router.go('maint/job/' + r.job_no); } },
-      h('td', { class: 'mono' }, r.job_no), h('td', { class: 'nowrap' }, when(r.received_at)), h('td', null, humanize(r.kind)), h('td', { class: 'mono' }, r.asset_key),
-      h('td', null, r.owner_name ? person(r.owner_name) : '—'), h('td', null, r.problem_cat), h('td', { class: 'mono' }, r.noc_ticket || ''),
-      h('td', null, r.engineer_key ? person(r.engineer_key) : h('span', { class: 'faint' }, 'Not assigned')), h('td', null, covBadge(r.coverage)),
-      h('td', null, statusBadge(r.status), r.uncollected ? [' ', badge('Uncollected', 'warn')] : null, r.has_report && !r.reviewed_at ? [' ', badge('Not reviewed', 'mute')] : null),
-      h('td', { class: 'num' + (r.overdue ? ' bad' : '') }, int(r.age_days))));
-    body.replaceChildren(panel('Jobs', { flush: true, hint: `${int(d.rows.length)} shown` }, h('div', { style: { padding: '12px 16px 0' } }, filters),
-      h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-        h('thead', null, h('tr', null, ['Job no', 'Received', 'Type', 'Asset', 'Owner', 'Problem', 'NOC ticket', 'Engineer', 'Coverage', 'Status', 'Days'].map((t) => h('th', null, t)))),
-        h('tbody', null, rows.length ? rows : h('tr', null, h('td', { colspan: '11', class: 'muted' }, 'No jobs match.')))))));
-  }
-  load();
-  return { destroy() { dead = true; } };
+      if (dead) return;
+      const { mountRegister } = await import('./register.js');
+      if (dead) return;
+      reg = mountRegister(root, 'maint', {
+        title: 'Maintenance register', sub: 'Assets brought to the office for repair, from the helpdesk counter back to the user.', below: strip, noArchive: true,
+        actions: isDesk() ? [h('a', { class: 'btn', href: '#/maint/reports' }, icon('report'), 'Reports'), h('a', { class: 'btn cta', href: '#/maint/new' }, icon('add'), 'Receive asset')] : [],
+        onOpen: (row) => router.go('maint/job/' + row.id),
+      });
+      figures();
+    } catch (e) { if (!dead) root.append(errorBlock(e)); }
+  })();
+  const refresh = debounce(figures, 400);
+  return {
+    destroy() { dead = true; reg?.destroy(); },
+    onLive(ev) { reg?.onLive(ev); if (ev.tables.includes('maint_job')) refresh(); },
+  };
 }
 
 // ================================================================ stage 1: receive (new job card)

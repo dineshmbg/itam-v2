@@ -56,6 +56,24 @@ ENGINEER_GROUP = ["ACTIVE", "LEFT_ROSTER", "RESIGNED", "~blank"]
 RECEIPT_GROUP = ["Pending", "Received"]
 DISPATCH_GROUP = ["Not sent", "Sent"]
 
+# Maintenance Register (repair job cards, maint.py). The rules behind these expressions live in maint.py - OPEN, PRIORITY_DAYS and
+# UNCOLLECTED_DAYS are repeated here (datasets.py must not import maint.py) and tests/test_maint.py checks they still match.
+MAINT_SEARCH = ["job_no", "noc_ticket", "owner_cpf", "asset_key", "owner_name", "problem_cat", "problem_text", "engineer_key",
+                "(snapshot->>'serial_no')", "(snapshot->>'hostname')", "(snapshot->>'make')", "(snapshot->>'model')"]
+MAINT_GROUP = ["RECEIVED", "DIAGNOSIS", "REPAIR", "AWAITING_PART", "WITH_VENDOR", "TESTING", "READY", "HANDED_OVER", "CANCELLED"]
+MAINT_OPEN = MAINT_GROUP[:7]
+MAINT_STATUS = {"RECEIVED": "Received", "DIAGNOSIS": "Under diagnosis", "REPAIR": "Under repair", "AWAITING_PART": "Awaiting part", "WITH_VENDOR": "With vendor",
+                "TESTING": "Testing", "READY": "Ready for hand over", "HANDED_OVER": "Handed over", "CANCELLED": "Cancelled"}
+_M_OPEN = "status IN (" + ", ".join(f"'{s}'" for s in MAINT_OPEN) + ")"
+_M_ATTENTION = ("NULLIF(concat_ws('; ', "
+                f"CASE WHEN {_M_OPEN} AND status <> 'READY' AND received_at < now() - CASE priority WHEN 'CRITICAL' THEN interval '1 day' WHEN 'HIGH' THEN interval '2 days' ELSE interval '5 days' END THEN 'Over target' END, "
+                "CASE WHEN status IN ('AWAITING_PART','WITH_VENDOR') THEN 'Awaiting part / vendor' END, "
+                "CASE WHEN noc_ticket IS NULL AND status <> 'CANCELLED' THEN 'NOC no pending' END, "
+                "CASE WHEN report_pdf IS NOT NULL AND reviewed_at IS NULL THEN 'Report not reviewed' END, "
+                "CASE WHEN status = 'READY' AND ready_at < now() - interval '3 days' THEN 'Uncollected 3+ days' END, "
+                "CASE WHEN (SELECT count(*) FROM maint_job x WHERE x.asset_key = maint_job.asset_key AND x.status <> 'CANCELLED' "
+                "AND x.received_at > maint_job.received_at - interval '90 days' AND x.received_at <= maint_job.received_at + interval '90 days') > 1 THEN 'Repeat asset (90 days)' END), '')")
+
 DATASETS = {
     "assets": {
         "table": "asset", "pk": "asset_key", "base": "is_current = 1", "label": "Assets", "search": ASSET_SEARCH,
@@ -206,6 +224,40 @@ DATASETS = {
             facet("year", "Year logged", expr="to_char(call_log_date, 'YYYY')", order="value_desc"),
             facet("link", "Asset link", kind="bool", expr="CASE WHEN asset_key IS NULL THEN 'Not linked' ELSE 'Linked' END"),
             facet("dq_flags", "Data quality", expr="dq_flags", kind="flags"),
+        ],
+    },
+    "maint": {
+        "table": "maint_job", "pk": "job_no", "base": "true", "label": "Maintenance jobs", "search": MAINT_SEARCH, "readonly": True,
+        "sort": ("received_at", "desc"), "then": "job_no DESC", "defaults": {"job_status": MAINT_OPEN},
+        "columns": [
+            col("job_no", "Job no", "mono"),
+            col("received_at", "Received", "when"),
+            col("kind", "Type", "text", expr="initcap(kind)"),
+            col("asset_key", "Asset", "mono", ref="asset"),
+            col("make_model", "Make / model", "text", expr="trim(coalesce(snapshot->>'make','') || ' ' || coalesce(snapshot->>'model',''))"),
+            col("serial_no", "Serial", "mono", expr="snapshot->>'serial_no'"),
+            col("owner_name", "Owner", "name", ref="cpf", ref_id="owner_cpf"),
+            col("problem_cat", "Problem", "text"),
+            col("noc_ticket", "NOC ticket", "mono"),
+            col("engineer", "Engineer", "name", expr="engineer_key", ref="engineer"),
+            col("coverage", "Coverage", "badge", expr="snapshot->>'coverage'"),
+            col("job_priority", "Priority", "badge", expr="priority", sort="CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 ELSE 2 END"),
+            col("job_status", "Status", "badge", expr="status", sort=_case("status", MAINT_GROUP)),
+            col("attention", "Needs attention", "text", expr=_M_ATTENTION),
+            col("days", "Days", "int", expr="floor(extract(epoch FROM coalesce(handed_at, now()) - received_at) / 86400)::int", align="right"),
+        ],
+        "facets": [
+            facet("job_status", "Status", expr="status", order=MAINT_GROUP, labels=MAINT_STATUS, blank=False),
+            facet("attention", "Needs attention", expr=_M_ATTENTION, kind="flags"),
+            facet("kind", "Asset type", labels={"DESKTOP": "Desktop", "LAPTOP": "Laptop", "PRINTER": "Printer", "SCANNER": "Scanner", "UPS": "UPS", "SERVER": "Server"}, blank=False),
+            facet("job_priority", "Priority", expr="priority", order=["CRITICAL", "HIGH", "NORMAL"], blank=False),
+            facet("engineer", "Engineer", expr="engineer_key"),
+            facet("coverage", "Coverage", expr="snapshot->>'coverage'"),
+            facet("problem_cat", "Problem", limit=20),
+            facet("fault_cat", "Fault found", limit=20),
+            facet("repair_route", "Repair route", labels={"IN_HOUSE": "In-house repair", "PART": "Part needed", "VENDOR": "Sent to vendor / OEM", "NOT_REPAIRABLE": "Not repairable"}),
+            facet("outcome", "Outcome", labels={"REPAIRED": "Repaired", "NOT_REPAIRABLE": "Not repairable", "RETURNED_UNREPAIRED": "Returned unrepaired", "NO_FAULT": "No fault found"}),
+            facet("month", "Month received", expr=_MONTH("received_at"), order="value_desc"),
         ],
     },
 }

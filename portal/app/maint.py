@@ -785,7 +785,8 @@ def jobs(f, u):
         where.append("(j.job_no ILIKE %s OR coalesce(j.noc_ticket,'') ILIKE %s OR coalesce(j.owner_cpf,'') = %s OR j.asset_key ILIKE %s OR coalesce(j.snapshot->>'serial_no','') ILIKE %s "
                      "OR coalesce(j.snapshot->>'hostname','') ILIKE %s OR coalesce(j.owner_name,'') ILIKE %s)")
         p += [like, like, q, like, like, like, like]
-    rows = db.query("SELECT j.job_no, j.received_at, j.kind, j.asset_key, j.snapshot->>'serial_no' AS serial_no, j.snapshot->>'model' AS model, j.snapshot->>'coverage' AS coverage, "
+    # rows=0: only the figures for the strip (the page lists jobs through the shared register, /api/registers/maint)
+    rows = [] if f.get("rows") == "0" else db.query("SELECT j.job_no, j.received_at, j.kind, j.asset_key, j.snapshot->>'serial_no' AS serial_no, j.snapshot->>'model' AS model, j.snapshot->>'coverage' AS coverage, "
                     "j.owner_name, j.owner_cpf, j.problem_cat, j.noc_ticket, j.engineer_key, j.status, j.priority, j.outcome, j.ready_at, j.handed_at, j.wait_since, j.wait_total_s, "
                     "j.report_pdf IS NOT NULL AS has_report, j.reviewed_at FROM maint_job j WHERE " + " AND ".join(where) + " ORDER BY j.received_at DESC LIMIT 1000", p)
     now = _now()

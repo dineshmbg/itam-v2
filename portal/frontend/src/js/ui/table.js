@@ -1,7 +1,7 @@
 // Virtualised data grid: only the visible rows exist in the DOM, pages of rows are fetched on demand, the header is sticky and sortable.
 // Handles tens of thousands of rows at constant cost; rows are absolutely positioned on a fixed grid (rowHeight).
 import { append, h, icon, hilite } from '../core/dom.js';
-import { date, humanize, int, person } from '../core/format.js';
+import { date, humanize, int, person, when } from '../core/format.js';
 import { badge, classDotVar } from './badge.js';
 import { entity } from './hovercard.js';
 
@@ -138,6 +138,7 @@ export function createTable({ columns, rowHeight = 30, pageSize = 100, fetchPage
       case 'name': td.title = v; append(td, [col.ref ? entity(col.ref, row[col.key + '__ref'] ?? v, hilite(person(v), search()), { mono: false }) : hilite(person(v), search())]); break;
       case 'mono': td.append(col.ref ? entity(col.ref, row[col.key + '__ref'] ?? v, hilite(v, search())) : h('span', { class: 'mono', title: v }, hilite(v, search()))); break;
       case 'date': td.append(date(v)); break;
+      case 'when': td.append(when(v)); break;
       case 'int': td.append(int(v)); break;
       case 'money': td.append(Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); break;
       case 'badge': td.append(badge(v, col.key)); break;

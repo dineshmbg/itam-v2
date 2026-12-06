@@ -24,6 +24,15 @@ def check_access(name, user):
     applies afterwards, to registers a User *can* open but only see their own rows within."""
     if name in ADMIN_ONLY_DATASETS and (not user or user.get("role") != "ADMIN") and (not user or user.get("call_parts_access") in (None, "NONE")):
         raise auth.AuthError("This register is for administrators only.", 403, code="forbidden")
+    if name == "maint" and _maint_access(user) == "NONE":
+        raise auth.AuthError("The Maintenance Register has not been opened for your account. Ask an administrator.", 403, code="forbidden")
+
+
+def _maint_access(user):
+    """Same rule as maint.access() (not imported: maint.py imports edit.py, which imports this module's datasets)."""
+    if not user:
+        return "NONE"
+    return "ADMIN" if user.get("role") == "ADMIN" else (user.get("maint_access") or "NONE")
 
 
 def parse_filters(ds, args):
@@ -110,6 +119,8 @@ def scope_for(name, ds, user):
     separately, and only FULL bypasses those)."""
     if not user or user.get("role") == "ADMIN":
         return None
+    if name == "maint":                      # helpdesk sees every job; an engineer only the jobs assigned to them
+        return None if _maint_access(user) == "HELPDESK" else (("engineer_key = %s", [user.get("engineer_key")]) if user.get("engineer_key") else ("false", []))
     if name == "assets" and user.get("asset_access") in ("READ", "FULL"):
         return None
     eng = user.get("engineer_key")
@@ -226,6 +237,8 @@ def _clean(row, expose_private=False):
 
 def detail(name, ident, include_archived=False, user=None):
     ds = dataset(name)
+    if name == "maint":                      # a job is opened as its job card (/api/maint/jobs/<no>), never as a raw row (PDFs, contact details)
+        raise BadRequest("open the job card instead")
     cond = ds["base"] if ds.get("readonly") else f"({ds['base']} OR {archived_base(name, ds)})"
     params = [ident]
     scope = scope_for(name, ds, user)

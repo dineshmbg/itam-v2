@@ -98,7 +98,7 @@ BEGIN
   IF o <> '{}'::jsonb THEN NEW := jsonb_populate_record(NEW, o); END IF;
   RETURN NEW;
 END $$"""
-NOTIFY_TABLES = ["asset", "asset_verification", "svc_call", "spare_inward", "spare_outward", "oem_rma", "oem_serial_history", "employee", "cipl_employee", "cipl_onboarding", "cipl_event_log", "portal_engineer", "portal_lock", "portal_audit", "portal_activity", "pm_record", "pm_cycle", "portal_report"]
+NOTIFY_TABLES = ["asset", "asset_verification", "svc_call", "spare_inward", "spare_outward", "oem_rma", "oem_serial_history", "employee", "cipl_employee", "cipl_onboarding", "cipl_event_log", "portal_engineer", "portal_lock", "portal_audit", "portal_activity", "pm_record", "pm_cycle", "portal_report", "maint_job"]
 
 
 def title(name):

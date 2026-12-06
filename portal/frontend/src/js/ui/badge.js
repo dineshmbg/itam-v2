@@ -27,6 +27,12 @@ const MAP = {
 const BY_COLUMN = {
   return_status: { PENDING: ['warn', 'pending', 'Awaiting return'] },
   faulty_spare_status: { SENT: ['ok', 'checkmark--filled', 'Returned to OEM'], NOT_SENT: ['warn', 'pending', 'Not yet returned'] },
+  // Maintenance Register (repair jobs)
+  job_status: { RECEIVED: ['info', 'in-progress', 'Received'], DIAGNOSIS: ['info', 'in-progress', 'Under diagnosis'], REPAIR: ['info', 'in-progress', 'Under repair'],
+    AWAITING_PART: ['warn', 'hourglass', 'Awaiting part'], WITH_VENDOR: ['warn', 'hourglass', 'With vendor'], TESTING: ['info', 'in-progress', 'Testing'],
+    READY: ['ok', 'checkmark--filled', 'Ready for hand over'], HANDED_OVER: ['mute', 'checkmark--outline', 'Handed over'], CANCELLED: ['mute', 'close--outline', 'Cancelled'] },
+  job_priority: { CRITICAL: ['bad', 'error--filled', 'Critical'], HIGH: ['warn', 'warning--alt--filled', 'High'], NORMAL: ['mute', 'circle-dash', 'Normal'] },
+  coverage: { WARRANTY: ['ok', 'checkmark--filled', 'Warranty'], AMC: ['info', 'information--filled', 'AMC'], OUT_OF_COVER: ['bad', 'close--filled', 'Out of cover'] },
 };
 const pick = (value, key) => (key && BY_COLUMN[key] && BY_COLUMN[key][value]) || MAP[value];
 
