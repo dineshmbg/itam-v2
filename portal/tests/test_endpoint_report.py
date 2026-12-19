@@ -8,7 +8,7 @@ from openpyxl import Workbook, load_workbook
 from starlette.testclient import TestClient
 
 from conftest import HDR, fake_user
-from portal.app import endpoint_report as er, inventory_match as m, mailer, swobs
+from portal.app import endpoint_report as er, export, inventory_match as m, mailer, swobs
 from portal.app import trend_investigation as ti
 from portal.app.main import app
 from test_inventory_match import APEX, TM, _csv, _tm
@@ -109,7 +109,7 @@ def test_plain_version_says_one_result_per_pc_in_everyday_words(box, tmp_path, m
     assert sum(r["n"] for r in by["Results explained"]) == len(pcs) == dict(k)["PCs in the central team's list"] and dict(k)["Safe to share?"].startswith("Yes")
     wb = load_workbook(io.BytesIO(er.render_simple(d, "tester")[0]))
     assert wb.sheetnames == ["Summary", "Results Explained", "Fix These First", "PC List", "Names Not Found"]
-    assert wb["Fix These First"]["E2"].fill.fgColor.rgb.endswith(er.RESULTS["Not protected"][0])
+    assert wb["Fix These First"]["E2"].fill.fgColor.rgb.endswith(export.COLOURS["R"][1])
     mine, k = er.simple_tables(er.scoped({**d, "verified": False, "bad": ["x"]}, "ENG_TWO"))
     assert len(mine) == 3 and {r["ci"] for x in mine[1:] for r in x["rows"]} == {NAMES["A3"], NAMES["A4"]} and "DO NOT CIRCULATE" in dict(k)["Safe to share?"]
     sensor = {"final": "Sensor only", "view": "", "conf": "High"}

@@ -869,6 +869,13 @@ Every Trend Micro Vision One match now marks each installed machine **Full suite
 - **Console had two records for this name.** Names the console report lists more than once (the stored run's `duplicates`) get a note; the newest record is the one used, as in Inventory match.
 - Checked against the 23 Oct report (1,175 machines): the same 15 version differences; every status and protection state unchanged. Test: `test_version_mismatch_and_duplicate_console_records`.
 
+## Colour code of every report (2026-12-19)
+
+Approved by the user from a demo: every Excel and PDF report made through `app/export.py` (downloads and e-mail attachments) colours its status cells the same way. **Red** = do this first, **Yellow** = pending, needs follow-up, **Blue** = work going on or information, **Green** = done / OK, **Grey** = no action or not known. Only the status cell is coloured, the word always stays, and the report carries a colour key (Excel: Summary sheet; PDF: under the title).
+
+- `COLOUR_COLUMNS` (which column keys) and `_WORDS` (which word gets which colour) in `export.py`. **A new report must use these keys and words, or add its own there.** A word that is not listed stays uncoloured. Tests: `tests/test_report_colours.py`.
+- Not coloured: CSV (cannot hold colours), upload templates, master files, the AMC removal sheet (no status column) and the printed Maintenance Register job papers.
+
 ## Endpoint report in plain words (2026-12-19)
 
 The user found the detailed endpoint report too complicated, so **Download endpoint report** and the e-mail attachment are now a plain version of the same conclusions; the old workbook is unchanged under **Technical version for the central team** (`POST /api/match/pack` with `kind: endpoint, detail: true`).

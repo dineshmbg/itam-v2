@@ -346,14 +346,14 @@ def kpis(d, info):
 
 
 # ---------------------------------------------------------------- the plain version: one result per PC in everyday words
-# result -> (cell colour, what it means, what to do); in order of urgency
+# result -> (what it means, what to do), in order of urgency; the colours are in export._WORDS
 RESULTS = {
-    "Not protected": ("F4B6B0", "We checked the PC and the Trend Micro antivirus is not on it.", "Install Trend Micro antivirus on this PC."),
-    "Partly protected": ("F9D5A7", "Only a part of Trend Micro (the sensor) is there. The antivirus itself is missing.", "Install the full Trend Micro antivirus on this PC."),
-    "Antivirus switched off": ("F9D5A7", "The central team's screen shows the antivirus is switched off for this PC.", "Ask the central team why it is switched off."),
-    "Not known": ("E3E6E8", "Nobody has checked this PC yet, so we cannot say if it is protected.", "Run ankcheck.bat on this PC."),
-    "Probably protected": ("FFF2B3", "The central team's list shows the antivirus, but nobody has checked the PC itself.", "Run ankcheck.bat on this PC to be sure."),
-    "Protected": ("BFE3C6", "We checked the PC and the Trend Micro antivirus is on it.", "Nothing to do."),
+    "Not protected": ("We checked the PC and the Trend Micro antivirus is not on it.", "Install Trend Micro antivirus on this PC."),
+    "Partly protected": ("Only a part of Trend Micro (the sensor) is there. The antivirus itself is missing.", "Install the full Trend Micro antivirus on this PC."),
+    "Antivirus switched off": ("The central team's screen shows the antivirus is switched off for this PC.", "Ask the central team why it is switched off."),
+    "Not known": ("Nobody has checked this PC yet, so we cannot say if it is protected.", "Run ankcheck.bat on this PC."),
+    "Probably protected": ("The central team's list shows the antivirus, but nobody has checked the PC itself.", "Run ankcheck.bat on this PC to be sure."),
+    "Protected": ("We checked the PC and the Trend Micro antivirus is on it.", "Nothing to do."),
 }
 BRANDS = re.compile(r"zenworks|mcafee|symantec|kaspersky|sophos|eset|crowdstrike|sentinel|bitdefender|quick heal|cylance", re.I)
 PROBLEMS = ("Not protected", "Partly protected", "Antivirus switched off")
@@ -374,7 +374,7 @@ def result(m):
 
 def _plain_row(m):
     res = result(m)
-    action, remark = RESULTS[res][2], []
+    action, remark = RESULTS[res][1], []
     if res in ("Not known", "Probably protected") and m["status"] != "In use":
         action = "Find this PC first, then run ankcheck.bat on it."
         remark.append(f"The register says: {m['status'] or 'no status'}.")
@@ -392,11 +392,10 @@ def simple_tables(d):
     pcs = rows(d["machines"])
     fix = [r for r in rows(m for m in d["all"] if not d["scope"] or m["engineer"] == d["scope"]) if r["result"] in PROBLEMS]
     cnt = C(r["result"] for r in pcs)
-    fills = {"result": {k: v[0] for k, v in RESULTS.items()}}
-    t = [{**T("Results explained", [("result", "Result"), ("n", "How many"), ("means", "Meaning"), ("action", "What to do")],
-              [{"result": k, "n": cnt[k], "means": v[1], "action": v[2]} for k, v in RESULTS.items()]), "fills": fills},
-         {**T("Fix these first", PLAIN_COLS + [("listed", "In central team list")], fix), "fills": fills},
-         {**T("PC list", PLAIN_COLS, pcs), "fills": fills}]
+    t = [T("Results explained", [("result", "Result"), ("n", "How many"), ("means", "Meaning"), ("action", "What to do")],
+              [{"result": k, "n": cnt[k], "means": v[0], "action": v[1]} for k, v in RESULTS.items()]),
+         T("Fix these first", PLAIN_COLS + [("listed", "In central team list")], fix),
+         T("PC list", PLAIN_COLS, pcs)]
     if not d["scope"]:
         t.append(T("Names not found", [("name", "Name in central team list"), ("why", "Reason")],
                    [{"name": u["name"], "why": {"unregistered": "We have no PC with this name in our register.", "mismatch": "We have a PC with almost the same name. Check the spelling.",
