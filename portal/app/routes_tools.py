@@ -478,7 +478,7 @@ async def match_pack(request):
     b, u = request.state.body, request.state.user
     kind, fmt = b.get("kind", "field"), b.get("format", "xlsx")
     if kind not in ("investigation", "field", "consolidated", "endpoint") or fmt not in ("xlsx", "csv", "pdf") or (kind == "field" and fmt == "pdf") or (kind == "endpoint" and fmt != "xlsx"):
-        raise inventory_match.MatchError("Choose the investigation or consolidated report (Excel, CSV, PDF), the field report (Excel, CSV) or the detailed endpoint report (Excel).")
+        raise inventory_match.MatchError("Choose the investigation or consolidated report (Excel, CSV, PDF), the field report (Excel, CSV) or the endpoint report (Excel).")
     broad = auth.is_full_admin(u) or auth.is_lead(u) or u["role"] == "ADMIN"
     eng = None if broad else u.get("engineer_key")
     if not broad and not eng:
@@ -490,8 +490,9 @@ async def match_pack(request):
         ed = await run_in_threadpool(lambda: endpoint_report.scoped(endpoint_report.build(erun), eng))
         if ed is None:
             raise inventory_match.MatchError("No machine assigned to you is in the endpoint report.", 404)
-        data, mime, _ = await run_in_threadpool(endpoint_report.render, ed, u["username"])
-        name = endpoint_report.filename(ed)
+        technical = b.get("detail") is True          # the plain version unless the technical one is asked for
+        data, mime, _ = await run_in_threadpool(endpoint_report.render if technical else endpoint_report.render_simple, ed, u["username"])
+        name = endpoint_report.filename(ed, technical)
         await _log(request, "MATCH_PACK", name, {"kind": kind, "format": fmt, "run": erun, "scope": eng or "all", "verified": ed["verified"]})
         return _file(data, mime, name)
     run_id = await run_in_threadpool(inventory_match.latest_trend_run, not broad)

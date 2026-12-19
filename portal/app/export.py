@@ -190,6 +190,10 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
             for i, v in enumerate(row):
                 if v is not None and len(str(v)) > widths[i]:
                     widths[i] = min(60, len(str(v)))
+            for i, (k, _) in enumerate(cols, start=1):       # optional: t["fills"] = {column key: {stored value: colour}}
+                colour = t.get("fills", {}).get(k, {}).get(r.get(k))
+                if colour:
+                    ws.cell(ws.max_row, i).fill = PatternFill("solid", fgColor=colour)
         for i, w in enumerate(widths, start=1):
             ws.column_dimensions[get_column_letter(i)].width = max(9, min(60, w + 2))
             for cell in ws.iter_cols(min_col=i, max_col=i, min_row=2, max_row=min(ws.max_row, 20000)):

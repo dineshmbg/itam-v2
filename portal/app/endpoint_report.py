@@ -6,6 +6,9 @@ It is built live from the newest analyses and PC checks, so it is always current
 
 Made automatically with every analysis of an endpoint report (see trend_investigation.on_run, which attaches it to the investigation e-mail), downloadable by everyone: an engineer gets
 the machines assigned to them, an administrator or team lead gets all of them.
+
+Two versions of the same conclusions: the plain one (`simple_tables`: one result in everyday words per PC), which is what is e-mailed and downloaded by default, and the technical one
+(`tables`: every column of evidence) for the central team.
 """
 import collections
 import datetime as dt
@@ -233,7 +236,7 @@ def file(d, engineer_key, by):
     d2 = scoped(d, engineer_key)
     if d2 is None:
         return None
-    data, mime, _ = render(d2, by)
+    data, mime, _ = render_simple(d2, by)
     return filename(d2), data, mime
 
 
@@ -342,11 +345,86 @@ def kpis(d, info):
     return k
 
 
+# ---------------------------------------------------------------- the plain version: one result per PC in everyday words
+# result -> (cell colour, what it means, what to do); in order of urgency
+RESULTS = {
+    "Not protected": ("F4B6B0", "We checked the PC and the Trend Micro antivirus is not on it.", "Install Trend Micro antivirus on this PC."),
+    "Partly protected": ("F9D5A7", "Only a part of Trend Micro (the sensor) is there. The antivirus itself is missing.", "Install the full Trend Micro antivirus on this PC."),
+    "Antivirus switched off": ("F9D5A7", "The central team's screen shows the antivirus is switched off for this PC.", "Ask the central team why it is switched off."),
+    "Not known": ("E3E6E8", "Nobody has checked this PC yet, so we cannot say if it is protected.", "Run ankcheck.bat on this PC."),
+    "Probably protected": ("FFF2B3", "The central team's list shows the antivirus, but nobody has checked the PC itself.", "Run ankcheck.bat on this PC to be sure."),
+    "Protected": ("BFE3C6", "We checked the PC and the Trend Micro antivirus is on it.", "Nothing to do."),
+}
+BRANDS = re.compile(r"zenworks|mcafee|symantec|kaspersky|sophos|eset|crowdstrike|sentinel|bitdefender|quick heal|cylance", re.I)
+PROBLEMS = ("Not protected", "Partly protected", "Antivirus switched off")
+PLAIN_COLS = [("ci", "PC name"), ("user", "User"), ("location", "Location"), ("engineer", "Engineer"), ("result", "Result"), ("action", "What to do"), ("checked", "PC last checked on"), ("remark", "Remark")]
+
+
+def result(m):
+    if m["final"] == "Not installed":
+        return "Not protected"
+    if m["final"] == "Sensor only":
+        return "Partly protected"
+    if m["view"].startswith(("EDR sensor only", "Neither")):
+        return "Antivirus switched off"
+    if m["final"] == "Full suite":
+        return "Protected" if m["conf"] == "High" else "Probably protected"
+    return "Not known"
+
+
+def _plain_row(m):
+    res = result(m)
+    action, remark = RESULTS[res][2], []
+    if res in ("Not known", "Probably protected") and m["status"] != "In use":
+        action = "Find this PC first, then run ankcheck.bat on it."
+        remark.append(f"The register says: {m['status'] or 'no status'}.")
+    if res == "Not protected" and m["other_sec"]:
+        remark.append("Other security software is on it: " + (", ".join(sorted({x.title() for x in BRANDS.findall(m["other_sec"])})) or "see the technical version") + ".")
+    if m["serverlist"] == "Yes - Offline":
+        remark.append("It was not connected to the Trend Micro server when the list was made.")
+    return {"ci": m["ci"], "user": m["user"], "location": m["location"], "engineer": m["engineer"].title(), "result": res, "action": action,
+            "checked": dt.date.fromisoformat(m["pc_date"]) if m["pc_checked"] == "Yes" and m["pc_date"] else "Never", "remark": " ".join(remark), "listed": "Yes" if m["listed"] else "No"}
+
+
+def simple_tables(d):
+    order = list(RESULTS)
+    rows = lambda ms: sorted((_plain_row(m) for m in ms), key=lambda r: (order.index(r["result"]), r["engineer"], r["ci"]))      # noqa: E731
+    pcs = rows(d["machines"])
+    fix = [r for r in rows(m for m in d["all"] if not d["scope"] or m["engineer"] == d["scope"]) if r["result"] in PROBLEMS]
+    cnt = C(r["result"] for r in pcs)
+    fills = {"result": {k: v[0] for k, v in RESULTS.items()}}
+    t = [{**T("Results explained", [("result", "Result"), ("n", "How many"), ("means", "Meaning"), ("action", "What to do")],
+              [{"result": k, "n": cnt[k], "means": v[1], "action": v[2]} for k, v in RESULTS.items()]), "fills": fills},
+         {**T("Fix these first", PLAIN_COLS + [("listed", "In central team list")], fix), "fills": fills},
+         {**T("PC list", PLAIN_COLS, pcs), "fills": fills}]
+    if not d["scope"]:
+        t.append(T("Names not found", [("name", "Name in central team list"), ("why", "Reason")],
+                   [{"name": u["name"], "why": {"unregistered": "We have no PC with this name in our register.", "mismatch": "We have a PC with almost the same name. Check the spelling.",
+                                                "outside": "It is in our register, but not as a PC of this kind."}.get(u["kind"], u["kind"])} for u in d["g"]["primary"]["unregistered"]]))
+    ps = d["g"]["primary"]["summary"]
+    k = [("PCs in the central team's list", len(pcs))] + [(r, cnt[r]) for r in reversed(order)]
+    k += [("PCs to fix first", len(fix)), ("Date of the central team's list", _dmy(ps.get("report_as_of") or ps.get("as_of"))),
+          ("Safe to share?", "Yes, all results were checked twice" if d["verified"] else f"NO - DO NOT CIRCULATE. {len(d['bad'])} result(s) did not match when checked again")]
+    return t, k
+
+
+def _dmy(v):
+    s = _day(v)
+    return "-".join(reversed(s.split("-"))) if re.fullmatch(r"\d{4}-\d\d-\d\d", s) else s
+
+
+def render_simple(d, by):
+    t, k = simple_tables(d)
+    title = "Is each PC protected by antivirus?" + (f" - {d['scope'].title()}" if d["scope"] else "")
+    return export.xlsx_bytes(t, title, k, "Start with the sheet 'Fix these first'. The sheet 'PC list' shows every PC.", generated_by=by), export.MIME["xlsx"], "xlsx"
+
+
 def render(d, by):
+    """The technical version, for the central team."""
     t, info = tables(d)
     sub = f"Prepared {d['made']:%d-%m-%Y} - for verification by the central team" + (f" - machines assigned to {d['scope'].title()}" if d["scope"] else "")
     return export.xlsx_bytes(t, "Detailed endpoint report" + (f" - {d['scope'].title()}" if d["scope"] else ""), kpis(d, info), sub, generated_by=by), export.MIME["xlsx"], "xlsx"
 
 
-def filename(d):
-    return export.safe_name("Endpoint_Report" + (f"_{d['scope']}" if d["scope"] else "") + f"_{dt.date.today():%Y%m%d}") + ".xlsx"
+def filename(d, technical=False):
+    return export.safe_name("Endpoint_Report" + ("_Technical" if technical else "") + (f"_{d['scope']}" if d["scope"] else "") + f"_{dt.date.today():%Y%m%d}") + ".xlsx"
