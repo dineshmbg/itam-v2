@@ -663,10 +663,11 @@ def create_engineer(values, editor, ip, reason=None):
 
 
 # (table, column) pairs holding an engineer's name as plain text - every one is rewritten, history rows included, so a rename never
-# leaves an engineer's past assets/calls pointing at a name that no longer exists.
+# leaves an engineer's past assets/calls pointing at a name that no longer exists (a test fails when a new column is missing here).
 ENGINEER_NAME_COLUMNS = [("asset", "engineer_name"), ("asset", "pm_done_by"), ("asset_snapshot", "engineer_name"), ("asset_snapshot", "pm_done_by"),
                          ("pm_snapshot", "engineer_name"), ("pm_snapshot", "pm_done_by"), ("svc_call", "engineer"), ("spare_inward", "received_by"),
-                         ("portal_user", "engineer_key"), ("portal_engineer_doc", "engineer_key")]
+                         ("portal_user", "engineer_key"), ("portal_engineer_doc", "engineer_key"),
+                         ("maint_job", "engineer_key"), ("maint_job", "handed_engineer"), ("pm_record", "done_by"), ("pm_work_order", "done_by"), ("svc_call", "site_incharge")]
 
 
 def rename_engineer(key, new_name, editor, ip, reason=None):

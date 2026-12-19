@@ -33,11 +33,13 @@ RETIRE_REASONS = {"END_OF_LIFE": "End of life / obsolete", "USER_UPGRADE": "User
                   "CONDEMNED": "Condemned / written off", "LOST_STOLEN": "Lost or stolen"}
 NEEDS_APPROVAL = {"CONDEMNED", "LOST_STOLEN"}          # reuse of such a machine needs a written approval reference
 
-# Every table column that holds an asset key. Views are not listed (they read these). portal_lock / portal_audit are handled separately.
+# Every table column that holds an asset key (a test fails when a new one is missing here). Views are not listed (they read these). portal_lock / portal_audit are handled separately.
 KEY_COLUMNS = [("asset", "asset_key"), ("asset", "parent_asset_key"), ("asset_change_log", "asset_key"), ("asset_snapshot", "asset_key"),
                ("asset_snapshot", "parent_asset_key"), ("asset_verification", "asset_key"), ("oem_rma", "asset_key"), ("oem_serial_history", "asset_key"),
                ("pm_record", "asset_key"), ("pm_snapshot", "asset_key"), ("spare_inward", "asset_key"), ("spare_outward", "asset_key"),
-               ("svc_call", "asset_key"), ("asset_alias", "asset_key")]
+               ("svc_call", "asset_key"), ("asset_alias", "asset_key"),
+               ("asset", "replaced_by_key"), ("maint_job", "asset_key"), ("pm_work_order", "asset_key"), ("pm_finding", "asset_key"), ("amc_removal_line", "asset_key"),
+               ("portal_sw_obs", "asset_key"), ("portal_sw_update", "asset_key"), ("portal_sw_update_fail", "asset_key"), ("mon.asset", "itam_asset_key")]
 KEY_RE = re.compile(r"[A-Z0-9][A-Z0-9._-]{1,39}")      # no "/": a slash in a key means "component of", see _mapping()
 TODAY = edit.TODAY
 
@@ -90,11 +92,13 @@ def _mapping(con, old, new):
 
 def _rekey(con, mapping):
     """Move every reference to the keys in `mapping` (old -> new) across all tables, the manual-edit locks and the audit trail."""
+    con.execute("SELECT set_config('portal.rekey', 'on', true)")       # the software-check tables accept a new asset key only while this is on (see swobs.DDL)
     for old, new in mapping.items():
         for table, col in KEY_COLUMNS:
             con.execute(f"UPDATE {table} SET {col} = %s WHERE {col} = %s", (new, old))
         con.execute("UPDATE portal_lock SET record_key = %s WHERE dataset = 'assets' AND record_key = %s", (new, old))
         con.execute("UPDATE portal_audit SET record_key = %s WHERE dataset = 'assets' AND record_key = %s", (new, old))
+    con.execute("SELECT set_config('portal.rekey', 'off', true)")
 
 
 def _count(con, sql, params):

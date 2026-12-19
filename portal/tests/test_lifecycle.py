@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import itam_locks  # noqa: E402
-from portal.app import edit, lifecycle  # noqa: E402
+from portal.app import edit, lifecycle, swobs  # noqa: E402
 from portal.app.main import app  # noqa: E402
 from tests.conftest import HDR, fake_user  # noqa: E402
 
@@ -283,3 +283,69 @@ def test_the_loader_guard_stops_a_stale_sheet(pair):
     stale_new = itam_locks.alias_conflicts(con, [("TST-NEW-001", "TSTSER-NEW", None, 1017)])              # the new machine's row still has its pre-replacement name
     assert len(stale_new) == 1 and "former name" in stale_new[0] and "TST-OLD-001" in stale_new[0]
     assert itam_locks.alias_conflicts(con, [("TST-OLD-001", "tstser-new", "TST-ONGC-NEW", 1017), ("SOME-OTHER", "X", None, 5)]) == []      # sheet already corrected: loads normally
+
+
+# ---------------------------------------------------------------- every linked table follows the machine
+def _link_everything(con, key, tag):
+    """One row for `key` in each table that was added after Replace/Redeploy and was once forgotten by it."""
+    con.execute("INSERT INTO maint_job (job_no, yr, seq, asset_key, kind, snapshot, owner_email, mobile, problem_cat, problem_text, received_by) VALUES (%s,1901,%s,%s,'DESKTOP','{}','T@T','1','OTHER','T','T')",
+                (f"TST-{tag}", tag, key))
+    wo = con.execute("INSERT INTO pm_work_order (wo_no, quarter_label, asset_key, due_date) VALUES (%s,'TSTQ',%s,%s) RETURNING wo_id", (f"TST-WO-{tag}", key, TODAY)).fetchone()[0]
+    con.execute("INSERT INTO pm_finding (wo_id, asset_key, quarter_label, seq, severity, description) VALUES (%s,%s,'TSTQ',1,'MINOR','T')", (wo, key))
+    obs = swobs.record(key, "MANUAL", {"remarks": f"TST {tag}"}, "T", con=con)
+    con.execute("INSERT INTO portal_sw_update (asset_key, installed_at, title, first_obs_id) VALUES (%s,now(),%s,%s)", (key, f"TST {tag}", obs))
+    con.execute("INSERT INTO portal_sw_update_fail (asset_key, failed_at, title, first_obs_id) VALUES (%s,now(),%s,%s)", (key, f"TST {tag}", obs))
+    con.execute("INSERT INTO mon.asset (hostname, asset_type, origin, itam_asset_key) VALUES (%s,'PHYSICAL_SERVER','MANUAL',%s)", (f"TSTMON{tag}", key))
+
+
+LINKED = {"maint_job": ("asset_key", "job_no"), "pm_work_order": ("asset_key", "wo_no"), "portal_sw_obs": ("asset_key", "remarks"), "portal_sw_update": ("asset_key", "title"),
+          "portal_sw_update_fail": ("asset_key", "title"), "mon.asset": ("itam_asset_key", "hostname")}
+
+
+def _where(con, tag):
+    out = {t: one(con, f"SELECT {k} AS k FROM {t} WHERE {c} LIKE 'TST%%{tag}'")["k"] for t, (k, c) in LINKED.items()}
+    out["pm_finding"] = one(con, "SELECT f.asset_key AS k FROM pm_finding f JOIN pm_work_order w USING (wo_id) WHERE w.wo_no = %s", (f"TST-WO-{tag}",))["k"]
+    return out
+
+
+def test_repairs_pm_orders_software_checks_and_monitoring_follow_their_machine(pair):
+    con, _, _ = pair
+    _link_everything(con, "TST-OLD-001", 1)
+    _link_everything(con, "TST-NEW-001", 2)
+    do_replace()
+    assert set(_where(con, 1).values()) == {RET}                    # the old machine keeps its own history ...
+    assert set(_where(con, 2).values()) == {"TST-OLD-001"}          # ... and the new one brings its own to the name it takes over
+    lifecycle.redeploy(RET, "TST-AGAIN-001", {"data_wiped": True}, ED, "127.0.0.1")
+    assert set(_where(con, 1).values()) == {"TST-AGAIN-001"}
+    with pytest.raises(Exception, match="append-only"), con.transaction():      # the rename leaves the software-check history locked
+        con.execute("UPDATE portal_sw_obs SET asset_key = 'X' WHERE remarks = 'TST 1'")
+    con.execute("SELECT set_config('portal.rekey', 'on', true)")                # even during a rename only the key may change
+    with pytest.raises(Exception, match="append-only"), con.transaction():
+        con.execute("UPDATE portal_sw_obs SET asset_key = 'X', remarks = 'Y' WHERE remarks = 'TST 1'")
+    with pytest.raises(Exception, match="append-only"), con.transaction():
+        con.execute("DELETE FROM portal_sw_obs WHERE remarks = 'TST 1'")
+
+
+def test_a_second_replacement_keeps_the_first_ones_replaced_by_link(pair):
+    con, _, _ = pair
+    do_replace()
+    make_asset(con, "TST-NEW-002")
+    r = lifecycle.replace("TST-OLD-001", "TST-NEW-002", {"reason": "END_OF_LIFE", "serial_no": "TSTSER-NEW2", "carry": {}, "data_wiped": True}, ED, "127.0.0.1")
+    assert one(con, "SELECT replaced_by_key FROM asset WHERE asset_key = %s", (RET,))["replaced_by_key"] == r["retired_key"]
+
+
+def _unlisted(con, pattern, listed):
+    cols = rows(con, """SELECT CASE WHEN n.nspname = 'public' THEN '' ELSE n.nspname || '.' END || c.relname AS t, a.attname AS c
+                        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid
+                        WHERE n.nspname IN ('public','mon') AND c.relkind IN ('r','p') AND NOT c.relispartition AND a.attnum > 0 AND NOT a.attisdropped AND a.attname ~ %s""", (pattern,))
+    return {(r["t"], r["c"]) for r in cols} - set(listed)
+
+
+def test_every_column_holding_an_asset_key_is_renamed(box):
+    """A new table with an asset key must be added to lifecycle.KEY_COLUMNS, or Replace/Redeploy leaves its rows on the wrong machine."""
+    assert _unlisted(box, "asset_key$|^replaced_by_key$", lifecycle.KEY_COLUMNS) == set()
+
+
+def test_every_column_holding_an_engineer_name_is_renamed(box):
+    """A new table with an engineer's name must be added to edit.ENGINEER_NAME_COLUMNS, or a rename leaves its rows on a name that no longer exists."""
+    assert _unlisted(box, "engineer|done_by$|incharge", edit.ENGINEER_NAME_COLUMNS) - {("portal_engineer", "engineer_key")} == set()

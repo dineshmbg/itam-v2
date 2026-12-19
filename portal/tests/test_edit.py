@@ -495,9 +495,13 @@ def test_rename_engineer_moves_assets_and_calls_and_refuses_duplicates(sandbox):
         edit.rename_engineer(old, other.title(), ED, "127.0.0.1")
     with pytest.raises(edit.Invalid):
         edit.rename_engineer(old, "  ", ED, "127.0.0.1")
+    sandbox.execute("INSERT INTO maint_job (job_no, yr, seq, asset_key, kind, snapshot, owner_email, mobile, problem_cat, problem_text, received_by, engineer_key, handed_engineer) "
+                    "VALUES ('TST-REN',1901,1,%s,'DESKTOP','{}','T@T','1','OTHER','T','T',%s,%s)", (akey, old, old))
     r = edit.rename_engineer(old, "Renamed  Engineer", ED, "127.0.0.1", "typo")
     assert r["id"] == "RENAMED ENGINEER" and r["rows_updated"]["asset.engineer_name"] >= 1
     assert one(sandbox, "SELECT engineer_name FROM asset WHERE asset_key = %s AND is_current = 1", (akey,))["engineer_name"] == "RENAMED ENGINEER"
+    job = one(sandbox, "SELECT engineer_key, handed_engineer FROM maint_job WHERE job_no = 'TST-REN'")      # or the engineer loses access to their own repair jobs
+    assert set(job.values()) == {"RENAMED ENGINEER"}
     eng = one(sandbox, "SELECT display_name FROM portal_engineer WHERE engineer_key = 'RENAMED ENGINEER'")
     assert eng["display_name"].upper() == "RENAMED ENGINEER"
     assert one(sandbox, "SELECT count(*) n FROM portal_engineer WHERE engineer_key = %s", (old,))["n"] == 0

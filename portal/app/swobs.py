@@ -1,6 +1,7 @@
 """Software / OS observations per asset: what a report, the check script or an engineer saw on a machine, kept as an append-only history.
 Sources never overwrite each other (conflicts are shown side by side for the engineer to judge). The inspection date is stamped by the database
-at insert - no caller can supply it - and a trigger refuses UPDATE and DELETE, so history cannot be rewritten."""
+at insert - no caller can supply it - and a trigger refuses UPDATE and DELETE, so history cannot be rewritten. The one exception is Replace/Redeploy asset
+(lifecycle._rekey), which may change the asset key and nothing else, so a machine keeps its own history under its new name."""
 import datetime as dt
 import json
 import re
@@ -45,7 +46,10 @@ DDL = [
     """CREATE TABLE IF NOT EXISTS portal_sw_update_fail (
           asset_key TEXT NOT NULL, failed_at TIMESTAMPTZ NOT NULL, title TEXT NOT NULL, kb TEXT, error_code TEXT, first_obs_id BIGINT, PRIMARY KEY (asset_key, failed_at, title))""",
     """CREATE OR REPLACE FUNCTION portal_sw_obs_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
-       BEGIN RAISE EXCEPTION 'portal_sw_obs is append-only'; END $$""",
+       BEGIN
+         IF TG_OP = 'UPDATE' AND current_setting('portal.rekey', true) = 'on' AND to_jsonb(NEW) - 'asset_key' = to_jsonb(OLD) - 'asset_key' THEN RETURN NEW; END IF;
+         RAISE EXCEPTION 'portal_sw_obs is append-only';
+       END $$""",
     "DROP TRIGGER IF EXISTS portal_sw_obs_no_change ON portal_sw_obs",
     "CREATE TRIGGER portal_sw_obs_no_change BEFORE UPDATE OR DELETE ON portal_sw_obs FOR EACH ROW EXECUTE FUNCTION portal_sw_obs_append_only()",
     "DROP TRIGGER IF EXISTS portal_sw_obs_app_no_change ON portal_sw_obs_app",
