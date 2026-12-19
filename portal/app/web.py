@@ -7,10 +7,11 @@
                             counts as user activity for the idle timer.
 Handlers keep the plain `async def h(request)` shape; the user is `request.state.user`, the parsed body `request.state.body`.
 """
+import datetime as dt
+import json
 import logging
 from decimal import Decimal
 
-import orjson
 import psycopg
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import Response
@@ -23,11 +24,13 @@ log = logging.getLogger("itam")
 def _default(o):
     if isinstance(o, Decimal):
         return float(o)
+    if isinstance(o, (dt.date, dt.time)):      # datetime is a date
+        return o.isoformat()
     raise TypeError(type(o))
 
 
 def dumps(data):
-    return orjson.dumps(data, default=_default, option=orjson.OPT_NON_STR_KEYS)
+    return json.dumps(data, default=_default, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
 
 
 def json_response(data, status=200, headers=None):

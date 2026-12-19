@@ -4,7 +4,7 @@
 #
 # The build needs internet once (base image, Python packages, PostgreSQL 18 client tools). The finished image is self-contained:
 # save it (podman save) and carry it to the offline server - nothing is downloaded at run time.
-FROM docker.io/library/python:3.14-slim
+FROM docker.io/library/python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TZ=Asia/Kolkata HOME=/data/home \
     PORTAL_HOST=0.0.0.0 PORTAL_PORT=8443 PORTAL_REDIRECT_PORT=8080 \

@@ -437,7 +437,7 @@ no download needed on the production server itself.
 
 **What already makes this possible, already in the repo:**
 - `vendor/wheels/` - every Python package this app needs, as `.whl` files (everything in `requirements.txt` - `starlette`,
-  `uvicorn`, `orjson`, `psycopg[binary,pool]`, `openpyxl`, `reportlab`, `segno`, `pillow`, `charset-normalizer` - plus their
+  `uvicorn`, `psycopg[binary,pool]`, `openpyxl`, `reportlab`, `segno`, `pillow`, `charset-normalizer` - plus their
   dependencies). `run_portal.ps1` already installs from this folder with `pip install --no-index --find-links vendor\wheels`
   - it never touches the internet. If `requirements.txt` ever changes, refresh this folder **on a machine that does have internet**
   with `python -m pip download -r requirements.txt -d vendor\wheels` before copying to production.

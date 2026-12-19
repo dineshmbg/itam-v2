@@ -4,10 +4,10 @@ The triggers installed by db/setup.py fire whenever a loader touches an inventor
 one event after a short quiet period, the server-side caches are dropped, and each open dashboard re-fetches its own data.
 """
 import asyncio
+import json
 import threading
 import time
 
-import orjson
 import psycopg
 
 from . import db
@@ -87,4 +87,4 @@ hub = Hub()
 
 
 def sse(event, data):
-    return b"event: " + event.encode() + b"\ndata: " + orjson.dumps(data) + b"\n\n"
+    return b"event: " + event.encode() + b"\ndata: " + json.dumps(data).encode() + b"\n\n"

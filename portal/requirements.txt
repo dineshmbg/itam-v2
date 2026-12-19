@@ -1,11 +1,10 @@
-starlette==0.47.3
+starlette==1.10.0
 uvicorn==0.35.0
-orjson==3.11.3
 psycopg[binary,pool]==3.3.6
 openpyxl==3.1.5
 reportlab==5.0.1
 segno==1.6.6
-pillow==12.3.0
+pillow==13.0.0
 charset-normalizer==3.5.1
 ldap3==2.9.1
-pyasn1==0.6.1
+pyasn1==0.6.5

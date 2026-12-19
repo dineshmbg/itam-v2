@@ -1,14 +1,25 @@
-starlette==0.47.3
+# Every package in the image, indirect ones included, so that two builds of the same commit give the same versions.
+# Keep the portal's own packages in step with portal/requirements.txt.
+starlette==1.10.0
 uvicorn==0.35.0
-orjson==3.11.3
 psycopg[binary,pool]==3.3.6
+psycopg-pool==3.3.4
 openpyxl==3.1.5
 reportlab==5.0.1
 segno==1.6.6
-pillow==12.3.0
+pillow==13.0.0
 charset-normalizer==3.5.1
-tzdata
-# the Data import converters (tools/*.py) need pandas
-pandas
 ldap3==2.9.1
-pyasn1==0.6.1
+pyasn1==0.6.5
+tzdata==2026.6
+# the Data import converters (tools/*.py) need pandas
+pandas==3.1.2
+numpy==2.5.5
+python-dateutil==4.0.0
+# needed by the packages above
+anyio==4.16.0
+click==8.5.1
+et_xmlfile==2.0.0
+h11==0.16.0
+idna==3.22
+typing_extensions==4.16.0
