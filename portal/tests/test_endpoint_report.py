@@ -8,7 +8,7 @@ from openpyxl import Workbook, load_workbook
 from starlette.testclient import TestClient
 
 from conftest import HDR, fake_user
-from portal.app import endpoint_report as er, inventory_match as m, mailer, swobs
+from portal.app import endpoint_report as er, export, inventory_match as m, mailer, swobs
 from portal.app import trend_investigation as ti
 from portal.app.main import app
 from test_inventory_match import APEX, TM, _csv, _tm
@@ -97,6 +97,25 @@ def test_sheets_verify_first_and_check_these_pcs(box, tmp_path, monkeypatch):
     assert "Summary" in names and "Endpoint Report" in names and "Verify First" in names
 
 
+def test_plain_version_says_one_result_per_pc_in_everyday_words(box, tmp_path, monkeypatch):
+    d = er.build(_setup(box, tmp_path, monkeypatch))
+    t, k = er.simple_tables(d)
+    by = {x["title"]: x["rows"] for x in t}
+    assert list(by) == ["Results explained", "Fix these first", "PC list", "Names not found"]
+    pcs = {r["ci"]: r for r in by["PC list"]}
+    assert {c: r["result"] for c, r in pcs.items()} == {NAMES["A1"]: "Protected", NAMES["A2"]: "Not known", NAMES["A3"]: "Not protected", NAMES["A4"]: "Probably protected"}
+    assert pcs[NAMES["A2"]]["checked"] == "Never" and "not connected" in pcs[NAMES["A4"]]["remark"]
+    assert [(r["ci"], r["result"], r["listed"]) for r in by["Fix these first"]] == [(NAMES["A3"], "Not protected", "Yes"), (NAMES["A5"], "Antivirus switched off", "No")]
+    assert sum(r["n"] for r in by["Results explained"]) == len(pcs) == dict(k)["PCs in the central team's list"] and dict(k)["Safe to share?"].startswith("Yes")
+    wb = load_workbook(io.BytesIO(er.render_simple(d, "tester")[0]))
+    assert wb.sheetnames == ["Summary", "Results Explained", "Fix These First", "PC List", "Names Not Found"]
+    assert wb["Fix These First"]["E2"].fill.fgColor.rgb.endswith(export.COLOURS["R"][1])
+    mine, k = er.simple_tables(er.scoped({**d, "verified": False, "bad": ["x"]}, "ENG_TWO"))
+    assert len(mine) == 3 and {r["ci"] for x in mine[1:] for r in x["rows"]} == {NAMES["A3"], NAMES["A4"]} and "DO NOT CIRCULATE" in dict(k)["Safe to share?"]
+    sensor = {"final": "Sensor only", "view": "", "conf": "High"}
+    assert er.result(sensor) == "Partly protected"
+
+
 def test_engineer_copy_holds_only_their_machines(box, tmp_path, monkeypatch):
     run = _setup(box, tmp_path, monkeypatch)
     d = er.build(run)
@@ -151,11 +170,13 @@ def test_download_is_scoped_to_the_signed_in_person(box, tmp_path, monkeypatch):
 
     def sheet_rows(resp):
         wb = load_workbook(io.BytesIO(resp.content), read_only=True)
-        ws = wb["Endpoint Report"]
+        ws = wb["Endpoint Report" if "Endpoint Report" in wb.sheetnames else "PC List"]
         return [r for r in ws.iter_rows(values_only=True) if r and any(str(x or "").startswith("ANKEZ-") for x in r)]
     fake_user(monkeypatch, role="ADMIN", username="ADM")
     r = c.post("/api/match/pack", json=body, headers=HDR)
     assert r.status_code == 200 and "Endpoint_Report_" in r.headers["content-disposition"] and len(sheet_rows(r)) >= 4
+    r = c.post("/api/match/pack", json={**body, "detail": True}, headers=HDR)                      # the technical version, only when asked for
+    assert "Endpoint_Report_Technical_" in r.headers["content-disposition"] and len(sheet_rows(r)) >= 4
     fake_user(monkeypatch, role="USER", username="E2", engineer_key="ENG_TWO")
     r = c.post("/api/match/pack", json=body, headers=HDR)
     assert r.status_code == 200 and len(sheet_rows(r)) == 2 and "ENG_TWO" in r.headers["content-disposition"]

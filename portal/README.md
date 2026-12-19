@@ -870,9 +870,24 @@ Every Trend Micro Vision One match now marks each installed machine **Full suite
 - **Console had two records for this name.** Names the console report lists more than once (the stored run's `duplicates`) get a note; the newest record is the one used, as in Inventory match.
 - Checked against the 23 Oct report (1,175 machines): the same 15 version differences; every status and protection state unchanged. Test: `test_version_mismatch_and_duplicate_console_records`.
 
-## Detailed endpoint report (2026-10-26)
+## Colour code of every report (2026-12-19)
 
-*Made automatically with every analysis of an endpoint report (Inventory match); downloadable under **Software data** (Inventory match and My inventory report) as **Download detailed endpoint report (Excel)**.* It takes the endpoint list of the analysis (Vision One console, Apex One list, old Apex inventory, anything named endpoint; never BigFix) and compares every machine with what the software inventory (the ankcheck.bat PC check) found on the PC itself. `app/endpoint_report.py`, tests `tests/test_endpoint_report.py`.
+Approved by the user from a demo: every Excel and PDF report made through `app/export.py` (downloads and e-mail attachments) colours its status cells the same way. **Red** = do this first, **Yellow** = pending, needs follow-up, **Blue** = work going on or information, **Green** = done / OK, **Grey** = no action or not known. Only the status cell is coloured, the word always stays, and the report carries a colour key (Excel: Summary sheet; PDF: under the title).
+
+- `COLOUR_COLUMNS` (which column keys) and `_WORDS` (which word gets which colour) in `export.py`. **A new report must use these keys and words, or add its own there.** A word that is not listed stays uncoloured. Tests: `tests/test_report_colours.py`.
+- Not coloured: CSV (cannot hold colours), upload templates, master files, the AMC removal sheet (no status column) and the printed Maintenance Register job papers.
+
+## Endpoint report in plain words (2026-12-19)
+
+The user found the detailed endpoint report too complicated, so **Download endpoint report** and the e-mail attachment are now a plain version of the same conclusions; the old workbook is unchanged under **Technical version for the central team** (`POST /api/match/pack` with `kind: endpoint, detail: true`).
+
+- **One coloured result per PC:** Not protected, Partly protected (sensor only), Antivirus switched off (console), Not known (never checked), Probably protected (a centre report only), Protected (seen on the PC), with one sentence on what to do. Rules: `endpoint_report.result`, wording: `RESULTS`.
+- **Sheets:** Summary, Results explained, Fix these first (also covers PCs that are not in the central team's list), PC list, Names not found (not in an engineer's copy).
+- The second-route self check still applies: a doubtful report says DO NOT CIRCULATE and is not e-mailed.
+
+## Detailed endpoint report (2026-10-26) - now the technical version
+
+*Made automatically with every analysis of an endpoint report (Inventory match); downloadable under **Software data** (Inventory match and My inventory report) as **Technical version for the central team**.* It takes the endpoint list of the analysis (Vision One console, Apex One list, old Apex inventory, anything named endpoint; never BigFix) and compares every machine with what the software inventory (the ankcheck.bat PC check) found on the PC itself. `app/endpoint_report.py`, tests `tests/test_endpoint_report.py`.
 
 - **Per machine:** the file's own row (name, object type, OS, protection manager), the register details (class, make/model, serial, user, CPF, location, engineer, status), **SENSOR ONLY / FULL SUITE** with *Based on* and *Confidence*, the comparison result, what to do, notes, a *Console view* column and the PC evidence (product, version, Trend services, endpoint sensor running, other security software, Windows).
 - **Evidence order, never guessed:** the PC itself (ntrtscan = Full suite; EndpointBasecamp without it = Sensor only; no Trend = Not installed) > a console's own anti-malware / EDR columns > an Apex One server list (a connection status Online/Offline means a registered Security Agent) > *Not determined*. A listing without a connection status (Active Directory style) is **not** proof of an agent.

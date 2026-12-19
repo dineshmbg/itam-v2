@@ -362,7 +362,7 @@ def on_run(run_id, user):
         full = build()
     except InvError as e:
         return {"built": False, "error": str(e)}
-    from . import endpoint_report as er       # the detailed endpoint report travels in the same e-mail (imported here: it imports this module)
+    from . import endpoint_report as er       # the (plain) endpoint report travels in the same e-mail (imported here: it imports this module)
     erd = er.build_safe(run_id)
     attached = 0
     cfg = mailer.get_smtp()
@@ -390,8 +390,8 @@ def on_run(run_id, user):
                      + ("every machine" if eng is None else "each machine assigned to you") + ", whether the agent and the sensor are there and working, what is missing and what to do. The most urgent are below. "
                      "You can download it again at any time under Inventory match / My inventory report, next to the software report.")
             if erd and erd["verified"]:
-                intro += (" A second attachment, the detailed endpoint report, compares the machines of the analysed endpoint report with what the PC check found on each PC and says, for each, whether it has the full suite"
-                          " or the sensor only, and what is still to be checked.")
+                intro += (" The attached endpoint report says in plain words, for each PC in the central team's list, whether it is protected by the antivirus and what to do."
+                          " Start with its sheet 'Fix these first'.")
             urgent = next(t for t in tables(d, full=False) if t["title"].startswith("Action list"))["rows"][:12]
             body, text = mailer.page(subject, intro, urgent, [("ci", "Asset (CI)"), ("status", "Asset status"), ("final", "Trend Micro status"), ("next", "Suggested next step")],
                                      footer=f"Automatic message from the ITAM Portal (Trend Micro investigation, analysis run by {user['username']})." + (f" {cfg['portal_url']}" if cfg["portal_url"] else ""))

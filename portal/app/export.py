@@ -56,6 +56,38 @@ def shown(key, v):
     return textcase.proper(m[v], force=True) if m and v in m else textcase.cell(key, v)
 
 
+# The user's colour code for every Excel and PDF report (approved 2026-12-19): colour -> (name, cell colour, what it tells the reader).
+COLOURS = {"R": ("Red", "F4B6B0", "Do this first"), "Y": ("Yellow", "FFE08A", "Pending: needs follow-up"), "B": ("Blue", "C5DDF2", "Work going on, or information"),
+           "G": ("Green", "BFE3C6", "Done / OK"), "X": ("Grey", "E3E6E8", "No action, or not known")}
+# Only these columns are coloured; a new report that uses one of these keys and a word below gets its colours without more code.
+COLOUR_COLUMNS = {"asset_status", "cover_status", "pm_status", "call_status", "spare_status", "return_status", "faulty_spare_status", "priority", "onboarding_status", "employment_status",
+                  "status", "status_label", "state", "final", "health", "severity", "result", "cmp", "prot", "pc", "pc_agent", "trend_installed", "bigfix_installed"}
+YES_NO_COLUMNS = {"pc_agent", "trend_installed", "bigfix_installed"}      # elsewhere Yes / No is neither good nor bad
+# Stored codes and report wording, compared without case and with _ read as a space. A word that is not here stays uncoloured.
+_WORDS = {
+    "R": ("expired", "lapsed", "p1", "critical", "not started", "not installed", "sensor only", "not protected", "partly protected", "antivirus switched off", "contradicted by the pc",
+          "not installed - confirmed on the pc", "sensor only - anti-malware disabled (console)", "agent registered - all protection disabled (console)", "sensor only (anti-malware off)",
+          "neither (all disabled)"),
+    "Y": ("not on network", "offline", "expiring 90d", "renewal due", "pending", "scheduled", "done outside quarter", "completed late", "open", "raised", "part pending", "awaiting part", "awaiting return",
+          "not sent", "not yet returned", "partial", "left roster", "high", "needs attention", "check", "probably protected", "not in register", "unreachable",
+          "supported by a centre report (not checked on the pc)", "only in older centre lists - not verified", "not found in any centre report, not checked on the pc", "anti-malware only (no sensor)"),
+    "B": ("in store", "in stock", "standby", "p2", "medium", "information", "note", "seen in an address table", "installed - per vision one console, not checked on the pc"),
+    "G": ("in use", "deployed", "active", "done", "completed", "closed", "resolved", "part received", "returned", "sent", "returned to oem", "complete", "healthy", "good", "ok", "full suite",
+          "protected", "installed", "reachable", "confirmed on the pc", "installed - confirmed on the pc", "both (anti-malware + sensor)"),
+    "X": ("surplus", "not in use", "transferred", "removed from amc", "out of amc", "removed", "unknown", "na", "n/a", "not tracked", "p3", "low", "no spare needed", "no part required", "resigned",
+          "not determined", "not known", "not checked", "not verifiable - listed only", "not in vision one", "not known (report analysed before this was kept)", "no response", "unknown / not checked"),
+}
+_COLOUR_OF = {w: c for c, words in _WORDS.items() for w in words}
+
+
+def colour_of(key, v):
+    """The colour (a key of COLOURS) of one report cell, or None."""
+    if key not in COLOUR_COLUMNS or v is None:
+        return None
+    word = str(v).replace("_", " ").strip().lower()
+    return {"yes": "G", "no": "R"}.get(word) or _COLOUR_OF.get(word) if key in YES_NO_COLUMNS else _COLOUR_OF.get(word)
+
+
 pc = lambda s: textcase.proper(str(s), force=True) if s is not None else s      # noqa: E731 - headings and labels in Proper Case
 
 
@@ -169,6 +201,8 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
         sheet.oddFooter.center.text = "Page &P of &N"
     _print_footer(ws)
 
+    summary, coloured = ws, False
+    fills = {c: PatternFill("solid", fgColor=hexa) for c, (_, hexa, _) in COLOURS.items()}
     used = {"Summary"}
     for t in tables:
         name = re.sub(r"[\\/*?:\[\]]", " ", pc(t.get("title") or "Data"))[:31] or "Data"
@@ -184,12 +218,17 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
             c.fill = head_fill
             c.alignment = Alignment(vertical="center", wrap_text=True)
         widths = [len(str(label)) for _, label in cols]
-        for r in t["rows"]:
+        for n_row, r in enumerate(t["rows"], start=2):       # counted here: ws.max_row re-scans the whole sheet each time
             row = [safe(_plain(shown(k, r.get(k)))) for k, _ in cols]
             ws.append(row)
             for i, v in enumerate(row):
                 if v is not None and len(str(v)) > widths[i]:
                     widths[i] = min(60, len(str(v)))
+            for i, (k, _) in enumerate(cols, start=1):
+                colour = colour_of(k, r.get(k))
+                if colour:
+                    ws.cell(n_row, i).fill = fills[colour]
+                    coloured = True
         for i, w in enumerate(widths, start=1):
             ws.column_dimensions[get_column_letter(i)].width = max(9, min(60, w + 2))
             for cell in ws.iter_cols(min_col=i, max_col=i, min_row=2, max_row=min(ws.max_row, 20000)):
@@ -201,6 +240,13 @@ def xlsx_bytes(tables, title=None, kpis=None, meta=None, generated_by=None):
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = ws.dimensions
         _print_footer(ws)
+    if coloured:
+        summary.append([])
+        summary.append(["What the colours mean"])
+        summary.cell(summary.max_row, 1).font = Font(bold=True)
+        for c, (name, _, means) in COLOURS.items():
+            summary.append([name, means])
+            summary.cell(summary.max_row, 1).fill = fills[c]
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()
@@ -237,6 +283,11 @@ def pdf_bytes(title, subtitle="", kpis=None, tables=None, charts=None, footer=""
     st_cell = ParagraphStyle("c", fontName="Helvetica", fontSize=7.5, leading=9, alignment=TA_LEFT)
     st_head = ParagraphStyle("hd", fontName="Helvetica-Bold", fontSize=7.5, leading=9, textColor=colors.white)
     story = [Paragraph(pc(_txt(title)), st_title), Paragraph(_txt(subtitle), st_sub), Spacer(1, 6)]
+
+    if any(colour_of(k, r.get(k)) for t in tables or [] for k, _ in t["columns"] if k in COLOUR_COLUMNS for r in t["rows"][:PDF_ROW_LIMIT]):
+        key = Table([[Paragraph(f"<b>{name}</b>: {means}", st_cell) for name, _, means in COLOURS.values()]], colWidths=[(W - 30 * mm) / len(COLOURS)] * len(COLOURS))
+        key.setStyle(TableStyle([("BACKGROUND", (i, 0), (i, 0), colors.HexColor("#" + hexa)) for i, (_, hexa, _) in enumerate(COLOURS.values())]))
+        story += [key, Spacer(1, 6)]
 
     if kpis:
         cells = [[Paragraph(f'<font size="7" color="#5F6B7A">{pc(_txt(k))}</font>', st_cell), Paragraph(f'<font size="14"><b>{_txt(v)}</b></font>', st_cell)] for k, v in kpis]
@@ -284,7 +335,9 @@ def pdf_bytes(title, subtitle="", kpis=None, tables=None, charts=None, footer=""
         tb = Table(data, colWidths=widths, repeatRows=1)
         tb.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), navy), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, light]),
                                 ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#DDE1E6")), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                                ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+                                ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]
+                               + [("BACKGROUND", (i, n), (i, n), colors.HexColor("#" + COLOURS[c][1])) for i, (k, _) in enumerate(cols) if k in COLOUR_COLUMNS
+                                  for n, r in enumerate(rows, start=1) if (c := colour_of(k, r.get(k)))]))
         story.append(tb)
         if len(t["rows"]) > PDF_ROW_LIMIT:
             story.append(Paragraph(f"Showing the first {PDF_ROW_LIMIT:,} of {len(t['rows']):,} rows. Download Excel or CSV for the complete data.", st_sub))

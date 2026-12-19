@@ -120,12 +120,12 @@ export function mountInventoryMatch(root) {
   }
 
   // A Trend Micro related report also gets its detailed investigation automatically: mailed to each engineer (their machines) and to whoever ran it (all), and downloadable under Software data.
-  // The detailed endpoint report is attached to the same e-mail; if its own check found a difference it is NOT attached and this says so.
+  // The endpoint report is attached to the same e-mail; if its own check found a difference it is NOT attached and this says so.
   function endpointNote(er) {
     if (!er) return null;
-    const text = !er.built ? 'The detailed endpoint report could not be made for this analysis.'
-      : er.verified ? `The detailed endpoint report (${int(er.machines)} endpoints compared with the PC check, Sensor only / Full suite for each) was attached to the same e-mails (${int(er.attached)} e-mail${er.attached === 1 ? "" : "s"} carried it). Everyone can download their own copy under Software data below.`
-        : `The detailed endpoint report was NOT attached or sent: its own check found ${int((er.differences || []).length)} conclusion(s) that differ when recomputed (${(er.differences || []).join('; ')}). It can still be downloaded, marked DO NOT CIRCULATE.`;
+    const text = !er.built ? 'The endpoint report could not be made for this analysis.'
+      : er.verified ? `The endpoint report (${int(er.machines)} PCs: is each one protected, and what to do) was attached to the same e-mails (${int(er.attached)} e-mail${er.attached === 1 ? "" : "s"} carried it). Everyone can download their own copy under Software data below.`
+        : `The endpoint report was NOT attached or sent: its own check found ${int((er.differences || []).length)} conclusion(s) that differ when recomputed (${(er.differences || []).join('; ')}). It can still be downloaded, marked DO NOT CIRCULATE.`;
     return h('p', { class: er.built && er.verified ? 'hint' : 'rec-note warn', style: { margin: '8px 16px' } }, text);
   }
 
