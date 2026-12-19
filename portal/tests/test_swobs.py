@@ -248,7 +248,7 @@ def test_check_endpoints(box, monkeypatch):
     ok = c.post("/api/software/check", content=CHECK, headers={"X-Check-Token": tok})
     assert ok.status_code == 200 and ok.json()["recorded"] == 1
     assert c.post("/api/software/check", content=CHECK.replace("ankzz-pc1", "ANKNONE"), headers={"X-Check-Token": tok}).status_code == 422
-    assert c.post("/api/software/check", content=b"x" * 500000, headers={"X-Check-Token": tok}).status_code == 413
+    assert c.post("/api/software/check", content=b"x" * 700000, headers={"X-Check-Token": tok}).status_code == 413
     assert c.post("/api/software/check", content="junk", headers={"X-Check-Token": tok}).status_code == 400
     from portal.app import routes_swobs
     u = fake_user(monkeypatch, role="ADMIN", username="ADM")
@@ -572,3 +572,78 @@ def test_zenworks_status_is_read_and_stored(box):
     oid = swobs.record(ci, "SCRIPT", f, by="T")
     row = box.execute("SELECT zenworks_installed, zenworks_version FROM portal_sw_obs WHERE obs_id = %s", (oid,)).fetchone()
     assert tuple(row) == (True, "24.2.0")
+
+
+# ---------------------------------------------------------------- script 2026.12.19: identity, Trend destinations, network, security
+CHECK3 = CHECK + r"""SCRIPT_VERSION=2026.12.19-1
+TREND_PROXY_SERVER=192.0.2.10:8080
+TREND_LAU_SERVER=GW.example.test
+TREND_GCS_SERVER=https://gw.example.test:443/path
+TREND_SA_PRESENT=1
+REBOOT_PENDING=1
+USB_START=0x4
+RDP_DENY=0x0
+FW_DOMAIN=0x1
+FW_PUBLIC=0x0
+OS_INSTALL_DATE=0x65000000
+[WU_FAILURES]
+Event[0]:
+  Date: 2026-12-10T09:00:00.0000000Z
+  Description:
+Installation Failure: Windows failed to install the following update with error 0x80070002: Test Update (KB5000000).
+[NETWORK]
+Windows IP Configuration
+
+Ethernet adapter Ethernet:
+
+   Physical Address. . . . . . . . . : AA-BB-CC-00-00-01
+   DHCP Enabled. . . . . . . . . . . : Yes
+   IPv4 Address. . . . . . . . . . . : 10.0.0.25(Preferred)
+   Default Gateway . . . . . . . . . : fe80::1
+                                       10.0.0.1
+   DNS Servers . . . . . . . . . . . : 10.0.0.2
+                                       10.0.0.3
+[ADMINS]
+Members
+
+-------------------------------------------------------------------------------
+Administrator
+ONGC\123456
+The command completed successfully.
+[MACHINE]
+System Boot Time:          19-12-2026, 05:44:48 PM
+Total Physical Memory:     8,100 MB
+              3 Dir(s)  21474836480 bytes free
+SerialNumber=SAMPLE123
+Size=510000000000
+"""
+
+
+def test_new_script_fields_network_and_failures():
+    c = swobs.parse_check(CHECK3)
+    f = c["facts"]
+    assert (f["ram_gb"], f["disk_free_gb"], f["serial_no"], f["local_admins"]) == ("7.9", "20.0", "SAMPLE123", "Administrator; ONGC\\123456")
+    assert (f["usb_storage"], f["rdp_enabled"], f["firewall"], f["reboot_pending"]) == ("Blocked", True, "Off for public", True)
+    assert f["os_install_date"].startswith("2023-") and swobs.suite_from_services(f["trend_services"]) == "Full suite"
+    assert c["network"] == [{"adapter": "Ethernet adapter Ethernet", "mac": "AA-BB-CC-00-00-01", "ipv4": "10.0.0.25", "subnet": None, "gateway": "10.0.0.1", "dhcp": "Yes", "dns": "10.0.0.2, 10.0.0.3"}]
+    assert [(u["kb"], u["code"]) for u in c["failures"]] == [("KB5000000", "0x80070002")]
+
+
+def test_expected_values_label_and_flag_the_gateway():
+    exp = {"proxy": "192.0.2.1:8080", "lau_server": "gw.example.test", "gcs_server": "gw.example.test:443", "apex_server": "", "apex_port": ""}
+    f = swobs.parse_check(CHECK3)["facts"]
+    site, flags = swobs.check_flags(f, exp, {"serial_no": "sample123", "ip_address": "10.0.0.99/32"}, ["10.0.0.25"])
+    assert site == "Vadodara-SG" and flags == ["Vadodara-SG: 192.0.2.10:8080", "IP differs from the register: 10.0.0.25", "Restart pending"]
+    assert swobs.check_flags({**f, "trend_proxy_server": "192.0.2.1:8080"}, exp)[0] == "Ankleshwar-SG"
+    assert swobs.check_flags({**f, "trend_proxy_server": None}, exp)[0] == "Proxy not set"
+    assert swobs.check_flags(swobs.parse_check(CHECK)["facts"], exp) == (None, [])      # an older script sent nothing to compare
+
+
+def test_new_result_is_stored_and_shown(box):
+    _asset(box, "ANKZZ-PC1")
+    swobs.set_expected({"proxy": "192.0.2.1:8080"}, "T")
+    assert swobs.ingest_check(CHECK3, "check script")["matched"]
+    p = swobs.panel("ANKZZ-PC1", "DESKTOP")
+    assert p["latest"][0]["gateway_site"] == "Vadodara-SG" and p["network"][0]["mac"] == "AA-BB-CC-00-00-01" and p["failures"][0]["error_code"] == "0x80070002"
+    row = next(r for r in swobs.report_tables()[0]["rows"] if r["ci"] == "ANKZZ-PC1")
+    assert row["gateway_site"] == "Vadodara-SG" and row["mac"] == "AA-BB-CC-00-00-01" and "Restart pending" in row["check_flags"]

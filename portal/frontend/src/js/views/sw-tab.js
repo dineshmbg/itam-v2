@@ -10,7 +10,10 @@ const SOURCES = { BIGFIX_REPORT: 'BigFix report', TREND_REPORT: 'Trend Micro rep
 const FIELDS = ['os_edition', 'os_build', 'os_feature_version', 'trend_installed', 'trend_version', 'trend_status', 'bigfix_installed', 'bigfix_version', 'vpn_name', 'vpn_version', 'vpn_other',
   'sap_gui_version', 'o365_account', 'o365_version', 'last_user', 'connection', 'bitlocker', 'tpm_secureboot', 'office_channel', 'domain_joined', 'last_boot', 'browser_version', 'local_admins',
   'os_product_raw', 'trend_services', 'trend_candidate', 'vpn_service_state', 'vpn_candidate', 'bigfix_service_state', 'o365_status', 'o365_account_source', 'os_update_title', 'os_update_at',
-  'defender_signature', 'defender_signature_at', 'chrome_version', 'firefox_version', 'zenworks_installed', 'zenworks_version', 'zenworks_status', 'zenworks_services', 'remarks'];
+  'defender_signature', 'defender_signature_at', 'chrome_version', 'firefox_version', 'zenworks_installed', 'zenworks_version', 'zenworks_status', 'zenworks_services', 'remarks',
+  'script_version', 'run_mode', 'serial_no', 'manufacturer', 'model', 'cpu_name', 'cpu_count', 'cpu_arch', 'ram_gb', 'disk_total_gb', 'disk_free_gb', 'os_install_date',
+  'gateway_site', 'trend_server', 'trend_server_port', 'trend_local_port', 'trend_gcs_server', 'trend_lau_server', 'trend_proxy_server', 'trend_agent_folder', 'trend_pattern_version', 'trend_pattern_date',
+  'reboot_pending', 'usb_storage', 'firewall', 'rdp_enabled'];
 
 const cell = (v) => (v === true ? 'Yes' : v === false ? 'No' : v == null || v === '' ? h('span', { class: 'faint' }, '—') : String(v));
 
@@ -62,6 +65,12 @@ export function softwareTab(sw, add) {
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Installed', 'Update', 'KB'].map((c) => h('th', null, c)))),
         h('tbody', null, sw.updates.map((u) => h('tr', null, h('td', null, when(u.installed_at)), h('td', { class: 'wrap' }, u.title), h('td', { class: 'mono' }, u.kb || '—'))))))));
   }
+  if (sw.network?.length) out.push(h('div', { class: 'dsec' }, h('h3', null, 'Network (latest script run)'),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Adapter', 'MAC', 'IPv4', 'Subnet', 'Gateway', 'DHCP', 'DNS'].map((c) => h('th', null, c)))),
+      h('tbody', null, sw.network.map((n) => h('tr', null, ['adapter', 'mac', 'ipv4', 'subnet', 'gateway', 'dhcp', 'dns'].map((k) => h('td', null, n[k] || '—')))))))));
+  if (sw.failures?.length) out.push(h('div', { class: 'dsec' }, h('h3', null, `Failed Windows updates (${sw.failures.length})`),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Failed', 'Update', 'KB', 'Error'].map((c) => h('th', null, c)))),
+      h('tbody', null, sw.failures.map((u) => h('tr', null, h('td', null, when(u.failed_at)), h('td', { class: 'wrap' }, u.title), h('td', { class: 'mono' }, u.kb || '—'), h('td', { class: 'mono' }, u.error_code))))))));
   if (sw.apps?.length) {
     out.push(h('div', { class: 'dsec' }, h('details', null, h('summary', null, `Installed software seen by the check script (${sw.apps.length})`),
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Program', 'Version', 'Publisher', 'Where'].map((c) => h('th', null, c)))),
@@ -101,6 +110,22 @@ export function bulkBlock(first) {
       h('p', { class: 'muted' }, 'When a PC could not reach the portal, ankcheck.bat saved ankcheck_<PC name>.txt (next to the script, or in the user Documents folder). Upload those files here; an engineer can upload the PCs assigned to them.'),
       h('div', { class: 'frow' }, h('label', { class: 'flabel', for: 'sw-files' }, 'Saved result files (ankcheck_*.txt)'), picks),
       h('div', { class: 'sw-grow' }), h('button', { class: 'btn primary', type: 'button', onClick: goSaved }, icon('upload'), 'Upload results'), saved));
+}
+
+const EXPECTED = [['proxy', 'Trend proxy (address:port)'], ['lau_server', 'Gateway update server'], ['gcs_server', 'Gateway server'], ['apex_server', 'Apex One server'], ['apex_port', 'Apex One server port']];
+
+/** Administrator: the values every PC is expected to report. A PC that differs is flagged; a blank box checks nothing. */
+export async function expectedDialog() {
+  const { expected } = await send('/api/software/expected', {});
+  const inputs = Object.fromEntries(EXPECTED.map(([k]) => [k, h('input', { id: 'swx-' + k, type: 'text', maxlength: '200', value: expected[k] })]));
+  openModal({
+    title: 'Expected Trend settings', lead: 'PCs whose check-script result differs are flagged. Leave a box blank to skip that check.',
+    body: h('div', null, EXPECTED.map(([k, label]) => h('div', { class: 'frow' }, h('label', { class: 'flabel', for: 'swx-' + k }, label), inputs[k]))),
+    actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async () => {
+      await send('/api/software/expected', { values: Object.fromEntries(EXPECTED.map(([k]) => [k, inputs[k].value])) });
+      toast('Expected values saved');
+    } }],
+  });
 }
 
 export { card as swCard };

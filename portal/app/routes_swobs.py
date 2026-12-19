@@ -66,6 +66,16 @@ async def manual_post(request):
     return json_response({"software": await run_in_threadpool(swobs.panel, asset["asset_key"], asset["asset_class"])})
 
 
+async def expected_values(request):
+    """The expected Trend server, gateway and proxy. An administrator reads them; sending `values` saves them."""
+    u, values = request.state.user, request.state.body.get("values")
+    if values is None:
+        return json_response({"expected": await run_in_threadpool(swobs.expected)})
+    out = await run_in_threadpool(swobs.set_expected, values, u["username"])
+    await run_in_threadpool(auth.log, u["username"], client_ip(request), "SW_EXPECTED_SET", None, out)
+    return json_response({"expected": out})
+
+
 async def template_download(request):
     return Response(await run_in_threadpool(swobs.template_bytes), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": 'attachment; filename="Software_Observation_Upload_Template.xlsx"', "Cache-Control": "no-store"})
@@ -122,6 +132,7 @@ routes = [
     Route("/api/investigation/trend", write(trend_investigation_download, mutates=False), methods=["POST"]),
     Route("/api/software/report", write(report_download, mutates=False), methods=["POST"]),
     Route("/api/software/manual", write(manual_post), methods=["POST"]),
+    Route("/api/software/expected", write(expected_values, admin=True), methods=["POST"]),
     Route("/api/software/template", write(template_download, mutates=False), methods=["POST"]),
     Route("/api/software/bulk", bulk_upload, methods=["POST"]),
     Route("/api/software/check", check_post, methods=["POST"]),

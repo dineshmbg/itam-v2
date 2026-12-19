@@ -2,6 +2,7 @@
 Sources never overwrite each other (conflicts are shown side by side for the engineer to judge). The inspection date is stamped by the database
 at insert - no caller can supply it - and a trigger refuses UPDATE and DELETE, so history cannot be rewritten."""
 import datetime as dt
+import json
 import re
 
 from . import db
@@ -15,8 +16,13 @@ FIELDS = ("os_edition", "os_build", "os_feature_version", "trend_installed", "tr
           "os_product_raw", "trend_services", "trend_candidate", "vpn_service_state", "vpn_candidate", "bigfix_service_state", "o365_status", "o365_account_source",
           "os_update_title", "os_update_at", "defender_signature", "defender_signature_at", "chrome_version", "firefox_version",
           # ZENworks agent (check script only)
-          "zenworks_installed", "zenworks_version", "zenworks_status", "zenworks_services")
-BOOLS = {"trend_installed", "bigfix_installed", "zenworks_installed", "vpn_other", "bitlocker", "tpm_secureboot", "domain_joined"}
+          "zenworks_installed", "zenworks_version", "zenworks_status", "zenworks_services",
+          # script 2026.12.19: identity, where Trend reports to, restart waiting, basic security (check script only)
+          "script_version", "run_mode", "serial_no", "manufacturer", "model", "cpu_name", "cpu_id", "cpu_count", "cpu_arch", "ram_gb", "disk_total_gb", "disk_free_gb", "os_install_date",
+          "trend_server", "trend_server_port", "trend_local_port", "trend_gcs_server", "trend_lau_server", "trend_proxy_server", "trend_agent_folder", "trend_pattern_version", "trend_pattern_date",
+          "reboot_pending", "reboot_cbs", "reboot_wu", "reboot_file_rename", "usb_storage", "firewall", "rdp_enabled")
+BOOLS = {"trend_installed", "bigfix_installed", "zenworks_installed", "vpn_other", "bitlocker", "tpm_secureboot", "domain_joined",
+         "reboot_pending", "reboot_cbs", "reboot_wu", "reboot_file_rename", "rdp_enabled"}
 INTERNAL = {"apps_count": "INTEGER", "apps_hash": "TEXT", "apps_obs_id": "BIGINT"}      # set by the check-script intake only, never by a person
 
 DDL = [
@@ -33,6 +39,11 @@ DDL = [
     "CREATE INDEX IF NOT EXISTS ix_sw_obs_app_obs ON portal_sw_obs_app (obs_id)",
     """CREATE TABLE IF NOT EXISTS portal_sw_update (
           asset_key TEXT NOT NULL, installed_at TIMESTAMPTZ NOT NULL, title TEXT NOT NULL, kb TEXT, first_obs_id BIGINT, PRIMARY KEY (asset_key, installed_at, title))""",
+    """CREATE TABLE IF NOT EXISTS portal_sw_obs_net (
+          net_id BIGSERIAL PRIMARY KEY, obs_id BIGINT NOT NULL REFERENCES portal_sw_obs (obs_id), adapter TEXT NOT NULL, mac TEXT, ipv4 TEXT, subnet TEXT, gateway TEXT, dhcp TEXT, dns TEXT)""",
+    "CREATE INDEX IF NOT EXISTS ix_sw_obs_net_obs ON portal_sw_obs_net (obs_id)",
+    """CREATE TABLE IF NOT EXISTS portal_sw_update_fail (
+          asset_key TEXT NOT NULL, failed_at TIMESTAMPTZ NOT NULL, title TEXT NOT NULL, kb TEXT, error_code TEXT, first_obs_id BIGINT, PRIMARY KEY (asset_key, failed_at, title))""",
     """CREATE OR REPLACE FUNCTION portal_sw_obs_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
        BEGIN RAISE EXCEPTION 'portal_sw_obs is append-only'; END $$""",
     "DROP TRIGGER IF EXISTS portal_sw_obs_no_change ON portal_sw_obs",
@@ -41,6 +52,10 @@ DDL = [
     "CREATE TRIGGER portal_sw_obs_app_no_change BEFORE UPDATE OR DELETE ON portal_sw_obs_app FOR EACH ROW EXECUTE FUNCTION portal_sw_obs_append_only()",
     "DROP TRIGGER IF EXISTS portal_sw_update_no_change ON portal_sw_update",
     "CREATE TRIGGER portal_sw_update_no_change BEFORE UPDATE OR DELETE ON portal_sw_update FOR EACH ROW EXECUTE FUNCTION portal_sw_obs_append_only()",
+    "DROP TRIGGER IF EXISTS portal_sw_obs_net_no_change ON portal_sw_obs_net",
+    "CREATE TRIGGER portal_sw_obs_net_no_change BEFORE UPDATE OR DELETE ON portal_sw_obs_net FOR EACH ROW EXECUTE FUNCTION portal_sw_obs_append_only()",
+    "DROP TRIGGER IF EXISTS portal_sw_update_fail_no_change ON portal_sw_update_fail",
+    "CREATE TRIGGER portal_sw_update_fail_no_change BEFORE UPDATE OR DELETE ON portal_sw_update_fail FOR EACH ROW EXECUTE FUNCTION portal_sw_obs_append_only()",
 ]
 
 
@@ -169,9 +184,16 @@ def panel(asset_key, asset_class):
     if asset_class not in SCOPE_CLASSES:
         return None
     latest = latest_by_source(asset_key)
+    exp = expected()
+    reg = db.one("SELECT serial_no, ip_address::text AS ip_address FROM asset WHERE is_current = 1 AND record_level = 'ASSET' AND asset_key = %s", [asset_key]) or {}
+    net = []
     for r in latest:
         r["flags"] = [f for f in (r["stale"] and ("Report is more than %d days old" % (VERY_STALE_DAYS if r["stale"] == "VERY_STALE" else STALE_DAYS)),
                                   r["os_edition"] == "Windows 10" and "Windows 10 is past end of support") if f]
+        if r["source"] == "SCRIPT":
+            net = db.query("SELECT adapter, mac, ipv4, subnet, gateway, dhcp, dns FROM portal_sw_obs_net WHERE obs_id = %s ORDER BY net_id", [r["obs_id"]])
+            r["gateway_site"], extra = check_flags(r, exp, reg, [n["ipv4"] for n in net])
+            r["flags"] += extra
     conflicts = []
     for label, get in (("Windows edition", lambda r: r["os_edition"]), ("Windows build", lambda r: _build_tail(r["os_build"]))):
         seen = {r["source"]: get(r) for r in latest if get(r)}
@@ -181,7 +203,63 @@ def panel(asset_key, asset_class):
     last = db.one("SELECT COALESCE(apps_obs_id, obs_id) AS holder FROM portal_sw_obs WHERE asset_key = %s AND apps_hash IS NOT NULL ORDER BY obs_id DESC LIMIT 1", [asset_key])
     apps = db.query("SELECT name, version, publisher, hive FROM portal_sw_obs_app WHERE obs_id = %s ORDER BY lower(name), hive", [last["holder"]]) if last else []
     updates = db.query("SELECT installed_at, title, kb FROM portal_sw_update WHERE asset_key = %s ORDER BY installed_at DESC LIMIT 30", [asset_key])
-    return {"latest": latest, "conflicts": conflicts, "history": history, "apps": apps, "updates": updates}
+    failures = db.query("SELECT failed_at, title, kb, error_code FROM portal_sw_update_fail WHERE asset_key = %s ORDER BY failed_at DESC LIMIT 30", [asset_key])
+    return {"latest": latest, "conflicts": conflicts, "history": history, "apps": apps, "updates": updates, "network": net, "failures": failures}
+
+
+# ---------------------------------------------------------------- expected Trend settings (entered by an administrator, never in the code) and what differs
+EXPECTED_KEYS = ("proxy", "lau_server", "gcs_server", "apex_server", "apex_port")
+SITE_OK, SITE_OTHER, SITE_NONE = "Ankleshwar-SG", "Vadodara-SG", "Proxy not set"
+
+
+def expected():
+    row = db.one("SELECT value FROM portal_setting WHERE key = 'sw_expected'")
+    return {k: str((row["value"] if row else {}).get(k) or "") for k in EXPECTED_KEYS}
+
+
+def set_expected(raw, by):
+    val = {k: _CTRL.sub("", str((raw or {}).get(k) or "")).strip()[:200] for k in EXPECTED_KEYS}
+    with db.write() as con:
+        con.execute("INSERT INTO portal_setting (key, value, updated_by) VALUES ('sw_expected', %s::jsonb, %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), updated_by = EXCLUDED.updated_by", (json.dumps(val), by))
+    return val
+
+
+def _host_port(v):
+    """'https://Host.example:443/path' -> ('host.example', '443'); only the host and port are ever compared."""
+    v = re.sub(r"^[a-z]+://", "", str(v or "").strip().lower()).split("/")[0]
+    host, sep, port = v.rpartition(":")
+    return (host, port) if sep and port.isdigit() else (v, "")
+
+
+def _differs(seen, want):
+    (h1, p1), (h2, p2) = _host_port(seen), _host_port(want)
+    return h1 != h2 or bool(p1 and p2 and p1 != p2)
+
+
+def check_flags(o, exp, reg=None, ips=()):
+    """(gateway site label or None, [what is wrong]) for one check-script observation. Older scripts sent none of this, so nothing is said about them."""
+    if not o.get("script_version"):
+        return None, []
+    flags, site = [], None
+    if exp["proxy"]:
+        proxy = o.get("trend_proxy_server")
+        site = SITE_NONE if not proxy else SITE_OTHER if _differs(proxy, exp["proxy"]) else SITE_OK
+        if site != SITE_OK:
+            flags.append(f"{site}: {proxy}" if proxy else site)
+    for label, field, key in (("Gateway update server", "trend_lau_server", "lau_server"), ("Gateway server", "trend_gcs_server", "gcs_server"), ("Apex One server", "trend_server", "apex_server")):
+        if exp[key] and o.get(field) and _differs(o[field], exp[key]):
+            flags.append(f"{label} differs: {o[field]}")
+    if exp["apex_port"] and o.get("trend_server_port") and o["trend_server_port"] != exp["apex_port"]:
+        flags.append(f"Apex One port differs: {o['trend_server_port']}")
+    reg = reg or {}
+    if reg.get("serial_no") and o.get("serial_no") and reg["serial_no"].strip().upper() != o["serial_no"].strip().upper():
+        flags.append(f"Serial differs from the register: {o['serial_no']}")
+    ip = str(reg.get("ip_address") or "").split("/")[0]
+    if ip and ips and ip not in ips:
+        flags.append(f"IP differs from the register: {', '.join(filter(None, ips))}")
+    if o.get("reboot_pending"):
+        flags.append("Restart pending")
+    return site, flags
 
 
 # ---------------------------------------------------------------- inventory match: report versus what was seen on the machine
@@ -221,9 +299,9 @@ def suite_from_services(text):
     The real-time scan service/process (ntrtscan / NTRtScan.exe) means the anti-malware agent is there: Full suite. The Vision One endpoint agent
     (EndpointBasecamp) without it carries only the Endpoint Sensor: Sensor only. Anything else is left undecided rather than guessed."""
     t = (text or "").lower()
-    if "ntrtscan" in t:
+    if "ntrtscan" in t or "pccntmon" in t:
         return "Full suite"
-    if "endpointbasecamp" in t:
+    if "endpointbasecamp" in t or "cloudendpointservice" in t:
         return "Sensor only"
     return ""
 
@@ -247,7 +325,7 @@ import hmac      # noqa: E402
 import secrets   # noqa: E402
 from pathlib import Path   # noqa: E402
 
-MAX_CHECK_BYTES = 400_000      # the key lines are tiny; the room is for the update events and the installed-software list that follow them
+MAX_CHECK_BYTES = 600_000      # the key lines are tiny; the room is for the update events and the installed-software list that follow them
 _TEMPLATE = Path(__file__).with_name("ankcheck.bat.tmpl")
 DEFAULT_DROP = "\\\\10.205.64.203\\ank-helpdesk\\common-for-all\\check-results"
 _SERVER_NAME = re.compile(r"Windows Server\s+(\d{4}(?:\s+R2)?)", re.I)
@@ -256,7 +334,7 @@ _SERVER_NAME = re.compile(r"Windows Server\s+(\d{4}(?:\s+R2)?)", re.I)
 _CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")      # what a PC sends is not trusted: control characters would break the Excel report
 
 
-_SECTION = re.compile(r"^\[(UPDATES|SOFTWARE)\]\s*$", re.M)
+_SECTION = re.compile(r"^\[(UPDATES|SOFTWARE|WU_FAILURES|NETWORK|ADMINS|MACHINE|TREND_PATTERN)\]\s*$", re.M)
 _SVC_WORD = {"1": "stopped", "2": "starting", "3": "stopping", "4": "running", "5": "continuing", "6": "pausing", "7": "paused"}
 _DEFENDER = re.compile(r"Security Intelligence|Defender", re.I)
 _OS_UPDATE = re.compile(r"Cumulative Update for Windows|Feature update to Windows|Security Update for Windows|Update for Windows \d", re.I)      # not .NET, MSRT or Defender
@@ -302,6 +380,93 @@ def parse_software(text):
     return sorted(apps, key=lambda a: (a[0].lower(), a[3], a[1] or "", a[2] or ""))[:2000]
 
 
+def parse_failures(text):
+    """wevtutil /f:text events (ID 20, 'Installation Failure') -> [{at, title, kb, code}]."""
+    out = []
+    for block in re.split(r"^Event\[\d+\]:?\s*$", text, flags=re.M):
+        d = re.search(r"^\s*Date:\s*(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", block, re.M)
+        t = re.search(r"following update with error (0x[0-9A-Fa-f]+):\s*(.+)", block)
+        if not (d and t):
+            continue
+        title = _CTRL.sub("", re.sub(r"\s+", " ", t[2])).strip()[:300]
+        kb = re.search(r"KB\d{5,8}", title)
+        out.append({"at": dt.datetime.fromisoformat(d[1]).replace(tzinfo=dt.timezone.utc), "title": title, "kb": kb[0] if kb else None, "code": t[1]})
+    return out
+
+
+def parse_network(text):
+    """`ipconfig /all` (English) -> one row per adapter that has an IPv4 address."""
+    out, cur, last = [], None, None
+    names = {"Physical Address": "mac", "IPv4 Address": "ipv4", "Autoconfiguration IPv4 Address": "ipv4", "Subnet Mask": "subnet", "Default Gateway": "gateway", "DHCP Enabled": "dhcp", "DNS Servers": "dns"}
+    for line in _CTRL.sub("", text).splitlines():
+        if line and not line[0].isspace():
+            cur, last = ({"adapter": line.strip().rstrip(":")[:200]}, None) if line.rstrip().endswith(":") else (None, None)
+            if cur:
+                out.append(cur)
+            continue
+        if cur is None or not line.strip():
+            continue
+        m = re.match(r"^\s+([A-Za-z0-9 -]+?) ?\.[ .]*: ?(.*)$", line)
+        if m:
+            last, value = names.get(m[1].strip()), m[2]
+        else:
+            value = line      # a continuation line: further gateways or DNS servers
+        value = value.strip().replace("(Preferred)", "")[:100]
+        if not last or not value:
+            continue
+        if last in ("gateway", "dns"):
+            if re.fullmatch(r"[\d.]+", value):
+                cur[last] = f"{cur[last]}, {value}" if cur.get(last) else value
+        else:
+            cur.setdefault(last, value)
+    return [{k: a.get(k) for k in ("adapter", "mac", "ipv4", "subnet", "gateway", "dhcp", "dns")} for a in out if a.get("ipv4")][:20]
+
+
+def _gb(n, per):
+    return f"{int(n) / per:.1f}"
+
+
+def _extra_facts(g, sec):
+    """What script 2026.12.19 added: identity, Trend destinations, restart and security settings."""
+    f = {fld: g(key) for fld, key in (("script_version", "SCRIPT_VERSION"), ("run_mode", "RUN_MODE"), ("manufacturer", "MANUFACTURER"), ("model", "PRODUCTNAME"), ("cpu_name", "CPU_NAME"), ("cpu_id", "CPU_ID"),
+                                      ("cpu_count", "CPU_COUNT"), ("cpu_arch", "CPU_ARCH"), ("trend_server", "TREND_SERVER"), ("trend_server_port", "TREND_SERVERPORT"), ("trend_local_port", "TREND_LOCALSERVERPORT"),
+                                      ("trend_gcs_server", "TREND_GCS_SERVER"), ("trend_lau_server", "TREND_LAU_SERVER"), ("trend_proxy_server", "TREND_PROXY_SERVER"), ("trend_agent_folder", "TREND_SA_FOLDER")) if g(key)}
+    if re.fullmatch(r"0x[0-9a-fA-F]{1,8}", g("OS_INSTALL_DATE", "")):
+        f["os_install_date"] = dt.datetime.fromtimestamp(int(g("OS_INSTALL_DATE"), 16), dt.timezone.utc).strftime("%Y-%m-%d")
+    for fld, key in (("reboot_pending", "REBOOT_PENDING"), ("reboot_cbs", "REBOOT_CBS"), ("reboot_wu", "REBOOT_WU"), ("reboot_file_rename", "REBOOT_RENAME")):
+        if g(key) in ("0", "1"):
+            f[fld] = g(key) == "1"
+    if g("USB_START"):
+        f["usb_storage"] = {"0x3": "Allowed", "0x4": "Blocked"}.get(g("USB_START"), g("USB_START"))
+    if g("RDP_DENY") in ("0x0", "0x1"):
+        f["rdp_enabled"] = g("RDP_DENY") == "0x0"
+    fw = [(n, g(k)) for n, k in (("domain", "FW_DOMAIN"), ("private", "FW_PRIVATE"), ("public", "FW_PUBLIC")) if g(k) in ("0x0", "0x1")]
+    if fw:
+        off = [n for n, v in fw if v == "0x0"]
+        f["firewall"] = "On" if not off else "Off" if len(off) == len(fw) else "Off for " + ", ".join(off)
+    machine = _CTRL.sub("", sec.get("MACHINE", ""))
+    if m := re.search(r"^System Boot Time:\s*(.+)$", machine, re.M):
+        f["last_boot"] = m[1].strip()[:60]
+    if m := re.search(r"^Total Physical Memory:\s*([\d,. ]+)MB", machine, re.M):
+        f["ram_gb"] = _gb(re.sub(r"\D", "", m[1]), 1024)
+    if m := re.search(r"(\d+) bytes free", machine):
+        f["disk_free_gb"] = _gb(m[1], 1024 ** 3)
+    if m := re.search(r"^Size=(\d+)", machine, re.M):
+        f["disk_total_gb"] = _gb(m[1], 1024 ** 3)
+    if (m := re.search(r"^SerialNumber=(.+)$", machine, re.M)) and m[1].strip().lower() not in ("", "default string", "to be filled by o.e.m.", "system serial number", "0"):
+        f["serial_no"] = m[1].strip()[:60]
+    # ponytail: the pattern value names are not yet confirmed on a Trend PC; correct them here once a real result is in
+    pat = dict(re.findall(r"^\s*(\S*Pattern\S*)\s+REG_\w+\s+(\S+)\s*$", _CTRL.sub("", sec.get("TREND_PATTERN", "")), re.M))
+    if ver := pat.get("InternalNonCrcPatternVer") or pat.get("PatternVer"):
+        f["trend_pattern_version"] = ver[:60]
+    if pat.get("PatternDate"):
+        f["trend_pattern_date"] = pat["PatternDate"][:60]
+    admins = re.search(r"^-{10,}\s*$(.*?)^The command completed", _CTRL.sub("", sec.get("ADMINS", "")), re.M | re.S)
+    if admins:
+        f["local_admins"] = "; ".join(x.strip() for x in admins[1].splitlines() if x.strip())[:500]
+    return f
+
+
 def parse_check(text):
     """The script's text -> {computer, facts, updates, apps}. Strict: it must start as one of ours, name a computer, and stay small."""
     if len(text.encode("utf-8", "replace")) > MAX_CHECK_BYTES:
@@ -329,6 +494,10 @@ def parse_check(text):
     svc = [f"{n} {_SVC_WORD[g(k)]}" for n, k in (("TmListen", "TREND_LISTENER_STATE"), ("ntrtscan", "TREND_SCAN_STATE")) if g(k) in _SVC_WORD]
     if g("TREND_BASECAMP_STATE") in _SVC_WORD:
         svc.append(f"EndpointBasecamp {_SVC_WORD[g('TREND_BASECAMP_STATE')]}")
+    if g("TREND_SENSOR_STATE") in _SVC_WORD:
+        svc.append(f"CloudEndpointService {_SVC_WORD[g('TREND_SENSOR_STATE')]}")
+    if g("TREND_SA_PRESENT") == "1":
+        svc.append("PccNTMon agent folder present")
     if g("TREND_PROCS"):
         svc.append("processes " + g("TREND_PROCS").strip(", "))
     if g("TREND_SVC_SEEN"):
@@ -380,7 +549,9 @@ def parse_check(text):
     notes = ([f"Other VPN: {other}"] if other else []) + ([f"ran {g('RUN_AT_RAW')} (PC clock)"] if g("RUN_AT_RAW") else [])
     if notes:
         facts["remarks"] = "; ".join(notes)
-    return {"computer": computer, "facts": {k: v for k, v in facts.items() if v is not None}, "updates": updates, "apps": parse_software(sec.get("SOFTWARE", ""))}
+    facts.update(_extra_facts(g, sec))
+    return {"computer": computer, "facts": {k: v for k, v in facts.items() if v is not None}, "updates": updates, "apps": parse_software(sec.get("SOFTWARE", "")),
+            "network": parse_network(sec.get("NETWORK", "")), "failures": parse_failures(sec.get("WU_FAILURES", ""))}
 
 
 def ingest_check(text, by, engineer_key=None):
@@ -406,6 +577,10 @@ def ingest_check(text, by, engineer_key=None):
         oid = record(ak, "SCRIPT", c["facts"], by, internal=internal, con=con)
         for u in c["updates"]:
             con.execute("INSERT INTO portal_sw_update (asset_key, installed_at, title, kb, first_obs_id) VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING", (ak, u["at"], u["title"], u["kb"], oid))
+        for n in c["network"]:
+            con.execute("INSERT INTO portal_sw_obs_net (obs_id, adapter, mac, ipv4, subnet, gateway, dhcp, dns) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", (oid, *n.values()))
+        for u in c["failures"]:
+            con.execute("INSERT INTO portal_sw_update_fail (asset_key, failed_at, title, kb, error_code, first_obs_id) VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING", (ak, u["at"], u["title"], u["kb"], u["code"], oid))
         if store_apps:
             con.cursor().executemany("INSERT INTO portal_sw_obs_app (obs_id, name, version, publisher, hive) VALUES (%s,%s,%s,%s,%s)", [(oid, *a) for a in apps])
     return {"computer": c["computer"], "matched": True, "recorded": 1, "updates_seen": len(c["updates"]), "software": len(apps)}
@@ -557,7 +732,13 @@ _MACHINE_COLS = [("ci", "Asset (CI)"), ("class", "Class"), ("engineer", "Enginee
                  ("bigfix_installed", "BigFix installed"), ("bigfix_version", "BigFix version"), ("vpn_name", "VPN"), ("vpn_version", "VPN version"),
                  ("sap_gui_version", "SAP GUI version"), ("o365_account", "Microsoft 365 account"), ("o365_version", "Office version"), ("browser_version", "Edge version"),
                  ("chrome_version", "Chrome version"), ("firefox_version", "Firefox version"), ("last_user", "Last logged-on user"), ("os_update_title", "Last Windows update"),
-                 ("os_update_at", "Last Windows update on"), ("defender_signature", "Defender signature"), ("remarks", "Remarks")]
+                 ("os_update_at", "Last Windows update on"), ("defender_signature", "Defender signature"), ("remarks", "Remarks"),
+                 ("script_version", "Script version"), ("serial_no", "Serial (from PC)"), ("manufacturer", "Manufacturer"), ("model", "Model"), ("cpu_name", "CPU"), ("ram_gb", "RAM GB"),
+                 ("disk_total_gb", "C: size GB"), ("disk_free_gb", "C: free GB"), ("os_install_date", "Windows installed on"), ("last_boot", "Last boot"), ("local_admins", "Local administrators"),
+                 ("trend_server", "Apex One server"), ("trend_server_port", "Apex One port"), ("trend_lau_server", "Gateway update server"), ("trend_gcs_server", "Gateway server"),
+                 ("trend_proxy_server", "Trend proxy"), ("gateway_site", "Gateway site"), ("trend_pattern_version", "Trend pattern"), ("trend_pattern_date", "Trend pattern date"),
+                 ("reboot_pending", "Restart pending"), ("usb_storage", "USB storage"), ("firewall", "Firewall"), ("rdp_enabled", "Remote Desktop on"),
+                 ("ip", "IP address"), ("mac", "MAC address"), ("check_flags", "Needs attention")]
 
 
 def _cell(v):
@@ -572,18 +753,24 @@ def report_tables(engineer_key=None):
     """Three tables for an Excel report: the newest observation of every source per machine (machines never checked still get a row), the installed-software
     list of each machine's latest script run, and a fleet view of program + version with how many machines have it. `engineer_key` limits it to one engineer's machines."""
     where, args = ("AND engineer_name = %s", [engineer_key]) if engineer_key else ("", [])
-    assets = db.query(f"SELECT asset_key, ci_no, asset_class, engineer_name, user_name FROM asset WHERE is_current = 1 AND record_level = 'ASSET' AND asset_class = ANY(%s) {where} ORDER BY ci_no", [SCOPE_CLASSES, *args])
+    assets = db.query(f"SELECT asset_key, ci_no, asset_class, engineer_name, user_name, serial_no, ip_address::text AS ip_address FROM asset WHERE is_current = 1 AND record_level = 'ASSET' AND asset_class = ANY(%s) {where} ORDER BY ci_no", [SCOPE_CLASSES, *args])
     keys = [a["asset_key"] for a in assets]
     obs = db.query("SELECT DISTINCT ON (asset_key, source) * FROM portal_sw_obs WHERE asset_key = ANY(%s) ORDER BY asset_key, source, obs_id DESC", [keys])
     by_asset = {}
     for o in obs:
         by_asset.setdefault(o["asset_key"], []).append(o)
+    net, exp = {}, expected()
+    for n in db.query("SELECT obs_id, ipv4, mac FROM portal_sw_obs_net WHERE obs_id = ANY(%s) ORDER BY net_id", [[o["obs_id"] for o in obs]]):
+        net.setdefault(n["obs_id"], []).append(n)
     machines = []
     for a in assets:
         base = {"ci": a["ci_no"], "class": a["asset_class"], "engineer": a["engineer_name"] or "", "user": a["user_name"] or ""}
         rows = by_asset.get(a["asset_key"]) or [{"source": None}]
         for o in sorted(rows, key=lambda x: SOURCES.index(x["source"]) if x["source"] else 9):
-            r = {**base, **{k: _cell(o.get(k)) for k, _ in _MACHINE_COLS[7:]}}
+            nics = net.get(o.get("obs_id"), [])
+            site, flags = check_flags(o, exp, a, [n["ipv4"] for n in nics])
+            extra = {"gateway_site": site, "check_flags": "; ".join(flags), "ip": ", ".join(n["ipv4"] or "" for n in nics), "mac": ", ".join(n["mac"] or "" for n in nics)}
+            r = {**base, **{k: _cell(o.get(k)) for k, _ in _MACHINE_COLS[7:]}, **{k: _cell(v) for k, v in extra.items()}}
             r["source"] = _SRC.get(o["source"], "Not checked")
             r["inspected"], r["data_as_of"] = _cell(o.get("inspected_at")) or "", _cell(o.get("data_as_of")) or ""
             machines.append(r)
