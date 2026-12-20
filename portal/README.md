@@ -1112,3 +1112,5 @@ The left sidebar is now a menu bar under the header: Dashboard, Registers, Maint
   (was Control) under Administration. Page addresses and access rights did not change; a menu with no permitted page is not shown.
 - **Use:** click opens a menu; while one is open, the pointer moves between menus. Arrow keys, Home, End and Esc work.
 - **900 px and narrower:** the menu button opens the same menus as a list from the side.
+- **Full screen:** pages have no width limit and one small side margin (`--gutter` in `field.css`, 12 to 20 px). Registers and the Report
+  builder fill the window height; their tables scroll, not the page.

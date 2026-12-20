@@ -138,7 +138,7 @@ dialog.modal[open] { animation: f-rise 320ms var(--ease) both; }
   :root { --bar-h: 42px; }
   .shell { grid-template-rows: var(--hdr-h) var(--bar-h) minmax(0, 1fr) var(--ftr-h); }
   .nav-btn, .nav-group > h2, .nav-foot { display: none; }
-  .nav { flex-direction: row; overflow: visible; padding: 0 clamp(4px, 2.6vw, 52px); border-right: 0; border-bottom: 1px solid var(--c-border); position: relative; z-index: 19; }
+  .nav { flex-direction: row; overflow: visible; padding: 0 calc(var(--gutter) - 12px); border-right: 0; border-bottom: 1px solid var(--c-border); position: relative; z-index: 19; }
   .nav:has(.nav-group.open) { z-index: 52; }      /* above a selected register row (51) */
   .nav-group { position: relative; padding: 0; }
   .nav-top { display: flex; align-items: center; gap: 6px; height: 100%; padding: 3px 12px 0; border: 0; border-bottom: 3px solid transparent; background: none;
@@ -150,16 +150,24 @@ dialog.modal[open] { animation: f-rise 320ms var(--ease) both; }
   .nav-items { display: none; position: absolute; top: 100%; left: 0; min-width: 224px; padding: 6px 0; background: var(--c-surface); border: 1px solid var(--c-border); border-top-color: var(--c-text); box-shadow: var(--shadow-pop); }
   .nav-items.flip { left: auto; right: 0; }
   .nav-group.open .nav-items { display: block; }
-  .register { height: calc(100dvh - var(--hdr-h) - var(--bar-h) - var(--ftr-h) - var(--sp-5) * 2 - 56px); }
-  .rp-side, .rp .results { max-height: calc(100dvh - var(--hdr-h) - var(--bar-h) - var(--ftr-h) - 110px); }
 }
 
 .app-foot { background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; letter-spacing: 0.02em; }
 .af-dot { background: var(--c-accent); box-shadow: none; border-radius: 1px; }
 
-/* ---------- page: generous margins, an asymmetric title block over a full-width ink rule ---------- */
-.main { padding: clamp(24px, 3vw, 48px) clamp(16px, 3.6vw, 64px) 40px; }
-.page { max-width: 1680px; }
+/* ---------- page: the full screen on every monitor (the user's rule, 2026-12-20), an asymmetric title block over a full-width ink rule ---------- */
+:root { --gutter: clamp(12px, 1.2vw, 20px); }      /* one side margin for header, menu bar, page and footer */
+.main { padding: clamp(14px, 1.4vw, 24px) var(--gutter) 14px; }
+.page { max-width: none; }
+/* Report builder: fills the window like the registers (structure.css), its filter list and preview scroll on their own */
+@media (min-width: 1101px) {
+  .main:has(> .page > .rp) { overflow: hidden; display: flex; flex-direction: column; }
+  .main > .page:has(> .rp) { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+  .page:has(> .rp) > * { flex: none; }
+  .page > .rp { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .page > .rp > .rp-side, .page > .rp > .results { min-height: 0; max-height: none; }
+  .page > .rp > .rp-side { align-content: start; }
+}
 .page-head, .page[data-mod] > .page-head {
   align-items: flex-end; gap: 16px 48px; margin-bottom: clamp(20px, 2.4vw, 36px); padding: 0 0 clamp(14px, 1.6vw, 22px);
   border: 0; border-bottom: 1px solid var(--c-text); border-radius: 0; background: none; box-shadow: none; color: inherit; overflow: visible; }

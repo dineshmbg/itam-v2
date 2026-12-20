@@ -64,7 +64,9 @@ ink on signal yellow 8.9:1, control edges at least 3:1 in both themes.
   no shadows, no hover lift.
 - **Tables:** 1 px ink rule under the header row, hairlines between rows, petrol tint and a 3 px petrol edge on hover.
 - **Windows (drawers, dialogs):** hairline frame and one soft drop for depth, an ink rule under the title.
-- **Space:** page margins scale from 16 to 64 px; 20-36 px between blocks. Keep at least 40% of each screen as empty ground.
+- **Space:** pages use the full screen on every monitor (the user's rule, 2026-12-20, replacing the 1680 px limit, the wide margins and the
+  40% empty-ground rule): no width limit, one side margin of 12 to 20 px (`--gutter`) shared by header, menu bar, page and footer.
+  16-28 px between blocks. Registers and the Report builder fill the window height, and their tables scroll.
 - Left-aligned everywhere. Centred only on the sign-in card.
 
 ## Motion
