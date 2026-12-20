@@ -94,7 +94,7 @@ dialog.modal[open] { animation: f-rise 320ms var(--ease) both; }
   .page-head, .kpis > .kpi, .bar-t > i, .stack > i, .cb-track > i, .cb-track i, .drawer, dialog.modal[open] { animation: none !important; }
 }
 
-/* ---------- shell: plain header with a hairline, a quiet rail, a hairline footer ---------- */
+/* ---------- shell: plain header with a hairline, a menu bar under it, a hairline footer ---------- */
 .hdr, :root .hdr { background: var(--c-surface); box-shadow: none; border-bottom: 1px solid var(--c-border); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .hdr::after, .app-foot::before { display: none; }
 .brand { gap: 12px; min-width: 188px; }
@@ -130,7 +130,29 @@ dialog.modal[open] { animation: f-rise 320ms var(--ease) both; }
 .nav a.nav-item[aria-current="page"] { background: transparent; box-shadow: none; border-left-color: var(--c-cta); color: var(--c-text); font-weight: 700; }
 .nav a.nav-item[aria-current="page"] .ico { background: none; color: var(--c-text); }
 .nav-foot { border-top: 1px solid var(--c-border); margin: var(--sp-3) 20px 0; padding: var(--sp-3) 0 0; }
-.shell.nav-min .nav a.nav-item { padding: 0; justify-content: center; }
+.nav a.nav-item.nav-line { margin-top: 6px; border-top: 1px solid var(--c-border); }
+.nav-top { display: none; }
+
+/* menu bar (wide screens; at 900 px and below the same menus are the side list in layout.css) */
+@media (min-width: 901px) {
+  :root { --bar-h: 42px; }
+  .shell { grid-template-rows: var(--hdr-h) var(--bar-h) minmax(0, 1fr) var(--ftr-h); }
+  .nav-btn, .nav-group > h2, .nav-foot { display: none; }
+  .nav { flex-direction: row; overflow: visible; padding: 0 clamp(4px, 2.6vw, 52px); border-right: 0; border-bottom: 1px solid var(--c-border); position: relative; z-index: 19; }
+  .nav:has(.nav-group.open) { z-index: 52; }      /* above a selected register row (51) */
+  .nav-group { position: relative; padding: 0; }
+  .nav-top { display: flex; align-items: center; gap: 6px; height: 100%; padding: 3px 12px 0; border: 0; border-bottom: 3px solid transparent; background: none;
+    font: inherit; font-weight: 500; color: var(--c-text-2); white-space: nowrap; cursor: pointer;
+    transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+  .nav-top:hover, .nav-group.open .nav-top { background: var(--c-surface-2); color: var(--c-text); }
+  .nav-group.current .nav-top { border-bottom-color: var(--c-cta); color: var(--c-text); font-weight: 700; }
+  .nav-top:focus-visible, .nav a.nav-item:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; }
+  .nav-items { display: none; position: absolute; top: 100%; left: 0; min-width: 224px; padding: 6px 0; background: var(--c-surface); border: 1px solid var(--c-border); border-top-color: var(--c-text); box-shadow: var(--shadow-pop); }
+  .nav-items.flip { left: auto; right: 0; }
+  .nav-group.open .nav-items { display: block; }
+  .register { height: calc(100dvh - var(--hdr-h) - var(--bar-h) - var(--ftr-h) - var(--sp-5) * 2 - 56px); }
+  .rp-side, .rp .results { max-height: calc(100dvh - var(--hdr-h) - var(--bar-h) - var(--ftr-h) - 110px); }
+}
 
 .app-foot { background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; letter-spacing: 0.02em; }
 .af-dot { background: var(--c-accent); box-shadow: none; border-radius: 1px; }
@@ -309,7 +331,7 @@ dialog.modal { border-radius: var(--r-3); box-shadow: var(--shadow-float); }
    headings, buttons, table headers, menus and badges get Proper Case. Sentences (help text, messages) stay in sentence case. */
 body { text-transform: none; }
 h1, h2, h3, h4, th, dt, legend, .btn, button, .link-btn, .pill-toggle, .badge, .flabel, .kpi-l, .mfig-l, .mstat, .ichk, summary, option, select,
-.nav a, .nav-item, .nav-group > h2, .panel-h h2, .page-head h1, .facet > button.f-h, .facets-h h2, .gs-group h3, .f-same b, .pick-bar strong, .brand-sub,
+.nav a, .nav a.nav-item span, .nav-group > h2, .nav .nav-top, .panel-h h2, .page-head h1, .facet > button.f-h, .facets-h h2, .gs-group h3, .f-same b, .pick-bar strong, .brand-sub,
 [role="tab"], [role="menuitem"], .menu button, .chip, .login-title span, .login-scope li, .login-h, .tabs button, .mtabs button, .inv-count, .mon-list h3, .mcard-h p {
   text-transform: capitalize; }
 input, textarea, .email, input[type="email"], input[type="password"], .secret, .codes, .mono, code, pre, [data-keep-case], .no-upper, .no-upper * { text-transform: none; }

@@ -53,8 +53,9 @@ ink on signal yellow 8.9:1, control edges at least 3:1 in both themes.
 
 ## Layout
 
-- **Shell:** plain white header with a hairline, a quiet left rail (current item: bold ink text plus a 3 px signal-yellow
-  bar, no filled pill), a hairline footer. No coloured header bar, no gradients.
+- **Shell:** plain white header with a hairline, a menu bar under it (approved by the user on 2026-12-20, replacing the
+  left rail; the current menu has bold ink text over a 3 px signal-yellow line, the current item the same mark on its left, no filled
+  pill), a hairline footer. All dashboards sit under Dashboard. At 900 px and below the same menus open as a list from the side. No coloured header bar, no gradients.
 - **Page title block:** asymmetric. The title sits large on the left (up to 54 px), its sub-line under it (max 64ch), page
   tools on the right aligned to the baseline. A full-width 1 px ink rule closes the block.
 - **KPI figures:** one ruled strip, cells divided by hairlines, the first figure is the headline (up to 76 px). Not tiles,

@@ -1102,3 +1102,13 @@ Windows password. The CPF number must be ACTIVE in the HR master. The bind name 
   reached after that failure. MD4 is now computed in `domain.nt_hash`.
 - **Test connection** tries both methods with a made-up account. `ok` means the controller answered and knows the method. The reason for a
   failed sign-in is in the activity log (`domain unreachable: ...`).
+
+## Menu bar (2026-12-20)
+
+The left sidebar is now a menu bar under the header: Dashboard, Registers, Maintenance, PM, Reports, Data tools, Administration. The list is
+`ALL_NAV` in `frontend/src/js/ui/shell.js`; the look is in `field.css`.
+
+- **Moved:** PM dashboard is under Dashboard with the other dashboards, Engineers (was People) under Registers, Data integrity and Change log
+  (was Control) under Administration. Page addresses and access rights did not change; a menu with no permitted page is not shown.
+- **Use:** click opens a menu; while one is open, the pointer moves between menus. Arrow keys, Home, End and Esc work.
+- **900 px and narrower:** the menu button opens the same menus as a list from the side.

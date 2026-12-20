@@ -1,6 +1,5 @@
-/* Application shell: 48px header, collapsible navigation rail, scrolling main area. */
-.shell { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); grid-template-rows: var(--hdr-h) minmax(0, 1fr); height: 100vh; height: 100dvh; }
-.shell.nav-min { grid-template-columns: var(--nav-w-min) minmax(0, 1fr); }
+/* Application shell: header, menus, scrolling main area. The menu bar (wide screens) is in field.css; the rules here serve the narrow side list. */
+.shell { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--hdr-h) minmax(0, 1fr); height: 100vh; height: 100dvh; }
 .hdr {
   grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3);
   background: var(--c-surface); border-bottom: 1px solid var(--c-border); height: var(--hdr-h); position: relative; z-index: 20;
@@ -38,9 +37,6 @@
 .nav a.nav-item[aria-current="page"] .ico { color: var(--c-accent); }
 .nav-item .count { margin-left: auto; font-size: 12px; color: var(--c-text-3); }
 .nav-foot { margin-top: auto; padding: var(--sp-3) var(--sp-4); font-size: 12px; color: var(--c-text-3); line-height: 16px; }
-.shell.nav-min .nav-group > h2, .shell.nav-min .nav-item span:not(.ico-wrap), .shell.nav-min .nav-foot, .shell.nav-min .brand-sub, .shell.nav-min .brand-sig, .shell.nav-min .count { display: none; }
-.shell.nav-min .nav a.nav-item { padding: 0; justify-content: center; }
-.shell.nav-min .nav-group > h2 + a { margin-top: 0; }
 
 .main { overflow: auto; overscroll-behavior: contain; padding: var(--sp-5); outline: none; scroll-padding-top: 16px; }
 .page { max-width: 1760px; margin: 0 auto; }
@@ -66,7 +62,6 @@
   .span-7, .span-8 { grid-column: span 12; }
 }
 @media (max-width: 900px) {
-  .shell, .shell.nav-min { grid-template-columns: minmax(0, 1fr); }
   .nav { position: fixed; inset: var(--hdr-h) auto 0 0; width: var(--nav-w); z-index: 30; transform: translateX(-100%); transition: transform 160ms var(--ease); box-shadow: var(--shadow-pop); }
   .shell.nav-open .nav { transform: none; }
   .span-3, .span-4, .span-5, .span-6 { grid-column: span 12; }

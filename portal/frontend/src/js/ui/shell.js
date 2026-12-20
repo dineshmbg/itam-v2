@@ -7,26 +7,26 @@ import { createSearch } from './search.js';
 import { accountDialog } from '../views/login.js';
 import { SHOW_MONITORING } from '../core/features.js';
 
-// [path, label, icon, adminOnly, mod] - adminOnly: true = admins (and Users with extended access); 'strict' = real administrators only; 'lead' = admins, plus a Team Leader/SI User; 'lead_strict' = real administrators, plus a Team Leader/SI User;
+// One entry per menu on the menu bar. [path, label, icon, adminOnly, mod, line] - line: true = a hairline above this item. adminOnly: true = admins (and Users with extended access); 'strict' = real administrators only; 'lead' = admins, plus a Team Leader/SI User; 'lead_strict' = real administrators, plus a Team Leader/SI User;
 // 'parts' = admins, plus a User individually granted
 // Calls/Inward/Outward/OEM RMA access (session.hasCallPartsAccess()) - see Manage user -> Module access.
 // mod: which --mod-* accent tints this item's icon (see tokens.css) - purely decorative wayfinding, never the only signal for anything.
 const ALL_NAV = [
-  ['Dashboards', [
-    ['dashboard/assets', 'Assets', 'devices', false, 'assets'], ['dashboard/calls', 'Call tracker', 'phone', false, 'calls'], ['dashboard/engineers', 'Engineers', 'user--multiple', true, 'eng'], ['dashboard/monitoring', 'Monitoring', 'chart--line', 'strict', 'adm'],
+  ['Dashboard', [
+    ['dashboard/assets', 'Assets', 'devices', false, 'assets'], ['dashboard/calls', 'Call tracker', 'phone', false, 'calls'], ['dashboard/engineers', 'Engineers', 'user--multiple', true, 'eng'], ['pm', 'PM dashboard', 'analytics', false, 'pm'], ['dashboard/monitoring', 'Monitoring', 'chart--line', 'strict', 'adm'],
   ]],
   ['Registers', [
     ['registers/assets', 'Assets', 'data-table', false, 'assets'], ['registers/calls', 'Calls', 'catalog', 'parts', 'calls'], ['registers/inward', 'Inward', 'package', 'parts', 'spr'],
     ['registers/outward', 'Outward', 'box', 'parts', 'spr'], ['registers/rma', 'OEM RMA', 'tools', 'parts', 'spr'],
+    ['registers/engineers', 'Engineers', 'user--avatar', false, 'eng', true],
   ]],
   ['Maintenance', [['maint', 'Repair register', 'tools', 'maint', 'spr'], ['maint/new', 'Receive asset', 'add', 'maint_desk', 'spr'], ['maint/reports', 'Repair reports', 'report', 'maint_desk', 'spr'], ['maint/lists', 'Repair lists', 'catalog', true, 'spr']]],
-  ['People', [['registers/engineers', 'Engineers', 'user--avatar', false, 'eng']]],
-  ['Preventive maintenance', [['pm/work', 'PM to do', 'checkmark--outline', false, 'pm'], ['pm/findings', 'Problems to fix', 'warning', false, 'pm'], ['pm', 'PM dashboard', 'analytics', false, 'pm'], ['pm/history', 'Past quarters', 'time', false, 'pm'], ['pm/cycles', 'Close quarter', 'calendar', 'lead', 'pm']]],
+  ['PM', [['pm/work', 'PM to do', 'checkmark--outline', false, 'pm'], ['pm/findings', 'Problems to fix', 'warning', false, 'pm'], ['pm/history', 'Past quarters', 'time', false, 'pm'], ['pm/cycles', 'Close quarter', 'calendar', 'lead', 'pm']]],
   ['Reports', [['reports', 'Report builder', 'report', false, 'rep'], ['reports/inventory', 'My inventory report', 'compare', false, 'rep'], ['reports/amc', 'AMC removals', 'close', false, 'rep']]],
   ['Monitoring', [['admin/monitoring', 'Monitoring setup', 'settings', 'strict', 'adm'], ['admin/monitoring-alerts', 'Alerts', 'warning', 'strict', 'adm'], ['admin/monitoring-inventory', 'Inventory', 'data--base', 'strict', 'adm'], ['admin/monitoring-scan', 'Network scanner', 'search', 'strict', 'adm'], ['admin/monitoring-topology', 'Network map', 'network--3', 'strict', 'adm'], ['admin/monitoring-reports', 'Reports', 'report', 'strict', 'adm'], ['admin/monitoring-retention', 'Data retention', 'archive', 'strict', 'adm']]],
-  ['Control', [['integrity', 'Data integrity', 'security', 'strict', 'adm'], ['audit', 'Change log', 'catalog', 'strict', 'adm']]],
   ['Data tools', [['admin/import', 'Data import', 'upload', 'strict', 'data'], ['admin/match', 'Inventory match', 'compare', 'lead_strict', 'data'], ['admin/amc', 'Remove from AMC', 'close', 'lead_strict', 'data'], ['admin/amc-requests', 'AMC removal requests', 'catalog', 'lead_strict', 'data'], ['admin/backup', 'Backup and restore', 'data--base', 'strict', 'data'], ['admin/update', 'Software update', 'restart', 'strict', 'data']]],
-  ['Administration', [['admin/users', 'Users and security', 'user--multiple', 'lead_strict', 'adm'], ['admin/email', 'E-mail and alerts', 'email', 'strict', 'adm'], ['admin/activity', 'Activity log', 'time', 'lead_strict', 'adm']]],
+  ['Administration', [['admin/users', 'Users and security', 'user--multiple', 'lead_strict', 'adm'], ['admin/email', 'E-mail and alerts', 'email', 'strict', 'adm'], ['admin/activity', 'Activity log', 'time', 'lead_strict', 'adm'],
+    ['integrity', 'Data integrity', 'security', 'strict', 'adm', true], ['audit', 'Change log', 'catalog', 'strict', 'adm']]],
 ];
 const NAV = ALL_NAV.map(([g, items]) => [g, items.filter((it) => SHOW_MONITORING || !it[0].includes('monitoring'))]).filter(([, items]) => items.length);
 
@@ -36,15 +36,11 @@ export function buildShell(app) {
   const shell = app;
   const oldHdr = shell.querySelector('.hdr');
   const nav = shell.querySelector('.nav');
-  if (localStorage.getItem('itam.nav') === 'min') shell.classList.add('nav-min');
 
-  const menuBtn = h('button', { class: 'btn ghost icon', type: 'button', 'aria-label': 'Toggle navigation', 'aria-expanded': 'true' }, icon('menu', 'lg'));
-  menuBtn.addEventListener('click', () => {
-    if (window.matchMedia('(max-width: 900px)').matches) { shell.classList.toggle('nav-open'); return; }
-    const min = shell.classList.toggle('nav-min');
-    try { localStorage.setItem('itam.nav', min ? 'min' : 'max'); } catch (_) { /* ignore */ }
-    menuBtn.setAttribute('aria-expanded', String(!min));
-  });
+  // Narrow screens only (hidden by field.css otherwise): the same menus as a list from the side.
+  const menuBtn = h('button', { class: 'btn ghost icon nav-btn', type: 'button', 'aria-label': 'Menu', 'aria-expanded': 'false' }, icon('menu', 'lg'));
+  const setSide = (on) => { shell.classList.toggle('nav-open', on); menuBtn.setAttribute('aria-expanded', String(on)); };
+  menuBtn.addEventListener('click', () => setSide(!shell.classList.contains('nav-open')));
 
   const search = createSearch();
 
@@ -102,8 +98,12 @@ export function buildShell(app) {
   NAV.forEach(([title, items]) => {
     const shown = items.filter(([, , , adminOnly]) => !adminOnly || (adminOnly === 'strict' || adminOnly === 'lead_strict' ? session.isFullAdmin() : session.isAdmin()) || (adminOnly.startsWith?.('lead') && session.hasLeadTools()) || (adminOnly === 'parts' && session.hasCallPartsAccess()) || (adminOnly === 'maint' && session.maintAccess() !== 'NONE') || (adminOnly === 'maint_desk' && session.maintAccess() === 'HELPDESK'));
     if (!shown.length) return;
-    nav.append(h('div', { class: 'nav-group' }, h('h2', null, title), shown.map(([path, label, ic, , mod]) =>
-      h('a', { class: 'nav-item', href: '#/' + path, 'data-path': path, title: label, style: mod ? { '--mod-c': `var(--mod-${mod})` } : null }, h('span', { class: 'ico-wrap' }, icon(ic, 'lg')), h('span', null, label)))));
+    const id = 'nav-' + title.toLowerCase().replace(/\s+/g, '-');
+    // the h2 heads the group in the narrow side list, the button opens it on the menu bar; field.css shows one of the two
+    nav.append(h('div', { class: 'nav-group' }, h('h2', null, title),
+      h('button', { class: 'nav-top', type: 'button', 'aria-expanded': 'false', 'aria-controls': id }, title, icon('chevron--down', 'sm')),
+      h('div', { class: 'nav-items', id }, shown.map(([path, label, ic, , mod, line]) =>
+      h('a', { class: 'nav-item' + (line ? ' nav-line' : ''), href: '#/' + path, 'data-path': path, title: label, style: mod ? { '--mod-c': `var(--mod-${mod})` } : null }, h('span', { class: 'ico-wrap' }, icon(ic, 'lg')), h('span', null, label))))));
   });
   nav.append(h('div', { class: 'nav-foot' }, h('div', null, 'Live view of the IT asset inventory.')));
 
@@ -120,15 +120,52 @@ export function buildShell(app) {
     }, { passive: true });
   }
 
-  nav.addEventListener('click', () => shell.classList.remove('nav-open'));
+  const closeBar = wireMenuBar(nav);
+  nav.addEventListener('click', (e) => { if (e.target.closest('a.nav-item')) { closeBar(); setSide(false); } });
   return {
     setActive(path) {
-      if (path.startsWith('pm/wo/')) path = 'pm/work';      // a work order opened from the list keeps that list highlighted
+      if (path.startsWith('pm/wo/') || path === 'pm/checklists') path = 'pm/work';      // PM pages without their own menu item keep the to do list highlighted
       const items = [...nav.querySelectorAll('a.nav-item')];
       const hit = items.filter((a) => path === a.dataset.path || path.startsWith(a.dataset.path + '/')).sort((x, y) => y.dataset.path.length - x.dataset.path.length)[0];
       items.forEach((a) => { if (a === hit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      nav.querySelectorAll('.nav-group').forEach((g) => g.classList.toggle('current', !!hit && g.contains(hit)));
     },
   };
+}
+
+// Menu bar behaviour: click opens a menu, and while one is open the pointer moves between menus; arrow keys, Home/End and Esc work too.
+function wireMenuBar(nav) {
+  const groups = [...nav.querySelectorAll('.nav-group')];
+  const top = (g) => g.querySelector('.nav-top');
+  const set = (g) => groups.forEach((x) => { x.classList.toggle('open', x === g); top(x).setAttribute('aria-expanded', String(x === g)); });
+  const open = (g) => {
+    set(g);
+    const box = g.querySelector('.nav-items');
+    box.classList.remove('flip');
+    box.classList.toggle('flip', box.getBoundingClientRect().right > innerWidth - 8);      // keep the last menus on the screen
+  };
+  const close = () => set(null);
+  groups.forEach((g) => {
+    top(g).addEventListener('click', () => (g.classList.contains('open') ? close() : open(g)));
+    g.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && groups.some((x) => x !== g && x.classList.contains('open'))) open(g); });
+  });
+  nav.addEventListener('keydown', (e) => {
+    const g = e.target.closest('.nav-group');
+    if (!g || !top(g).offsetParent) return;                  // the narrow side list is plain links
+    const links = [...g.querySelectorAll('a.nav-item')], i = links.indexOf(document.activeElement), isOpen = g.classList.contains('open');
+    const n = { ArrowDown: i + 1, ArrowUp: i < 0 ? links.length - 1 : i - 1, Home: 0, End: links.length - 1 }[e.key];
+    if (e.key === 'Escape') { if (!isOpen) return; close(); top(g).focus(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const to = groups[(groups.indexOf(g) + (e.key === 'ArrowRight' ? 1 : groups.length - 1)) % groups.length];
+      if (isOpen) open(to);
+      top(to).focus();
+    } else if (n !== undefined && (isOpen || e.key.startsWith('Arrow'))) { if (!isOpen) open(g); links[(n + links.length) % links.length].focus(); }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  nav.addEventListener('focusout', (e) => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) close(); });
+  document.addEventListener('click', (e) => { if (!nav.contains(e.target)) close(); });
+  return close;
 }
 
 // Footer signature: fades in, centred in the middle of the footer, in a random chart colour, holds for 10 seconds, fades out -
