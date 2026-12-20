@@ -14,10 +14,11 @@ host = sys.argv[1] if len(sys.argv) > 1 else "vdainf01adc01.ongc.ongcgroup.co.in
 port = int(sys.argv[2]) if len(sys.argv) > 2 else 389
 dom = sys.argv[3] if len(sys.argv) > 3 else "ONGC"
 user = dom + chr(92) + "0000001"
-for label, how in (("NTLM", ldap3.NTLM), ("SIMPLE", ldap3.SIMPLE)):
+# NTLM gets a made-up "LM hash:NT hash": ldap3 cannot hash a password itself, because OpenSSL 3 no longer offers MD4
+for label, how, secret in (("NTLM", ldap3.NTLM, "0" * 32 + ":" + "0" * 32), ("SIMPLE", ldap3.SIMPLE, "not-a-real-password")):
     t = time.time()
     try:
-        c = ldap3.Connection(ldap3.Server(host, port=port, get_info=ldap3.NONE, connect_timeout=10), user=user, password="not-a-real-password",
+        c = ldap3.Connection(ldap3.Server(host, port=port, get_info=ldap3.NONE, connect_timeout=10), user=user, password=secret,
                              authentication=how, receive_timeout=25, raise_exceptions=False)
         c.bind()
         print(f"{label:7}{(c.result or {}).get('description')}  ({time.time() - t:.1f}s)")

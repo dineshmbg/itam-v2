@@ -200,7 +200,7 @@ export function mountUsers(root) {
       return [c, h('label', { class: 'opt', for: id }, c, icon('checkbox', 'glyph off'), icon('checkbox--checked--filled', 'glyph on'), h('span', { class: 'name' }, label))];
     };
     const [en, enRow] = chk('dm-en', 'Domain sign-in is on', d.domain_enabled);
-    const [simple, simpleRow] = chk('dm-simple', 'Allow a simple bind if NTLM is refused (the password then crosses the network readable)', d.domain_allow_simple);
+    const [simple, simpleRow] = chk('dm-simple', 'Use a simple LDAP bind instead of NTLM (the password then crosses the network readable)', d.domain_allow_simple);
     const host = h('input', { id: 'dm-host', type: 'text', value: d.domain_host, autocomplete: 'off', spellcheck: 'false' });
     const port = h('input', { id: 'dm-port', type: 'number', min: '1', max: '65535', value: String(d.domain_port) });
     const net = h('input', { id: 'dm-net', type: 'text', maxlength: '15', value: d.domain_netbios, autocomplete: 'off' });

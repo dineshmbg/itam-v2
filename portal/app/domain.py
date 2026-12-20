@@ -7,6 +7,7 @@ and forgotten - it is never stored, logged or compared here. The account created
 The directory sits behind a tiny interface (`bind`) so the flow is tested with `FakeDirectory`; the real LDAP client arrives with task D3.
 """
 import re
+import struct
 
 from . import auth, db
 
@@ -30,21 +31,51 @@ class FakeDirectory:
         return dict(hit[1]) if hit and password and hit[0] == password else None
 
 
+def nt_hash(password):
+    """MD4 of the UTF-16 password, as hex: what NTLM is built on. Written out because OpenSSL 3 no longer offers MD4, so ldap3 cannot compute it."""
+    data, mask = password.encode("utf-16-le"), 0xFFFFFFFF
+    msg = data + b"\x80" + b"\0" * ((55 - len(data)) % 64) + struct.pack("<Q", len(data) * 8)
+    state = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476]
+    rounds = ((lambda x, y, z: (x & y) | (~x & z), 0, range(16), (3, 7, 11, 19)),
+              (lambda x, y, z: (x & y) | (x & z) | (y & z), 0x5A827999, (0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15), (3, 5, 9, 13)),
+              (lambda x, y, z: x ^ y ^ z, 0x6ED9EBA1, (0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15), (3, 9, 11, 15)))
+    for at in range(0, len(msg), 64):
+        words, (a, b, c, d) = struct.unpack("<16I", msg[at:at + 64]), state
+        for mix, add, order, shifts in rounds:
+            for i, k in enumerate(order):
+                t, s = (a + mix(b, c, d) + words[k] + add) & mask, shifts[i % 4]
+                a, b, c, d = d, ((t << s) | (t >> (32 - s))) & mask, b, c
+        state = [(x + y) & mask for x, y in zip(state, (a, b, c, d))]
+    return struct.pack("<4I", *state).hex()
+
+
 class LdapDirectory:
-    """Active Directory over plain LDAP. NTLM first (the password is never sent readable); a simple bind only if the administrator allowed it.
-    The bind name is DOMAIN-slash-cpf (for example ONGC then a backslash then the CPF number), so no search is needed to sign in. Only a bind that the controller itself rejects as invalidCredentials is
-    'wrong password'; every other failure (no route, timeout, NTLM refused) is DirectoryDown."""
+    """Active Directory over plain LDAP, with the one method the administrator chose: a simple LDAP bind when `allow_simple` is on (the
+    password crosses the network readable), otherwise NTLM (it does not). Never one after the other: a second try would count twice towards
+    the domain's own lockout. The bind name is DOMAIN-slash-cpf (for example ONGC then a backslash then the CPF number), so no search is
+    needed to sign in. Only a bind that the controller itself rejects as invalidCredentials is 'wrong password'; every other failure (no
+    route, timeout, method refused) is DirectoryDown."""
     def __init__(self, host, port, netbios, base_dns=(), allow_simple=False, timeout=5):
         self.host, self.port, self.netbios, self.base_dns, self.allow_simple, self.timeout = host, int(port), netbios, list(base_dns), allow_simple, timeout
 
     def _bind(self, ldap3, user, password, how):
+        """-> the open connection, None (wrong password), or a DirectoryDown saying why (returned, not raised)."""
+        if how == ldap3.NTLM:
+            password = "0" * 32 + ":" + nt_hash(password)       # ldap3 also takes 'LM hash:NT hash'; the LM half is not used
         server = ldap3.Server(self.host, port=self.port, get_info=ldap3.NONE, connect_timeout=self.timeout)
         conn = ldap3.Connection(server, user=user, password=password, authentication=how, receive_timeout=self.timeout, raise_exceptions=False)
         try:
             ok = conn.bind()
         except Exception as ex:                      # noqa: BLE001 - socket errors, timeouts, protocol errors: all 'cannot reach / cannot talk'
-            raise DirectoryDown(type(ex).__name__) from ex
-        return conn if ok else (None if (conn.result or {}).get("description") == "invalidCredentials" else DirectoryDown((conn.result or {}).get("description") or "bind failed"))
+            return DirectoryDown(f"{type(ex).__name__}: {ex}"[:200])
+        if ok:
+            return conn
+        why = (conn.result or {}).get("description") or "bind failed"
+        try:
+            conn.unbind()                            # a refused bind must not leave its socket open
+        except Exception:                            # noqa: BLE001
+            pass
+        return None if why == "invalidCredentials" else DirectoryDown(why)
 
     def bind(self, cpf, password):
         import ldap3
@@ -52,9 +83,7 @@ class LdapDirectory:
         if not password:                             # an empty password would be an anonymous bind, which 'succeeds'
             return None
         user = self.netbios + "\\" + cpf
-        res = self._bind(ldap3, user, password, ldap3.NTLM)
-        if isinstance(res, DirectoryDown) and self.allow_simple:
-            res = self._bind(ldap3, user, password, ldap3.SIMPLE)
+        res = self._bind(ldap3, user, password, ldap3.SIMPLE if self.allow_simple else ldap3.NTLM)
         if isinstance(res, DirectoryDown):
             raise res
         if res is None:
@@ -135,7 +164,7 @@ def login(username, password, ip, user_agent):
     try:
         info = get_directory().bind(name, password or "")
     except DirectoryDown as ex:
-        auth.log(name, ip, "LOGIN_FAILED", detail={"via": "domain", "reason": "domain unreachable"}, ok=False)
+        auth.log(name, ip, "LOGIN_FAILED", detail={"via": "domain", "reason": f"domain unreachable: {ex}"}, ok=False)
         raise auth.AuthError("The domain is not reachable right now. Try again, or contact the administrator.", 503, code="domain_down") from ex
     if info is None:
         s = auth.settings()

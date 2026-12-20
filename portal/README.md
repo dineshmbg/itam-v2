@@ -1074,3 +1074,15 @@ separate module from Inward / Outward / OEM RMA and from Calls. The approved flo
 - **Turnaround** is shown both as total time and net of time spent waiting for parts or the vendor. Target days by priority:
   Normal 5, High 2, Critical 1.
 - **Text case:** free text is stored as typed. The maint tables are not on the UPPER CASE triggers.
+
+## Domain sign-in (Active Directory over LDAP)
+
+Set on *Users and security > Domain sign-in*; code in `app/domain.py`. People who are not engineers sign in with their CPF number and
+Windows password. The CPF number must be ACTIVE in the HR master. The bind name is `ONGC\<CPF no>` on port 389.
+
+- **One method, chosen by the tick box.** Ticked: simple LDAP bind, and the password crosses the network readable. Not ticked: NTLM, and it
+  does not. The portal never tries both, because a second try would count towards the domain's own lockout.
+- **Fixed 2026-12-20:** NTLM failed for everybody, because it needs MD4 and OpenSSL 3 no longer offers it. The simple bind was never
+  reached after that failure. MD4 is now computed in `domain.nt_hash`.
+- **Test connection** tries both methods with a made-up account. `ok` means the controller answered and knows the method. The reason for a
+  failed sign-in is in the activity log (`domain unreachable: ...`).

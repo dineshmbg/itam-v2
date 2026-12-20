@@ -116,18 +116,36 @@ def test_ldap_wrong_password_is_none_and_empty_never_asks(ldap):
     assert d.bind("900001", "bad") is None and d.bind("900001", "") is None and len(_Conn.calls) == 1
 
 
-def test_ldap_ntlm_refused_is_down_unless_simple_allowed(ldap):
+def test_ldap_uses_only_the_chosen_method(ldap):
     _Conn.script = {ldap.NTLM: "unwillingToPerform", ldap.SIMPLE: "success"}
     with pytest.raises(domain.DirectoryDown):
         domain.LdapDirectory("dc", 389, "ONGC").bind("900001", "pw")
     assert domain.LdapDirectory("dc", 389, "ONGC", allow_simple=True).bind("900001", "pw") == {}
-    assert [a for _, a in _Conn.calls] == [ldap.NTLM, ldap.NTLM, ldap.SIMPLE]
+    assert [a for _, a in _Conn.calls] == [ldap.NTLM, ldap.SIMPLE]
 
 
 def test_ldap_unreachable_is_down(ldap):
     _Conn.script = {ldap.NTLM: OSError("timed out")}
     with pytest.raises(domain.DirectoryDown):
         domain.LdapDirectory("dc", 389, "ONGC").bind("900001", "pw")
+
+
+def test_nt_hash_published_values():
+    assert domain.nt_hash("") == "31d6cfe0d16ae931b73c59d7e0c089c0"
+    assert domain.nt_hash("Password") == "a4f49c406510bdcab6824ee7c30fd852"      # MS-NLMP 4.2.2.1.2
+    assert domain.nt_hash("password" * 8) != domain.nt_hash("password" * 7)      # more than one block
+
+
+def test_ntlm_answer_can_be_computed_without_openssl_md4():
+    from ldap3.utils.ntlm import NtlmClient
+    c = NtlmClient("Domain", "User", "0" * 32 + ":" + domain.nt_hash("Password"))
+    assert c.ntowf_v2().hex() == "0c868a403bfd7a93a3001ef22ef02e3f"              # MS-NLMP 4.2.4.1.1
+
+
+def test_probe_reports_an_unreachable_controller_instead_of_crashing(ldap):
+    _Conn.script = {ldap.NTLM: OSError("timed out"), ldap.SIMPLE: OSError("timed out")}
+    out = domain.LdapDirectory("dc", 389, "ONGC").probe()
+    assert "timed out" in out["ntlm"] and "timed out" in out["simple"]
 
 
 def test_admin_saves_validates_and_tests_domain_settings(world, monkeypatch):
