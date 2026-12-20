@@ -8,7 +8,7 @@ no CDN, no internet at run time, anywhere in this project.
 
 | Path | What it is |
 |---|---|
-| `portal/` | The ITAM web portal (Starlette + PostgreSQL + esbuild front end) - see `portal/README.md` and its own `portal/AGENTS.md`-equivalent detail below. This is the actively developed part of the project. |
+| `portal/` | The ITAM web portal (Starlette + PostgreSQL + esbuild front end) - see `portal/README.md` and the portal section below. This is the actively developed part of the project. |
 | `tools/` | Standalone Python converters, shared by the command line and by the portal's own Data import feature: `inventory_to_master.py`, `hr_export_to_template.py`, `cipl_roster.py`, `call_tracking.py`, `sdwan_match.py`, `master_db.py`, `itam_rules.py` (shared validation/normalisation rules), `itam_locks.py` (manual-edit-protection, shared with the portal). |
 | `templates/` | Blank upload templates (`*_Upload_Template.xlsx`) - **every template this project produces goes here by default.** |
 | `samples/` | Generated preview/sample files - **every sample or preview file goes here by default.** |
@@ -33,7 +33,7 @@ it is kept current and is more detailed than this file.
 cd portal
 .\run_portal.ps1                              # dev: build .venv from vendor\wheels if needed, prepare DB, open http://127.0.0.1:8431
 .\.venv\Scripts\python -m pytest -q           # tests: run inside rolled-back transactions, never touch real data
-cd frontend; node build.mjs                   # rebuild the front end after any frontend/src change (offline, esbuild)
+Push-Location frontend; node build.mjs; Pop-Location   # rebuild the front end after any frontend/src change (offline, esbuild)
 .\service\install.ps1                         # register the always-on Scheduled Task (logon + boot + 1-min self-heal watchdog)
 ```
 First admin: `ADMIN` / a printed temporary password (see `%USERPROFILE%\.itam_first_admin.txt` after
@@ -42,12 +42,9 @@ row-scoped to their own assets/calls (via their linked `engineer_key`) and, for
 Calls/Inward/Outward/OEM RMA specifically, off by default unless individually granted (see
 `portal/README.md`'s "Who can do what").
 
-**Deploying to the offline production server** (a different, non-internet-connected machine on the
-office LAN) - see `portal/README.md`'s "Deploying to the production server" section: copy the project
-folder, install Python 3.14 (64-bit) and PostgreSQL 18 (64-bit) from installers carried over by
-USB/network share, install Python packages from the already-vendored `portal/vendor/wheels/` (no
-internet needed, `run_portal.ps1` already does this automatically), migrate or import the real data,
-then register the Scheduled Task.
+**Production** (offline, on the office LAN) runs the portal as a Podman container in the Ubuntu VM,
+with PostgreSQL on the Windows server, and is updated with signed release packages. The Windows-native
+install in `portal/README.md`'s "Deploying to the production server" section is a fallback only.
 
 **Container / VM deployment** - `deploy/` (Containerfile, entrypoint, Podman Quadlet unit, `vm-install.sh`, `new-certificate.sh`, `make-release-key.ps1` + `build-release.ps1` (dev PC: tests + build + SIGN a `.itamrel` package), `updater/` (VM update service behind the portal's Data tools > Software update page; verifies signature, backs up, health-checks, auto-rollback), `update-portal.sh` (CLI for the same), `host/Prepare-Database.ps1`, `host/Backup-Database.ps1`,
 `images/itam-portal.tar` for offline transfer) - see `deploy/README.md`. The portal is ONE container in the Ubuntu VM; the **database is NOT containerised** - it is the PostgreSQL
@@ -81,16 +78,15 @@ pattern for exactly how tests locate it.
 - **Templates go in `templates/`, samples/previews go in `samples/`** - always, by default, unless the
   user asks for somewhere else.
 - **One logical change per commit, with a why-focused message - but never commit or push unless
-  explicitly asked.** This project is not (yet) a git repository; treat any future `git commit`
-  request the same way.
+  explicitly asked.**
 - **Never run a destructive command** (`DROP DATABASE`, `rm -rf`, restoring a backup over live data,
   `git reset --hard`, force-push) **without first showing exactly what will be lost and getting an
   explicit yes.**
 - **Everything must work fully offline** - no CDN, no external call at runtime, anywhere in this
   project. When a package or asset is needed, vendor it (see `portal/vendor/`) rather than fetching it
   live.
-- **The portal's design must not look AI-generated** - light/dark/automatic themes, IBM Plex
-  typography, Carbon icons, WCAG 2.2 AA.
+- **The portal's design follows `DESIGN.md`** ("Field Register"); read it before any styling change.
+  Light/dark/automatic themes, Carbon icons, WCAG 2.2 AA.
 - **Before declaring a change done:** run the relevant tests, exercise the feature (in a browser for
   UI changes), and report exactly what was verified - not just what was implemented.
 - **Make reasonable calls instead of stopping to ask**, unless genuinely blocked by a decision only

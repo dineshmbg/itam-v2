@@ -19,7 +19,7 @@ it is kept current and is more detailed than this file.
 cd portal
 .\run_portal.ps1                              # dev: build .venv from vendor\wheels if needed, prepare DB, open http://127.0.0.1:8431
 .\.venv\Scripts\python -m pytest -q           # tests: run inside rolled-back transactions, never touch real data
-cd frontend; node build.mjs                   # rebuild the front end after any frontend/src change (offline, esbuild)
+Push-Location frontend; node build.mjs; Pop-Location   # rebuild the front end after any frontend/src change (offline, esbuild)
 ..\check.ps1 [-Drill]                         # is it safe to release? uncommitted work, front-end build, every test, optional restore drill
 .\service\install.ps1                         # register the always-on Scheduled Task (logon + boot + 1-min self-heal watchdog)
 ```
@@ -29,12 +29,9 @@ row-scoped to their own assets/calls (via their linked `engineer_key`) and, for
 Calls/Inward/Outward/OEM RMA specifically, off by default unless individually granted (see
 `portal/README.md`'s "Who can do what").
 
-**Deploying to the offline production server** (a different, non-internet-connected machine on the
-office LAN) - see `portal/README.md`'s "Deploying to the production server" section: copy the project
-folder, install Python 3.14 (64-bit) and PostgreSQL 18 (64-bit) from installers carried over by
-USB/network share, install Python packages from the already-vendored `portal/vendor/wheels/` (no
-internet needed, `run_portal.ps1` already does this automatically), migrate or import the real data,
-then register the Scheduled Task.
+**Production** (offline, on the office LAN) runs the portal as a Podman container in the Ubuntu VM,
+with PostgreSQL on the Windows server, and is updated with signed release packages. The Windows-native
+install in `portal/README.md`'s "Deploying to the production server" section is a fallback only.
 
 **Container / VM deployment** - see `deploy/CLAUDE.md` and `deploy/README.md`. The portal is ONE container in the Ubuntu VM; the **database is NOT containerised** (PostgreSQL on the physical server). Build the image from the project root: `podman build -f deploy/Containerfile -t localhost/itam-portal:latest .`
 
