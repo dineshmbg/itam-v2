@@ -1,5 +1,5 @@
 // Shared bits of the PM work-order screens: status wording, and the small windows (owner answer, verify, send back, link a call, close a finding).
-import { send } from '../core/api.js';
+import { get, send } from '../core/api.js';
 import { h } from '../core/dom.js';
 import { date } from '../core/format.js';
 import { toast } from '../ui/toast.js';
@@ -57,15 +57,37 @@ export function verifyDialog({ ids, approve, onDone }) {
   });
 }
 
+/** Finish the PM: "All OK" for one or many assets, or a problem on one asset. For a single asset the list of what to check is shown. */
+export async function finishDialog({ ids, asset, problem = false, onDone }) {
+  let list = null;
+  if (ids.length === 1 && !problem) {
+    try { const d = await get('/api/pmwo/detail', { id: ids[0] }); list = h('ul', { class: 'wo-rules', style: { marginBottom: '16px' } }, d.results.map((r) => h('li', null, r.text))); } catch (e) { toast(e.message, 'bad'); return; }
+  }
+  const what = h('textarea', { id: 'fn-p', maxlength: '500', placeholder: 'For example: fan is noisy, toner low, UPS battery weak' });
+  const d = h('input', { id: 'fn-d', type: 'date', value: today(), max: today() });
+  const on = asset || `${ids.length} asset${ids.length > 1 ? 's' : ''}`;
+  openModal({
+    title: problem ? `Problem on ${on}` : `All OK on ${on}`,
+    lead: problem ? 'The PM is finished and the problem goes to "Problems to fix" until it is solved.' : ids.length > 1 ? 'Use this only for assets you have checked. The PM is finished for all of them.' : 'You have checked these points and found nothing wrong. The PM is finished.',
+    body: h('div', null, list, problem ? frow('fn-p', 'What is wrong?', what) : null, frow('fn-d', 'PM done on', d)),
+    actions: [{ label: 'Cancel' }, { label: problem ? 'Save problem' : 'Finish PM', primary: true, icon: 'checkmark', onClick: async () => {
+      const r = await send('/api/pmwo/batch', { ids, pm_date: d.value, ...(problem ? { problem: what.value } : {}) });
+      if (ids.length === 1 && r.skipped.length) throw new Error(r.skipped[0].reason);      // stay in the window and say why
+      report(r, 'done');
+      onDone?.(r);
+    } }],
+  });
+}
+
 export function report(r, word) {
   const n = r.done ?? r.completed ?? 0;
-  toast(`${n} work order${n === 1 ? '' : 's'} ${word}${r.skipped?.length ? ` - ${r.skipped.length} skipped: ${r.skipped[0].wo_no} (${r.skipped[0].reason})` : ''}`, r.skipped?.length ? 'warn' : undefined);
+  toast(`${n} PM${n === 1 ? '' : 's'} ${word}${r.skipped?.length ? ` - ${r.skipped.length} skipped: ${r.skipped[0].wo_no} (${r.skipped[0].reason})` : ''}`, r.skipped?.length ? 'warn' : undefined);
 }
 
 export function linkCallDialog({ finding, onDone }) {
   const sr = h('input', { id: 'fc-sr', type: 'text', maxlength: '40', class: 'no-upper', placeholder: 'SR ID from the CIPL tracker' });
   openModal({
-    title: `Link a call to this finding`, lead: 'Raise the call with CIPL first. The portal only links an SR ID that is already in the call tracker.',
+    title: 'Link a call to this problem', lead: 'Raise the call with CIPL first. The portal only links an SR ID that is already in the call tracker.',
     body: frow('fc-sr', 'SR ID', sr),
     actions: [{ label: 'Cancel' }, { label: 'Link call', primary: true, onClick: async () => { await send('/api/pmwo/finding', { id: finding.finding_id, sr_id: sr.value }); toast('Call linked'); onDone?.(); } }],
   });
@@ -74,8 +96,8 @@ export function linkCallDialog({ finding, onDone }) {
 export function closeFindingDialog({ finding, onDone }) {
   const note = h('textarea', { id: 'fc-note', maxlength: '300', placeholder: 'What was done to resolve it?' });
   openModal({
-    title: 'Close this finding', body: frow('fc-note', 'Resolution', note),
-    actions: [{ label: 'Cancel' }, { label: 'Close finding', primary: true, onClick: async () => { await send('/api/pmwo/finding', { id: finding.finding_id, close: true, note: note.value }); toast('Finding closed'); onDone?.(); } }],
+    title: 'Problem solved', body: frow('fc-note', 'What was done', note),
+    actions: [{ label: 'Cancel' }, { label: 'Mark as solved', primary: true, onClick: async () => { await send('/api/pmwo/finding', { id: finding.finding_id, close: true, note: note.value }); toast('Problem solved'); onDone?.(); } }],
   });
 }
 
@@ -106,9 +128,10 @@ export function steps(d) {
 /** One plain sentence: what is happening to this work order and who has to do something now. */
 export function nextText(d, { admin, mine }) {
   if (d.state === 'CANCELLED') return `Cancelled: ${d.cancel_reason || 'no reason recorded'}.`;
-  if (d.state === 'CLOSED') return d.legacy ? 'This PM was recorded before work orders existed, so there is no checklist.' : 'Finished. Everything was checked and signed.';
+  if (d.state === 'CLOSED') return d.legacy ? 'PM was recorded directly on the asset, so there is no checklist.' : 'This PM is finished.';
   if (d.defer_status === 'REQUESTED') return admin ? 'The engineer asked for more time. Approve or decline it on the right.' : 'More time was asked for. An administrator will decide.';
   if (d.state === 'OPEN' || d.state === 'IN_PROGRESS') {
+    if (!d.sign_off) return mine ? 'Check the points below, then press "All OK" or "Problem".' : `Waiting for ${d.engineer_name || 'an engineer'} to do the PM.`;
     const back = d.ack_state === 'DISPUTED' ? 'The owner was not happy with the first visit. ' : '';
     return mine ? `${back}Your turn: mark every line Pass, Fail or N/A, then press "Complete and sign".` : `${back}Waiting for ${d.engineer_name || 'an engineer'} to do the checks.`;
   }

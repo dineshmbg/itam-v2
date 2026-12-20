@@ -12,7 +12,7 @@ export function mountPmCycles(root) {
   const holder = h('div', { class: 'page' });
   const body = h('div', { class: 'grid' });
   root.append(holder);
-  holder.append(pageHead('PM cycles and snapshots', 'A cycle is one financial-year quarter. Closing a quarter freezes a snapshot so quarters can be compared later.', [h('a', { class: 'btn', href: '#/pm' }, icon('arrow--left', 'sm'), 'Dashboard')]), body);
+  holder.append(pageHead('Close PM quarter', 'A cycle is one financial-year quarter. Closing a quarter freezes a snapshot so quarters can be compared later.', [h('a', { class: 'btn', href: '#/pm' }, icon('arrow--left', 'sm'), 'Dashboard')]), body);
 
   async function load() {
     try {

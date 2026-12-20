@@ -652,6 +652,22 @@ The 1 Oct call tracker passed the import check and was only refused when *Load* 
 - API: `GET /api/pm/history`, `GET /api/pm/history/detail?quarter=&as_of=&status=&q=`, `POST /api/pm/history/export`. Code: `pm.history*`, `frontend/src/js/views/pm-history.js`. Tests: `test_past_quarters_*` in `tests/test_tools.py`.
 - Not covered: asset *fields* other than PM (a snapshot holds PM status/date/signers, class, engineer, location, cover status - not the whole asset row). For anything else about a past date use the asset's Change history or the Change log.
 
+## PM made simple (2026-12-20) - how PM works now
+
+One list, two buttons. *Preventive maintenance > PM to do* shows this quarter's assets (a User sees only their own). For each asset:
+
+1. **All OK** - shows the points to check; *Finish PM* and it is done. Tick several rows to finish them together.
+2. **Problem** - type what is wrong. The PM is finished and the problem goes to *Problems to fix* until somebody presses *Solved*.
+
+- **Nobody else signs.** The second check, the owner's OK and deferrals are switched off by `pmwo.SIGN_OFF = False`. The code, tables and old records are kept; `True` brings the old flow back. Work that was still waiting for a signature is closed by the daily job, with a line in its history.
+- **No double entry.** *Record PM* on an asset, an edit of its PM date or an import also finishes the work order (`pmwo.sync_done`; imports and edits are picked up by the daily job).
+- **Readings** (server temperature, UPS load and voltage) are optional and entered on the PM's own page (select its status). A reading that was not taken stays empty. One outside its limits needs a note and becomes a problem.
+- **Marked by mistake?** An administrator opens the PM and presses *Reopen*: it goes back to the list and the PM date comes off the asset.
+- **Menu:** PM to do, Problems to fix, PM dashboard, Past quarters, Close quarter. The old *PM worklist* register is no longer in the menu but still opens from the dashboard figures.
+- **Dashboard:** *PM to do* now includes assets whose last PM was in an earlier quarter, so it agrees with the list.
+
+The next section describes the machinery underneath; where it mentions gates, deferrals or mandatory lines, that applies only with `SIGN_OFF = True`.
+
 ## PM work orders (2026-10-04)
 
 Layered **on top of** the quarterly PM, never instead of it. One work order (`PMWO-<FY>-<n>`) per in-scope asset per financial quarter, with a checklist, findings and a two-step sign-off. Completing one writes the same `pm_date` / `pm_done_by` to the asset and the same `pm_record` row that "Record PM" writes, so the PM dashboard, snapshots, Past quarters, roll-over and e-mails are unchanged. Standards followed: EN 13306 terms, ISO 55001 plan-do-check-improve, ISO 27001 A.7.13 (authorised maintenance, records, segregation of duties), ITIL 4 for findings. Code: `app/pmwo.py`, routes in `app/routes_tools.py` (`/api/pmwo/*`), screens `pm-work.js` (list + batch sheet), `pm-wo.js` (one work order), `pm-findings.js`, `pm-checklists.js`, shared `pm-wo-common.js`. Tests: `tests/test_pmwo.py`.

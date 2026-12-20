@@ -28,7 +28,7 @@ export function mountPmHistory(root) {
       const d = await get('/api/pm/history');
       if (dead) return;
       quarters = d.quarters;
-      if (!quarters.length) { list.replaceChildren(h('div', { class: 'span-12 muted' }, 'No quarter has been closed yet. A snapshot is frozen when a quarter is closed (Cycles and snapshots).')); filters.hidden = true; return; }
+      if (!quarters.length) { list.replaceChildren(h('div', { class: 'span-12 muted' }, 'No quarter has been closed yet. A snapshot is frozen when a quarter is closed (Close quarter).')); filters.hidden = true; return; }
       if (!quarters.some((x) => x.label === state.quarter)) { state.quarter = quarters[0].label; state.as_of = ''; }
       drawList();
       drawFilters();

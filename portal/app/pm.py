@@ -284,6 +284,8 @@ def record(keys, pm_date, done_by, signed_by, remarks, user, ip):
     d, q = _parse_pm_date(pm_date)
     with db.write() as con:
         done = record_in(con, keys, d, q, done_by, signed_by, remarks, user, ip)
+        from . import pmwo      # imported here: pmwo imports this module
+        pmwo.sync_done(con, q, keys, user["username"])
     return {"recorded": done, "quarter": q["label"]}
 
 

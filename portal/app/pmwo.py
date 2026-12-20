@@ -12,6 +12,8 @@ Life cycle (EN 13306 vocabulary, ITIL for the findings):
         sign in yet, so an administrator records it on their behalf; after ACK_DAYS without an answer it is DEEMED accepted (and shown as such).
     An owner can DISPUTE: the work order goes back to IN_PROGRESS with a finding. CANCELLED (administrator, asset retired) and a
     deferral (engineer requests, administrator approves a later date) are the other exits.
+Since 2026-12-20 both gates are switched off (SIGN_OFF = False): the engineer says "All OK" or describes the problem, and the work order
+closes at once. The code for the gates is kept; set SIGN_OFF = True to bring them back.
 A failed task becomes a finding. Major/Critical findings are flagged "call required"; the SR ID comes from the CIPL tracker, so it is linked
 afterwards (the portal cannot invent one).
 """
@@ -21,6 +23,7 @@ import hashlib
 from . import db, pm
 from .pm import PmError
 
+SIGN_OFF = False                                       # True: second check + owner's OK before a work order closes (the flow before 2026-12-20)
 CRITICALITY = {"SERVER": "A", "ROUTER": "A", "SWITCH": "B", "UPS": "B", "MEDIA_CONVERTER": "B"}      # anything else: C
 SAMPLE_PCT = {"A": 100, "B": 25, "C": 10}              # share of work orders that need technical verification
 OWNER_PERSON = {"DESKTOP", "WORKSTATION"}              # everything else is shared equipment: the owner is the section
@@ -192,6 +195,20 @@ def _materialise(con, w):
                     (w["wo_id"], t["seq"], t["text"], t["kind"], t["unit"], t["min_value"], t["max_value"], t["mandatory"], t["critical"]))
 
 
+def sync_done(con, q, keys=None, by="system"):
+    """Close open work orders whose asset already carries a PM date in quarter q (Record PM on the asset, an edit or an import), so nobody is
+    asked to do it twice. `keys`: just recorded by a person, so started or sent-back work closes too - unless it holds a failed line."""
+    which = "w.asset_key = ANY(%(keys)s) AND w.state IN ('OPEN','IN_PROGRESS')" if keys else "w.state = 'OPEN' AND w.completed_by IS NULL"
+    ids = [r[0] for r in con.execute(f"""UPDATE pm_work_order w SET state = 'CLOSED', legacy = (w.state = 'OPEN'), completed_at = now(), completed_by = %(by)s, done_by = a.pm_done_by,
+                                                pm_date = a.pm_date, ack_state = 'NA', verify_required = FALSE
+                                         FROM asset a WHERE a.asset_key = w.asset_key AND a.is_current = 1 AND w.quarter_label = %(label)s AND a.pm_date BETWEEN %(start)s AND %(end)s AND {which}
+                                           AND NOT EXISTS (SELECT 1 FROM pm_wo_result r WHERE r.wo_id = w.wo_id AND r.result = 'FAIL') RETURNING w.wo_id""",
+                                     {"by": by, "label": q["label"], "start": q["start"], "end": q["end"], "keys": keys}).fetchall()]
+    for wid in ids:
+        _event(con, wid, by, "CLOSED", "PM recorded on the asset")
+    return len(ids)
+
+
 # ---------------------------------------------------------------- generation
 def generate(by="system", on=None):
     """Create this quarter's work order for every in-scope asset that does not have one. Safe to run again at any time.
@@ -200,6 +217,7 @@ def generate(by="system", on=None):
     q = pm.quarter(on or dt.date.today())
     with db.write() as con:
         seed_checklists(con)
+        sync_done(con, q)
         lists = {r[0]: r[1] for r in con.execute("SELECT asset_class, max(checklist_id) FROM pm_checklist WHERE status = 'ACTIVE' GROUP BY 1").fetchall()}
         assets = _all(con, f"""SELECT asset_key, asset_class, user_name, user_department, cpf_no, pm_date, pm_done_by FROM asset
                                WHERE {pm.IN_SCOPE} AND asset_key NOT IN (SELECT asset_key FROM pm_work_order WHERE quarter_label = %s) ORDER BY asset_key""", (q["label"],))
@@ -222,7 +240,7 @@ def generate(by="system", on=None):
                              (*common, dt.datetime.combine(a["pm_date"], dt.time(12)), a["pm_done_by"], a["pm_date"]))
             else:
                 con.execute("""INSERT INTO pm_work_order (wo_no, quarter_label, asset_key, asset_class, checklist_id, criticality, due_date, owner_kind, owner_cpf, owner_name, owner_dept, verify_required)
-                               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (*common, _sampled(a["asset_key"], q["label"], SAMPLE_PCT[crit])))
+                               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (*common, SIGN_OFF and _sampled(a["asset_key"], q["label"], SAMPLE_PCT[crit])))
         con.execute("""INSERT INTO pm_wo_event (wo_id, actor, action, note) SELECT wo_id, 'system', 'CREATED', CASE WHEN legacy THEN 'PM already recorded for this quarter' END
                        FROM pm_work_order WHERE quarter_label = %s AND wo_no = ANY(%s)""", (q["label"], [f"PMWO-{fy}-{n:05d}" for n in nums]))
     return {"quarter": q["label"], "created": len(assets), "legacy": legacy}
@@ -238,6 +256,7 @@ BUCKETS = {
     "owner": "w.state = 'COMPLETED' AND w.ack_state = 'PENDING'",
     "deferral": "w.defer_status = 'REQUESTED' AND w.state IN ('OPEN','IN_PROGRESS')",
     "closed": "w.state = 'CLOSED'",
+    "done": "w.state IN ('COMPLETED','CLOSED')",
     "cancelled": "w.state = 'CANCELLED'",
 }
 EFFDUE = "CASE WHEN w.defer_status = 'APPROVED' THEN w.defer_to ELSE w.due_date END"
@@ -294,7 +313,7 @@ def summary(eng=None, label=None):
                           {j} WHERE {w} AND w.state <> 'CANCELLED' GROUP BY 1 ORDER BY count(*) FILTER (WHERE w.state IN ('OPEN','IN_PROGRESS')) DESC, 1""", p)
     by_cls = db.query(f"SELECT w.asset_class AS label, count(*) AS total, count(*) FILTER (WHERE w.state IN ('COMPLETED','CLOSED')) AS done {j} WHERE {w} AND w.state <> 'CANCELLED' GROUP BY 1 ORDER BY 1", p)
     q = pm.quarter(dt.date.today())
-    return {"quarter": label, "kpi": k, "findings": f, "by_engineer": by_eng, "by_class": by_cls, "ack_days": ACK_DAYS,
+    return {"quarter": label, "kpi": k, "findings": f, "by_engineer": by_eng, "by_class": by_cls, "ack_days": ACK_DAYS, "sign_off": SIGN_OFF, "days_left": (q["end"] - dt.date.today()).days,
             "generated": bool(db.one("SELECT 1 AS x FROM pm_work_order WHERE quarter_label = %s LIMIT 1", [label])),
             "quarters": [r["quarter_label"] for r in db.query("SELECT DISTINCT quarter_label FROM pm_work_order ORDER BY 1 DESC")], "current": q["label"]}
 
@@ -328,7 +347,7 @@ def detail(wo_id, eng=None):
     w["findings"] = db.query("SELECT * FROM pm_finding WHERE wo_id = %s ORDER BY seq", [wo_id])
     w["events"] = db.query("SELECT at, actor, action, note FROM pm_wo_event WHERE wo_id = %s ORDER BY event_id", [wo_id])
     w["previous"] = db.query("SELECT wo_no, quarter_label, state, pm_date, done_by FROM pm_work_order WHERE asset_key = %s AND wo_id <> %s ORDER BY due_date DESC LIMIT 4", [w["asset_key"], wo_id])
-    w["ack_days"] = ACK_DAYS
+    w["ack_days"], w["sign_off"] = ACK_DAYS, SIGN_OFF
     return w
 
 
@@ -378,11 +397,11 @@ def _severity(r):
     return "CRITICAL" if r["critical"] else "MAJOR" if r["mandatory"] else "MINOR"
 
 
-def _complete_in(con, w, pm_date, user, ip, via_batch=False):
+def _complete_in(con, w, pm_date, user, ip, via_batch=False, problem=None):
     problems = []
     rows = _all(con, "SELECT * FROM pm_wo_result WHERE wo_id = %s ORDER BY seq", (w["wo_id"],))
     for r in rows:
-        if r["result"] is None and r["mandatory"]:
+        if r["result"] is None and r["mandatory"] and not problem and (SIGN_OFF or r["kind"] != "VALUE"):      # readings are optional in the simple flow
             problems.append(f"'{r['text']}' has not been answered")
         elif r["result"] == "FAIL" and not (r["note"] or "").strip():
             problems.append(f"'{r['text']}' failed: say what you found")
@@ -403,10 +422,14 @@ def _complete_in(con, w, pm_date, user, ip, via_batch=False):
         con.execute("""INSERT INTO pm_finding (wo_id, asset_key, quarter_label, seq, severity, description, call_required, created_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
                        ON CONFLICT (wo_id, seq) DO UPDATE SET description = EXCLUDED.description WHERE pm_finding.status = 'OPEN'""",
                      (w["wo_id"], w["asset_key"], w["quarter_label"], r["seq"], sev, desc[:500], sev in ("MAJOR", "CRITICAL"), user["username"]))
-    con.execute("""UPDATE pm_work_order SET state = 'COMPLETED', completed_at = now(), completed_by = %s, done_by = %s, pm_date = %s, ack_state = 'PENDING',
+    if problem:      # line 0 and below: not tied to a checklist line
+        con.execute("""INSERT INTO pm_finding (wo_id, asset_key, quarter_label, seq, severity, description, call_required, created_by)
+                       SELECT %s, %s, %s, least(coalesce(min(seq), 1), 1) - 1, 'MAJOR', %s, TRUE, %s FROM pm_finding WHERE wo_id = %s""",
+                     (w["wo_id"], w["asset_key"], w["quarter_label"], problem, user["username"], w["wo_id"]))
+    con.execute("""UPDATE pm_work_order SET state = %s, completed_at = now(), completed_by = %s, done_by = %s, pm_date = %s, ack_state = %s, verify_required = verify_required AND %s,
                           ack_due = %s, ack_by = NULL, ack_at = NULL, ack_note = NULL, verified_by = NULL, verified_at = NULL, verify_note = NULL WHERE wo_id = %s""",
-                 (user["username"], done_by, d, d + dt.timedelta(days=ACK_DAYS), w["wo_id"]))
-    n_fail = sum(1 for r in rows if r["result"] == "FAIL")
+                 ("COMPLETED" if SIGN_OFF else "CLOSED", user["username"], done_by, d, "PENDING" if SIGN_OFF else "NA", SIGN_OFF, d + dt.timedelta(days=ACK_DAYS) if SIGN_OFF else None, w["wo_id"]))
+    n_fail = sum(1 for r in rows if r["result"] == "FAIL") + bool(problem)
     _event(con, w["wo_id"], user["username"], "COMPLETED_BATCH" if via_batch else "COMPLETED", f"{n_fail} finding(s)" if n_fail else None)
 
 
@@ -420,9 +443,16 @@ def complete(wo_id, pm_date, user, ip, eng=None):
     return detail(wo_id, eng)
 
 
-def batch_complete(wo_ids, pm_date, minutes, user, ip, eng=None):
-    """The batch sheet: every unanswered Pass/Fail line becomes Pass (answers already given, including Fails, are kept). Work orders with a
-    reading to take cannot be done this way. Each is its own savepoint, so one problem does not stop the rest. Logged as COMPLETED_BATCH."""
+def batch_complete(wo_ids, pm_date, minutes, user, ip, eng=None, problem=None):
+    """The batch sheet: every unanswered Pass/Fail line becomes Pass (answers already given, including Fails, are kept). With sign-off on, work
+    orders with a reading to take cannot be done this way. `problem`: what is wrong with this one asset - it becomes a finding and unanswered
+    lines stay unanswered. Each is its own savepoint, so one problem does not stop the rest. Logged as COMPLETED_BATCH."""
+    if problem is not None:
+        problem = str(problem).strip()[:500]
+        if len(problem) < 3:
+            raise PmError("Say what is wrong.")
+        if len(wo_ids or []) != 1:
+            raise PmError("Report a problem for one asset at a time.")
     done, skipped = 0, []
     mins = None if minutes in (None, "") else max(0, min(int(minutes), 24 * 60))
     with db.write() as con:
@@ -435,11 +465,12 @@ def batch_complete(wo_ids, pm_date, minutes, user, ip, eng=None):
                         raise PmError("already completed")
                     _materialise(con, w)
                     blocked = con.execute("SELECT 1 FROM pm_wo_result WHERE wo_id = %s AND kind = 'VALUE' AND mandatory AND result IS NULL LIMIT 1", (wid,)).fetchone()
-                    if blocked:
+                    if blocked and SIGN_OFF:
                         raise PmError("it needs a reading - open it and complete it one by one")
-                    con.execute("UPDATE pm_wo_result SET result = 'PASS' WHERE wo_id = %s AND kind = 'PASSFAIL' AND result IS NULL", (wid,))
+                    if not problem:
+                        con.execute("UPDATE pm_wo_result SET result = 'PASS' WHERE wo_id = %s AND kind = 'PASSFAIL' AND result IS NULL", (wid,))
                     con.execute("UPDATE pm_work_order SET started_at = coalesce(started_at, now()), minutes_spent = coalesce(%s, minutes_spent) WHERE wo_id = %s", (mins, wid))
-                    _complete_in(con, w, pm_date, user, ip, via_batch=True)
+                    _complete_in(con, w, pm_date, user, ip, via_batch=True, problem=problem)
                 done += 1
             except PmError as e:
                 skipped.append({"wo_no": (w or {}).get("wo_no", str(wid)), "reason": str(e)})
@@ -539,11 +570,36 @@ def acknowledge(wo_ids, action, by, note, user, ip):
 def deem_overdue_acks():
     """Owners who have not answered within ACK_DAYS are deemed to have accepted. Visible as DEEMED everywhere; run daily."""
     with db.write() as con:
+        if not SIGN_OFF:      # work finished under the old flow and still waiting for a signature: nobody will be asked any more
+            ids = [r[0] for r in con.execute("""UPDATE pm_work_order SET state = 'CLOSED', ack_state = CASE ack_state WHEN 'PENDING' THEN 'NA' ELSE ack_state END,
+                                                       verify_required = verify_required AND verified_by IS NOT NULL WHERE state = 'COMPLETED' RETURNING wo_id""").fetchall()]
+            for wid in ids:
+                _event(con, wid, "system", "CLOSED", "second check and owner's OK are no longer asked for")
+            return len(ids)
         ids = [r[0] for r in con.execute("UPDATE pm_work_order SET ack_state = 'DEEMED', ack_at = now() WHERE state = 'COMPLETED' AND ack_state = 'PENDING' AND ack_due < CURRENT_DATE RETURNING wo_id").fetchall()]
         for wid in ids:
             _event(con, wid, "system", "OWNER_DEEMED", f"no answer within {ACK_DAYS} days")
             _settle(con, wid)
     return len(ids)
+
+
+def reopen(wo_id, reason, user, ip):
+    """Undo a PM finished by mistake: back to the to-do list, and the PM date this work order wrote is taken off the asset. pm_record keeps its row."""
+    from . import edit
+    reason = (reason or "").strip()
+    if len(reason) < 5:
+        raise PmError("Say why it is being reopened.")
+    with db.write() as con:
+        w = _wo(con, wo_id)
+        if w["state"] != "CLOSED":
+            raise PmError("Only finished work can be reopened.", 409)
+        if w["quarter_label"] != pm.quarter(dt.date.today())["label"]:
+            raise PmError("Work of an earlier quarter cannot be reopened.", 409)
+        if con.execute("SELECT 1 FROM asset WHERE asset_key = %s AND is_current = 1 AND pm_date = %s", (w["asset_key"], w["pm_date"])).fetchone():
+            edit.update("assets", w["asset_key"], {"pm_date": None, "pm_done_by": None, "pm_signed_by": None}, {}, user["username"], ip, f"PM {w['wo_no']} reopened: {reason}"[:300], con=con)
+        con.execute("UPDATE pm_work_order SET state = 'IN_PROGRESS', legacy = FALSE, completed_at = NULL, pm_date = NULL, ack_state = 'PENDING' WHERE wo_id = %s", (wo_id,))
+        _event(con, wo_id, user["username"], "REOPENED", reason[:300])
+    return detail(wo_id)
 
 
 def cancel(wo_id, reason, user):
@@ -614,4 +670,4 @@ def checklists():
     for r in rows:
         c = out.setdefault(r["checklist_id"], {k: r[k] for k in ("checklist_id", "asset_class", "name", "version", "status")} | {"tasks": []})
         c["tasks"].append({k: r[k] for k in ("seq", "text", "kind", "unit", "min_value", "max_value", "mandatory", "critical", "every_n")})
-    return {"checklists": list(out.values()), "criticality": CRITICALITY, "sample_pct": SAMPLE_PCT, "ack_days": ACK_DAYS}
+    return {"checklists": list(out.values()), "criticality": CRITICALITY, "sample_pct": SAMPLE_PCT, "ack_days": ACK_DAYS, "sign_off": SIGN_OFF}

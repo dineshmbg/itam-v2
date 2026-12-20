@@ -18,8 +18,20 @@ def one(con, sql, params=()):
 
 
 @pytest.fixture()
-def fresh(box):
-    """Generated work orders for this quarter on a clean slate (the delete is rolled back with the rest)."""
+def fresh(box, monkeypatch):
+    """Work orders for this quarter on a clean slate, with the second check and owner's OK switched ON (the parked flow)."""
+    monkeypatch.setattr(pmwo, "SIGN_OFF", True)
+    return _generate(box)
+
+
+@pytest.fixture()
+def simple(box):
+    """The same with the portal's normal setting: All OK / Problem, and the work order is finished."""
+    assert pmwo.SIGN_OFF is False
+    return _generate(box)
+
+
+def _generate(box):
     box.execute("DELETE FROM pm_work_order")
     box.execute("UPDATE asset SET pm_date = NULL WHERE " + pm.IN_SCOPE)
     out = pmwo.generate("test")
@@ -270,3 +282,81 @@ def test_open_bucket_is_to_do_plus_started_and_matches_the_summary(fresh):
     k = pmwo.summary()["kpi"]
     assert k["progress"] == 1 and pmwo.list_orders(None, bucket="open")["total"] == k["todo"] + k["progress"] == out["created"]
     assert pmwo.list_orders(None, bucket="todo")["total"] == k["todo"]
+
+
+def _state(box, wid):
+    return one(box, "SELECT state, ack_state, verify_required FROM pm_work_order WHERE wo_id = %s", (wid,))
+
+
+def _pm_date(box, wid):
+    return one(box, "SELECT a.pm_date FROM asset a JOIN pm_work_order w USING (asset_key) WHERE w.wo_id = %s AND a.is_current = 1", (wid,))[0]
+
+
+def test_simple_all_ok_finishes_every_class_at_once_even_old_orders_marked_for_a_second_check(simple):
+    box, _ = simple
+    ids = [_wo(box, c) for c in ("DESKTOP", "PRINTER", "SERVER", "UPS")]
+    box.execute("UPDATE pm_work_order SET verify_required = TRUE WHERE wo_id = %s", (ids[2],))      # created before the change
+    out = pmwo.batch_complete(ids, None, None, ENG, "x")
+    assert out == {"completed": 4, "skipped": []}
+    assert all(_state(box, i) == ("CLOSED", "NA", False) and _pm_date(box, i) == dt.date.today() for i in ids)
+    assert one(box, "SELECT count(*) FROM pm_finding WHERE wo_id = ANY(%s)", (ids,))[0] == 0
+    assert one(box, "SELECT count(*) FROM pm_wo_result WHERE wo_id = ANY(%s) AND kind = 'VALUE' AND result IS NOT NULL", (ids,))[0] == 0      # a reading is never invented
+    assert pmwo.list_orders(None, bucket="done")["total"] == pmwo.summary()["kpi"]["done"] == 4
+
+
+def test_simple_problem_finishes_the_pm_and_raises_one_finding_without_passing_the_lines(simple):
+    box, _ = simple
+    a, b = [r[0] for r in box.execute("SELECT wo_id FROM pm_work_order WHERE asset_class = 'DESKTOP' ORDER BY wo_id LIMIT 2").fetchall()]
+    for ids, text in (([a], " "), ([a, b], "fan noisy")):
+        with pytest.raises(pm.PmError):
+            pmwo.batch_complete(ids, None, None, ENG, "x", problem=text)
+    assert pmwo.batch_complete([a], None, None, ENG, "x", problem="fan noisy")["completed"] == 1
+    d = pmwo.detail(a)
+    assert d["state"] == "CLOSED" and [(f["description"], f["call_required"], f["status"]) for f in d["findings"]] == [("fan noisy", True, "OPEN")]
+    assert all(r["result"] is None for r in d["results"])
+    pmwo.reopen(a, "wrong asset", ADM1, "x")
+    pmwo.batch_complete([a], None, None, ENG, "x", problem="disk failing")                          # a second problem never overwrites the first
+    assert sorted(f["description"] for f in pmwo.detail(a)["findings"]) == ["disk failing", "fan noisy"]
+
+
+def test_reopen_undoes_a_mistake_and_the_daily_job_leaves_it_open(simple):
+    box, _ = simple
+    wid = _wo(box)
+    pmwo.batch_complete([wid], None, None, ENG, "x")
+    with pytest.raises(pm.PmError):
+        pmwo.reopen(wid, "", ADM1, "x")
+    pmwo.reopen(wid, "clicked by mistake", ADM1, "x")
+    assert _state(box, wid)[0] == "IN_PROGRESS" and _pm_date(box, wid) is None
+    pmwo.generate("test")
+    assert _state(box, wid)[0] == "IN_PROGRESS"
+    with pytest.raises(pm.PmError):
+        pmwo.reopen(wid, "clicked by mistake", ADM1, "x")
+
+
+def test_pm_recorded_on_the_asset_also_finishes_its_work_order(simple):
+    box, _ = simple
+    ids = [r[0] for r in box.execute("SELECT wo_id FROM pm_work_order WHERE asset_class = 'DESKTOP' ORDER BY wo_id LIMIT 3").fetchall()]
+    keys = [one(box, "SELECT asset_key FROM pm_work_order WHERE wo_id = %s", (i,))[0] for i in ids]
+    pmwo.save(ids[1], [{"seq": 1, "result": "FAIL", "note": "dented"}], None, None, ENG)
+    pm.record(keys[:2], dt.date.today().isoformat(), None, None, None, ENG, "x")
+    assert _state(box, ids[0])[0] == "CLOSED"
+    assert _state(box, ids[1])[0] == "IN_PROGRESS"                                                   # a failed line is never swallowed
+    box.execute("UPDATE asset SET pm_date = CURRENT_DATE WHERE asset_key = %s", (keys[2],))          # came in with an import
+    pmwo.generate("test")
+    assert _state(box, ids[2])[0] == "CLOSED"
+
+
+def test_work_left_waiting_by_the_old_flow_is_closed_by_the_daily_job(simple, monkeypatch):
+    box, _ = simple
+    wid = _wo(box)
+    monkeypatch.setattr(pmwo, "SIGN_OFF", True)
+    pmwo.batch_complete([wid], None, None, ENG, "x")
+    assert _state(box, wid)[0] == "COMPLETED"
+    monkeypatch.setattr(pmwo, "SIGN_OFF", False)
+    assert pmwo.deem_overdue_acks() >= 1
+    assert _state(box, wid) == ("CLOSED", "NA", False)
+
+
+def test_reopen_is_for_administrators(simple, monkeypatch):
+    fake_user(monkeypatch, role="USER", username="U1", engineer_key="SOMEONE")
+    assert TestClient(app).post("/api/pmwo/reopen", json={"id": 1, "reason": "mistake"}, headers=HDR).status_code == 403

@@ -14,9 +14,9 @@ export function mountPmFindings(root) {
   const state = { status: router.current().params.get('status') || 'OPEN' };
   const kpis = h('div'), list = h('div', { class: 'tbl-wrap' });
   const status = h('select', { 'aria-label': 'Status', onChange: (e) => { state.status = e.target.value; router.setParams(state); load(); } },
-    [['OPEN', 'Open'], ['CLOSED', 'Closed'], ['ALL', 'All']].map(([v, t]) => h('option', { value: v, selected: v === state.status }, t)));
-  root.append(h('div', { class: 'page', 'data-mod': 'pm' }, pageHead('PM findings', 'Faults found while doing preventive maintenance. Major and critical ones need a call raised with CIPL; link its SR ID here.',
-    [status, h('a', { class: 'btn', href: '#/pm/work' }, icon('arrow--left', 'sm'), 'Work orders')]), kpis, h('div', { class: 'spacer' }), h('section', { class: 'panel' }, list)));
+    [['OPEN', 'Open'], ['CLOSED', 'Solved'], ['ALL', 'All']].map(([v, t]) => h('option', { value: v, selected: v === state.status }, t)));
+  root.append(h('div', { class: 'page', 'data-mod': 'pm' }, pageHead('PM problems to fix', 'Problems found during PM. Raise a call with CIPL if it is needed, then mark the problem as solved.',
+    [status, h('a', { class: 'btn', href: '#/pm/work' }, icon('arrow--left', 'sm'), 'PM to do')]), kpis, h('div', { class: 'spacer' }), h('section', { class: 'panel' }, list)));
   list.append(loading());
 
   async function load() {
@@ -29,9 +29,9 @@ export function mountPmFindings(root) {
         { id: 'o', label: 'Open', value: int(open.length) },
         { id: 'c', label: 'Critical', value: int(open.filter((r) => r.severity === 'CRITICAL').length), tone: open.some((r) => r.severity === 'CRITICAL') ? 'bad' : 'ok' },
         { id: 'n', label: 'Need a call', value: int(needCall), tone: needCall ? 'warn' : 'ok', sub: 'no SR ID linked yet' }]));
-      if (!d.rows.length) { list.replaceChildren(h('div', { class: 'muted', style: { padding: '16px' } }, 'No findings.')); return; }
+      if (!d.rows.length) { list.replaceChildren(h('div', { class: 'muted', style: { padding: '16px' } }, 'No problems here.')); return; }
       const again = () => load();
-      list.replaceChildren(h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Severity', 'Asset', 'Finding', 'Engineer', 'Call', 'Status', ''].map((t) => h('th', null, t)))),
+      list.replaceChildren(h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Severity', 'Asset', 'Problem', 'Engineer', 'Call', 'Status', ''].map((t) => h('th', null, t)))),
         h('tbody', null, d.rows.map((f) => {
           const [sw, st] = SEVERITY[f.severity];
           return h('tr', null, h('td', null, h('span', { class: 'badge ' + st }, sw)),
@@ -39,10 +39,10 @@ export function mountPmFindings(root) {
             h('td', null, f.description, f.close_note ? h('div', { class: 'faint' }, `Resolved: ${f.close_note}`) : null, h('div', { class: 'faint' }, `${f.quarter_label} · ${date(f.created_at)}`)),
             h('td', null, f.engineer_name ? person(f.engineer_name) : '—'),
             h('td', null, f.sr_id ? h('span', { class: 'mono' }, f.sr_id) : f.call_required ? h('span', { class: 'badge warn' }, 'Call needed') : h('span', { class: 'faint' }, '—')),
-            h('td', null, f.status === 'OPEN' ? h('span', { class: 'badge warn' }, 'Open') : h('span', { class: 'badge ok' }, 'Closed')),
+            h('td', null, f.status === 'OPEN' ? h('span', { class: 'badge warn' }, 'Open') : h('span', { class: 'badge ok' }, 'Solved')),
             h('td', { class: 'right' }, f.status === 'OPEN' ? h('span', { class: 'btn-row tight' },
               !f.sr_id ? h('button', { class: 'btn', type: 'button', onClick: () => linkCallDialog({ finding: f, onDone: again }) }, icon('link'), 'Link call') : null,
-              h('button', { class: 'btn', type: 'button', onClick: () => closeFindingDialog({ finding: f, onDone: again }) }, 'Close'),
+              h('button', { class: 'btn', type: 'button', onClick: () => closeFindingDialog({ finding: f, onDone: again }) }, 'Solved…'),
               isAdmin() && f.severity !== 'CRITICAL' ? h('button', { class: 'btn ghost', type: 'button', onClick: () => setSeverity(f, f.severity === 'MINOR' ? 'MAJOR' : 'CRITICAL', again).catch((e) => toast(e.message, 'bad')) }, 'Raise severity') : null) : null));
         }))));
     } catch (e) { if (!dead) list.replaceChildren(errorBlock(e, load)); }

@@ -253,7 +253,7 @@ async def wo_complete(request):
 
 async def wo_batch(request):
     b, u = request.state.body, request.state.user
-    out = await run_in_threadpool(pmwo.batch_complete, b.get("ids"), b.get("pm_date"), b.get("minutes"), u, client_ip(request), _pm_scope(u))
+    out = await run_in_threadpool(pmwo.batch_complete, b.get("ids"), b.get("pm_date"), b.get("minutes"), u, client_ip(request), _pm_scope(u), b.get("problem"))
     await _log(request, "PM_WO_BATCH", None, {"completed": out["completed"], "skipped": len(out["skipped"])})
     return json_response(out)
 
@@ -279,6 +279,13 @@ async def wo_ack(request):
     b, u = request.state.body, request.state.user
     out = await run_in_threadpool(pmwo.acknowledge, b.get("ids"), b.get("action"), b.get("by"), b.get("note"), u, client_ip(request))
     await _log(request, "PM_WO_OWNER_" + str(b.get("action", "")).upper(), None, {"done": out["done"]})
+    return json_response(out)
+
+
+async def wo_reopen(request):
+    b, u = request.state.body, request.state.user
+    out = await run_in_threadpool(pmwo.reopen, int(b.get("id", 0)), b.get("reason"), u, client_ip(request))
+    await _log(request, "PM_WO_REOPENED", out["wo_no"], {"asset": out["asset_key"], "reason": b.get("reason")})
     return json_response(out)
 
 
@@ -644,6 +651,7 @@ routes = [
     Route("/api/pmwo/defer-decide", W_(wo_defer_decide, admin=True), methods=["POST"]),
     Route("/api/pmwo/verify", W_(wo_verify, admin=True), methods=["POST"]),
     Route("/api/pmwo/ack", W_(wo_ack, admin=True), methods=["POST"]),
+    Route("/api/pmwo/reopen", W_(wo_reopen, admin=True), methods=["POST"]),
     Route("/api/pmwo/cancel", W_(wo_cancel, admin=True), methods=["POST"]),
     Route("/api/pmwo/finding", W_(wo_finding_update), methods=["POST"]),
     Route("/api/admin/backups", R_(backup_list, admin="strict")),

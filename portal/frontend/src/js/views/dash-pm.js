@@ -11,7 +11,7 @@ export function mountPmDash(root) {
   let strip, ch = {}, dead = false, timeline;
   const sub = h('span', null, '');
   const body = h('div', { class: 'grid' });
-  const tools = [h('a', { class: 'btn primary', href: '#/pm/work' }, icon('in-progress'), 'Work orders'), h('a', { class: 'btn', href: '#/registers/pm' }, icon('data-table'), 'Worklist'), h('a', { class: 'btn', href: '#/pm/cycles' }, icon('calendar'), 'Cycles and snapshots'), shareMenu({ pack: 'pm' })];
+  const tools = [h('a', { class: 'btn primary', href: '#/pm/work' }, icon('checkmark--outline'), 'PM to do'), shareMenu({ pack: 'pm' })];
   root.append(h('div', { class: 'page', 'data-mod': 'pm' }, pageHead('Preventive maintenance', sub, tools), h('div', { id: 'kpis' }), body));
   body.append(loading());
 
@@ -21,24 +21,24 @@ export function mountPmDash(root) {
     return [
       { id: 'scope', label: 'Assets in scope', value: int(k.scope), sub: 'desktops, workstations, servers, network, printers…', ico: 'devices', href: regHref('pm', { 'f.pm_status': '' }) },
       { id: 'done', label: 'PM completed', value: int(k.done), sub: k.pct_done != null ? `${pct(k.pct_done)} of scope` : '', tone: 'ok', href: regHref('pm', { 'f.pm_status': 'DONE' }) },
-      { id: 'pending', label: 'PM scheduled', value: int(k.pending), sub: d.cycle.overdue ? 'quarter ended, not closed yet' : `${int(k.days_left)} days left in the quarter`, tone: k.pending ? (behind ? 'bad' : 'warn') : 'ok', href: regHref('pm', { 'f.pm_status': 'PENDING' }) },
-      { id: 'stale', label: 'Completed late', value: int(k.stale), sub: 'dated before this quarter', tone: k.stale ? 'warn' : 'ok', href: regHref('pm', { 'f.pm_status': 'DONE_OUTSIDE_QUARTER' }) },
+      { id: 'pending', label: 'PM to do', value: int(k.pending + k.stale), sub: d.cycle.overdue ? 'quarter ended, not closed yet' : `${int(k.days_left)} days left in the quarter`, tone: k.pending + k.stale ? (behind ? 'bad' : 'warn') : 'ok', href: '#/pm/work' },      // an asset last done in an earlier quarter still needs this quarter's PM
+      { id: 'stale', label: 'Completed late', value: int(k.stale), sub: 'last PM was before this quarter - also in PM to do', tone: k.stale ? 'warn' : 'ok', href: regHref('pm', { 'f.pm_status': 'DONE_OUTSIDE_QUARTER' }) },
       { id: 'pace', label: 'Time elapsed', value: pct(k.expected_pct), sub: behind ? 'work is behind the calendar' : 'work is on pace', tone: behind ? 'bad' : 'ok' },
       { id: 'un', label: 'Scheduled, no engineer', value: int(k.unassigned), sub: 'nobody is responsible yet', tone: k.unassigned ? 'bad' : 'ok', href: regHref('pm', { 'f.pm_status': 'PENDING', 'f.engineer_name': '~blank' }) },
     ];
   };
 
   function progress(d) {
-    const k = d.kpi, c = d.cycle;
+    const k = d.kpi, c = d.cycle, todo = k.pending + k.stale;
     const kick = Math.max(0, Math.min(100, 100 * (new Date(c.kickoff) - new Date(c.start)) / (new Date(c.end) - new Date(c.start))));
     const kickTxt = k.kickoff_in_days > 0 ? `kick-off in ${k.kickoff_in_days} days (${date(c.kickoff)})` : `kick-off was ${date(c.kickoff)}${c.kickoff_sent ? ' · e-mail sent' : ''}`;
     return h('div', { class: 'cycle-bar', role: 'img', 'aria-label': `${pct(k.pct_done)} of assets done, ${pct(k.expected_pct)} of the quarter elapsed` },
       h('div', { class: 'cb-h' }, h('strong', null, c.label), h('span', { class: 'muted' }, `${date(c.start)} → ${date(c.end)} · ${kickTxt}`), c.overdue ? h('span', { class: 'badge bad' }, icon('warning--alt--filled'), 'Not closed yet') : h('span', { class: 'badge ' + (c.status === 'OPEN' ? 'info' : 'mute') }, c.status === 'OPEN' ? 'Open' : 'Closed')),
       c.overdue ? h('div', { class: 'cb-over' }, `These are still the ${c.label} figures. That quarter ended ${date(c.end)} but has not been closed, so ${c.calendar_label} has not started counting. `,
-        h('a', { href: '#/pm/cycles' }, 'Close it under Cycles and snapshots'), ' to reset every asset to pending.') : null,
+        h('a', { href: '#/pm/cycles' }, 'Close it under Close quarter'), ' to reset every asset to pending.') : null,
       h('div', { class: 'cb-track' }, h('i', { class: 'cb-time', style: { width: k.expected_pct + '%' } }), h('i', { class: 'cb-done', style: { width: (k.pct_done || 0) + '%' } }), h('i', { class: 'cb-kick', style: { left: kick + '%' }, title: 'Kick-off' }), h('i', { class: 'cb-target', title: `Target: every PM completed by ${date(c.end)}` })),
       h('div', { class: 'cb-l' }, h('span', null, h('i', { class: 'sw', style: { background: 'var(--chart-3)' } }), `Done ${pct(k.pct_done)}`), h('span', null, h('i', { class: 'sw', style: { background: 'var(--c-border-strong)' } }), `Time elapsed ${pct(k.expected_pct)}`),
-        h('span', { class: 'cb-goal' }, h('i', { class: 'sw tgt' }), `Target: all done by ${date(c.end)}` + (!k.pending ? ' · met' : c.overdue ? ` · missed, ${int(k.pending)} still open` : k.days_left > 0 ? ` · ${int(k.pending)} to go, about ${int(Math.ceil(k.pending / k.days_left))} a day` : ` · ${int(k.pending)} to go`))));
+        h('span', { class: 'cb-goal' }, h('i', { class: 'sw tgt' }), `Target: all done by ${date(c.end)}` + (!todo ? ' · met' : c.overdue ? ` · missed, ${int(todo)} still open` : k.days_left > 0 ? ` · ${int(todo)} to go, about ${int(Math.ceil(todo / k.days_left))} a day` : ` · ${int(todo)} to go`))));
   }
 
   function engTable(d) {
@@ -61,7 +61,7 @@ export function mountPmDash(root) {
       panel('Pending by location', { cls: 'span-4' }, d.by_location.some((r) => r.pending) ? barRows(d.by_location.filter((r) => r.pending).map((r) => ({ label: r.label, n: r.pending, color: 'var(--chart-8)', href: regHref('pm', { 'f.pm_status': 'PENDING', 'f.location_code': r.label }) }))) : h('div', { class: 'muted' }, 'Nothing pending.')),
       panel('Signed off by', { cls: 'span-4', hint: 'who accepted the completed PM' }, barRows(d.signers.map((r) => ({ label: r.label, n: r.n })))),
       panel('Earlier quarters', { cls: 'span-4', hint: 'frozen snapshots' }, rows.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Quarter', 'As of', 'Done', 'Pending'].map((t) => h('th', null, t)))),
-        h('tbody', null, rows.map((r) => h('tr', null, h('td', null, r.label), h('td', null, date(r.as_of)), h('td', null, `${int(r.done)} / ${int(r.scope)}`), h('td', null, int(r.pending))))))) : h('div', { class: 'muted' }, 'No quarter has been closed yet. A snapshot is frozen when a quarter is closed (Cycles and snapshots).')),
+        h('tbody', null, rows.map((r) => h('tr', null, h('td', null, r.label), h('td', null, date(r.as_of)), h('td', null, `${int(r.done)} / ${int(r.scope)}`), h('td', null, int(r.pending))))))) : h('div', { class: 'muted' }, 'No quarter has been closed yet. A snapshot is frozen when a quarter is closed (Close quarter).')),
       panel('Recently recorded', { cls: 'span-4', flush: true }, d.recent.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Asset', 'Date', 'By'].map((t) => h('th', null, t)))),
         h('tbody', null, d.recent.map((r) => h('tr', null, h('td', null, entity('asset', r.asset_key, r.asset_key)), h('td', null, date(r.pm_date)), h('td', null, person(r.recorded_by || ''))))))) : h('div', { class: 'muted', style: { padding: '16px' } }, 'Nothing recorded from the portal yet.')),
     );
