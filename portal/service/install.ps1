@@ -10,7 +10,7 @@
 # RestartOnFailure setting: that setting is unreliable in practice (verified: it did not fire after a
 # forced kill of the process). The watchdog fires every minute regardless of outcome, but
 # MultipleInstances=IgnoreNew makes it a no-op whenever the portal is already running, so in practice a
-# crash is noticed and restarted within about a minute. run_hidden.ps1 also frees port 8420 itself before
+# crash is noticed and restarted within about a minute. run_hidden.ps1 also frees port 8431 itself before
 # starting, in case a previous instance was not cleanly reaped.
 #
 # PostgreSQL already runs as its own Windows service (postgresql-x64-18) and starts at boot on its own.

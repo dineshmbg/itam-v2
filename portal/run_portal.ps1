@@ -1,7 +1,7 @@
 # Start the ITAM Portal. Works fully offline: Python packages are installed from vendor\wheels, the front end is pre-built.
-#   .\run_portal.ps1            start on http://127.0.0.1:8420 and open the browser
+#   .\run_portal.ps1            start on http://127.0.0.1:8431 and open the browser
 #   .\run_portal.ps1 -NoBrowser -Port 9000
-param([int]$Port = 8420, [switch]$NoBrowser, [switch]$SkipSetup)
+param([int]$Port = 8431, [switch]$NoBrowser, [switch]$SkipSetup)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 

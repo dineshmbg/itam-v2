@@ -6,4 +6,4 @@ mkdir -p "$P/portal/service/logs" ~/Library/LaunchAgents
 sed "s#__PROJECT__#$P#g" "$P/portal/service/com.ongc.itam-portal.plist.template" > ~/Library/LaunchAgents/com.ongc.itam-portal.plist
 launchctl bootout "gui/$(id -u)/com.ongc.itam-portal" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.ongc.itam-portal.plist
-echo "Installed. Portal: http://127.0.0.1:8420"
+echo "Installed. Portal: http://127.0.0.1:8431"

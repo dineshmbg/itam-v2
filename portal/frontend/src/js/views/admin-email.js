@@ -31,7 +31,7 @@ export function mountEmail(root) {
     const pw = h('input', { id: 'em-pw', type: 'password', autocomplete: 'new-password', placeholder: s.has_password ? '•••••••• (saved - leave empty to keep)' : '' });
     const [fromRow, from] = inp('em-from', 'Sender address', { value: s.from_addr, placeholder: 'itam-portal@company.com', class: 'email' });
     const [nameRow, name] = inp('em-name', 'Sender name', { value: s.from_name });
-    const [urlRow, url] = inp('em-url', 'Portal address (shown in e-mails)', { value: s.portal_url, placeholder: 'http://server:8420', class: 'email' });
+    const [urlRow, url] = inp('em-url', 'Portal address (shown in e-mails)', { value: s.portal_url, placeholder: 'http://server:8431', class: 'email' });
     const on = h('input', { type: 'checkbox', id: 'em-on' }); on.checked = s.enabled;
     const testTo = h('input', { id: 'em-to', type: 'text', class: 'email', placeholder: 'your@address' });
     const saveBtn = h('button', { class: 'btn primary', type: 'button', onClick: async () => {

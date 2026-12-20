@@ -1,6 +1,6 @@
 """Start the ITAM Portal.
 
-  python serve.py [--host 127.0.0.1] [--port 8420] [--open]
+  python serve.py [--host 127.0.0.1] [--port 8431] [--open]
                   [--tls-cert cert.pem --tls-key key.pem [--redirect-port 8080]]
 
 With --tls-cert/--tls-key (or PORTAL_TLS_CERT / PORTAL_TLS_KEY) the portal itself speaks HTTPS - no reverse proxy needed, and every

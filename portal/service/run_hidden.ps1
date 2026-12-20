@@ -39,8 +39,8 @@ $env:PYTHONIOENCODING = 'utf-8'
 
 # Safety net: if the previous instance's process was not cleanly reaped (observed once: Stop-ScheduledTask did
 # not kill the python.exe child), free the port before starting - this script is the only intended owner of it.
-Get-NetTCPConnection -LocalPort 8420 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
-  try { Stop-Process -Id $_.OwningProcess -Force -ErrorAction Stop; Log "stopped a leftover process (PID $($_.OwningProcess)) still holding port 8420" } catch {}
+Get-NetTCPConnection -LocalPort 8431 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+  try { Stop-Process -Id $_.OwningProcess -Force -ErrorAction Stop; Log "stopped a leftover process (PID $($_.OwningProcess)) still holding port 8431" } catch {}
 }
 
 Log 'launching serve.py'
@@ -50,6 +50,6 @@ Log 'launching serve.py'
 # Override with the PORTAL_BACKUP_COPY_DIR environment variable; set it to an empty value to switch the copy off.
 if ($null -eq $env:PORTAL_BACKUP_COPY_DIR -and (Test-Path 'D:')) { $env:PORTAL_BACKUP_COPY_DIR = 'D:\itam-v2-backup' }
 $bind = if ($env:PORTAL_HOST) { $env:PORTAL_HOST } else { '0.0.0.0' }
-& $py 'serve.py' --host $bind --port 8420 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
+& $py 'serve.py' --host $bind --port 8431 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
 Log "serve.py exited with code $LASTEXITCODE"
 exit $LASTEXITCODE

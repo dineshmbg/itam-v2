@@ -31,7 +31,7 @@ it is kept current and is more detailed than this file.
 **Quick reference:**
 ```powershell
 cd portal
-.\run_portal.ps1                              # dev: build .venv from vendor\wheels if needed, prepare DB, open http://127.0.0.1:8420
+.\run_portal.ps1                              # dev: build .venv from vendor\wheels if needed, prepare DB, open http://127.0.0.1:8431
 .\.venv\Scripts\python -m pytest -q           # tests: run inside rolled-back transactions, never touch real data
 cd frontend; node build.mjs                   # rebuild the front end after any frontend/src change (offline, esbuild)
 .\service\install.ps1                         # register the always-on Scheduled Task (logon + boot + 1-min self-heal watchdog)
@@ -77,6 +77,7 @@ pattern for exactly how tests locate it.
 
 ## Working rules (apply across this whole project, not just the portal)
 
+- **The portal on this PC always runs on port 8431** (user's rule, 2026-12-20). Never change it, and never start a second copy on another port, without the user's approval. Production is separate (8443 in the container).
 - **Templates go in `templates/`, samples/previews go in `samples/`** - always, by default, unless the
   user asks for somewhere else.
 - **One logical change per commit, with a why-focused message - but never commit or push unless

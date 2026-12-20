@@ -10,7 +10,7 @@ Locally hosted, offline web portal over the PostgreSQL inventory (`ongc_ank`): l
 
 | Environment | What it is |
 |---|---|
-| Development PC (this repo) | Windows. The portal runs as the Scheduled Task **ITAM Portal** on port 8420 against a local dev database. All work, tests and release builds happen here. It cannot reach production. |
+| Development PC (this repo) | Windows. The portal runs as the Scheduled Task **ITAM Portal** on port 8431 against a local dev database. All work, tests and release builds happen here. It cannot reach production. |
 | Production server, `10.205.64.47` | Windows Server 2019. PostgreSQL 18 runs natively here and holds the real data; scheduled backups. |
 | Production VM, `10.205.64.25` | Hyper-V Ubuntu VM on that server. The portal runs here as **one Podman container** (HTTPS), talking to the database on the server. Updated with signed release packages. |
 
@@ -48,7 +48,7 @@ python portal\db\restore_drill.py                 # restore a fresh dump into a 
 
 ```powershell
 cd portal
-.\run_portal.ps1            # first run builds .venv from vendor\wheels (offline), prepares the DB, opens http://127.0.0.1:8420
+.\run_portal.ps1            # first run builds .venv from vendor\wheels (offline), prepares the DB, opens http://127.0.0.1:8431
 ```
 Options: `-Port 9000`, `-NoBrowser`, `-SkipSetup`. The database password is read from `~/.ongc_pgpass` (or `PGPASSWORD` / pgpass.conf); it is never stored in the project.
 
@@ -63,7 +63,7 @@ cd portal
 
 This registers a Windows Scheduled Task named **ITAM Portal** that:
 - **Starts the portal when you log in to Windows** (no admin rights needed - it runs as your own account, so it reads `~/.ongc_pgpass` and `~/.itam_smtp_secret` exactly as before).
-- **Self-heals within about a minute if the portal ever stops** (crash, `Stop-Process`, PostgreSQL restart, etc.) - a repeating trigger checks every minute and starts a fresh instance if none is running. Task Scheduler's own "restart on failure" setting was tested and found unreliable on this machine (it did not fire after a forced kill), so the task instead uses this 1-minute watchdog trigger, which was verified end-to-end to self-heal correctly. `run_hidden.ps1` also frees port 8420 itself before starting, in case a previous instance was not cleanly reaped by Task Scheduler.
+- **Self-heals within about a minute if the portal ever stops** (crash, `Stop-Process`, PostgreSQL restart, etc.) - a repeating trigger checks every minute and starts a fresh instance if none is running. Task Scheduler's own "restart on failure" setting was tested and found unreliable on this machine (it did not fire after a forced kill), so the task instead uses this 1-minute watchdog trigger, which was verified end-to-end to self-heal correctly. `run_hidden.ps1` also frees port 8431 itself before starting, in case a previous instance was not cleanly reaped by Task Scheduler.
 - Has no execution time limit (a normal task would be killed after 3 days; this one runs indefinitely).
 
 PostgreSQL already runs as its own Windows service (`postgresql-x64-18`) and starts at boot on its own - only the portal process itself needed this.
@@ -328,7 +328,7 @@ account can persist real changes - both were caught and fixed by test, see `test
   address; set the environment variable `PORTAL_HOST=127.0.0.1` to keep it local-only), so each connection is logged with the
   address it actually came from (`web.client_ip()`; `::ffff:` prefixes stripped). Behind a local reverse proxy such as nginx, uvicorn
   already substitutes the forwarded address - the proxy must send `X-Forwarded-For`. Other PCs need Windows Firewall to allow inbound
-  TCP 8420 on this machine (needs an administrator: `New-NetFirewallRule -DisplayName "ITAM Portal" -Direction Inbound -Protocol TCP -LocalPort 8420 -Action Allow`).
+  TCP 8431 on this machine (needs an administrator: `New-NetFirewallRule -DisplayName "ITAM Portal" -Direction Inbound -Protocol TCP -LocalPort 8431 -Action Allow`).
   Entries written before this change keep 127.0.0.1.
 - **Rate component / rate value** are on the Assets register, the New/Edit asset form, and follow the chosen Type on a new asset
   (`GET /api/edit/assets/rates`).
@@ -486,7 +486,7 @@ no download needed on the production server itself.
    alone is not enough - Windows still needs an interactive session for this task to run in. Configure Windows to sign this
    account in automatically on boot (Sysinternals *Autologon*, or `netplwiz` / the `AutoAdminLogon` registry value), so the
    scheduled task actually starts after an unattended restart.
-8. **If other PCs on the LAN need to reach it**, see "Serving to other PCs" below, and open port 8420 (or whatever `-Port` was
+8. **If other PCs on the LAN need to reach it**, see "Serving to other PCs" below, and open port 8431 (or whatever `-Port` was
    used) in Windows Firewall for the appropriate network profile.
 
 ## Container deployment (Ubuntu + Podman VM), database on the physical server, and HTTPS (2026-09-23, late)
