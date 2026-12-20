@@ -216,6 +216,19 @@ def test_part_names_are_upper_case_and_offered_again(env):
     assert "RAM 8 GB DDR4" in maint.part_names("ddr4", ADMIN)["rows"]
 
 
+@pytest.mark.parametrize("role", ["ADMIN", "USER"])
+@pytest.mark.parametrize("grant", ["HELPDESK", "ENGINEER", "NONE", None, "absent"])
+@pytest.mark.parametrize("eng", [ENG, None])
+def test_register_and_job_card_let_in_the_same_people(role, grant, eng):
+    """queries.py keeps its own copy of maint.access() (importing it would be circular): the job list and the job card must never disagree."""
+    from portal.app import datasets, queries
+    u = {"username": "T", "role": role, "engineer_key": eng, **({} if grant == "absent" else {"maint_access": grant})}
+    assert queries._maint_access(u) == maint.access(u)
+    where = queries.scope_for("maint", datasets.DATASETS["maint"], u)
+    for job_eng in (ENG, ENG2, None):
+        listed = maint.access(u) != "NONE" and (where is None or (where[0] == "engineer_key = %s" and where[1] == [job_eng]))
+        assert listed == bool(maint._can_see(u, {"engineer_key": job_eng}))
+
 def test_register_dataset_matches_rules_and_scopes_by_access(env):
     """The job list is the shared register (dataset "maint"); its copies of the rules must match maint.py, and access follows the module's."""
     from portal.app import auth as _auth, datasets, queries
