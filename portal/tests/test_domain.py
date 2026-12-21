@@ -195,3 +195,24 @@ def test_domain_account_has_no_password_to_reset_and_cannot_become_admin(world):
     with pytest.raises(auth.AuthError) as e:
         auth.update_user(uid, {"role": "ADMIN"}, "admin")
     assert e.value.status == 409
+
+
+def test_port_636_is_ldaps_and_a_ca_certificate_turns_on_checking():
+    import ssl
+    import ldap3
+    assert not domain.LdapDirectory("dc", 389, "ONGC")._server(ldap3).ssl
+    s = domain.LdapDirectory("dc", 636, "ONGC")._server(ldap3)
+    assert s.ssl and s.tls.validate == ssl.CERT_NONE                       # encrypted, unchecked
+    import certifi
+    pem = open(certifi.where(), encoding="ascii").read().split("-----END CERTIFICATE-----")[0] + "-----END CERTIFICATE-----"   # any real CA
+    s = domain.LdapDirectory("dc", 636, "ONGC", ca_pem=pem)._server(ldap3)
+    assert s.ssl and s.tls.validate == ssl.CERT_REQUIRED
+
+
+def test_save_refuses_a_broken_ca_certificate(world, monkeypatch):
+    from conftest import fake_user
+    fake_user(monkeypatch, role="ADMIN")
+    ok = {"domain_enabled": True, "domain_host": "dc.example.org", "domain_port": 636, "domain_netbios": "ONGC", "domain_base_dns": [], "domain_allow_simple": True}
+    r = call("/api/admin/domain/save", {"domain": {**ok, "domain_ca_pem": "-----BEGIN CERTIFICATE-----\nnot base64\n-----END CERTIFICATE-----"}})
+    assert r.status_code == 400 and "ca_pem" in r.text
+    assert call("/api/admin/domain/save", {"domain": ok}).json()["domain"]["domain_ca_pem"] == ""

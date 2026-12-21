@@ -11,7 +11,9 @@ import struct
 
 from . import auth, db
 
-DEFAULTS = {"domain_enabled": False, "domain_host": "", "domain_port": 389, "domain_netbios": "ONGC", "domain_base_dns": [], "domain_allow_simple": False}
+DEFAULTS = {"domain_enabled": False, "domain_host": "", "domain_port": 389, "domain_netbios": "ONGC", "domain_base_dns": [], "domain_allow_simple": False,
+            "domain_ca_pem": ""}
+LDAPS_PORT = 636           # this port means an encrypted (TLS) connection from the first byte
 NO_PASSWORD = "!"          # never a valid scrypt hash: verify_password() rejects it, so a domain account cannot use the portal password path
 
 
@@ -55,15 +57,24 @@ class LdapDirectory:
     the domain's own lockout. The bind name is DOMAIN-slash-cpf (for example ONGC then a backslash then the CPF number), so no search is
     needed to sign in. Only a bind that the controller itself rejects as invalidCredentials is 'wrong password'; every other failure (no
     route, timeout, method refused) is DirectoryDown."""
-    def __init__(self, host, port, netbios, base_dns=(), allow_simple=False, timeout=5):
+    def __init__(self, host, port, netbios, base_dns=(), allow_simple=False, timeout=5, ca_pem=""):
         self.host, self.port, self.netbios, self.base_dns, self.allow_simple, self.timeout = host, int(port), netbios, list(base_dns), allow_simple, timeout
+        self.ca_pem = ca_pem or ""
+
+    def _server(self, ldap3):
+        """Port 636 is LDAPS: encrypted, checked against the CA certificate when one is given (then the host must be the name in the
+        controller's certificate), otherwise encrypted but unchecked. Any other port is plain LDAP."""
+        if self.port != LDAPS_PORT:
+            return ldap3.Server(self.host, port=self.port, get_info=ldap3.NONE, connect_timeout=self.timeout)
+        import ssl
+        tls = ldap3.Tls(validate=ssl.CERT_REQUIRED if self.ca_pem else ssl.CERT_NONE, ca_certs_data=self.ca_pem or None)
+        return ldap3.Server(self.host, port=self.port, use_ssl=True, tls=tls, get_info=ldap3.NONE, connect_timeout=self.timeout)
 
     def _bind(self, ldap3, user, password, how):
         """-> the open connection, None (wrong password), or a DirectoryDown saying why (returned, not raised)."""
         if how == ldap3.NTLM:
             password = "0" * 32 + ":" + nt_hash(password)       # ldap3 also takes 'LM hash:NT hash'; the LM half is not used
-        server = ldap3.Server(self.host, port=self.port, get_info=ldap3.NONE, connect_timeout=self.timeout)
-        conn = ldap3.Connection(server, user=user, password=password, authentication=how, receive_timeout=self.timeout, raise_exceptions=False)
+        conn = ldap3.Connection(self._server(ldap3), user=user, password=password, authentication=how, receive_timeout=self.timeout, raise_exceptions=False)
         try:
             ok = conn.bind()
         except Exception as ex:                      # noqa: BLE001 - socket errors, timeouts, protocol errors: all 'cannot reach / cannot talk'
@@ -121,7 +132,7 @@ def get_directory():
     c = config()
     if not c["domain_host"]:
         raise DirectoryDown("The domain connection is not set up yet.")
-    return LdapDirectory(c["domain_host"], c["domain_port"], c["domain_netbios"], c["domain_base_dns"], c["domain_allow_simple"])
+    return LdapDirectory(c["domain_host"], c["domain_port"], c["domain_netbios"], c["domain_base_dns"], c["domain_allow_simple"], ca_pem=c["domain_ca_pem"])
 
 
 def config():
@@ -206,12 +217,19 @@ def save_config(values, editor):
     dns = [str(x).strip() for x in (c["domain_base_dns"] or []) if str(x).strip()]
     if len(dns) > 10 or any(len(x) > 300 or "=" not in x for x in dns):
         bad["domain_base_dns"] = "up to 10 distinguished names, one per line (ou=...,dc=...)"
+    ca = str(c["domain_ca_pem"] or "").strip()
+    if ca:
+        import ssl
+        try:
+            ssl.create_default_context(cadata=ca)          # parses it: a broken paste is caught here, not at the next sign-in
+        except (ssl.SSLError, ValueError):
+            bad["domain_ca_pem"] = "a CA certificate in PEM form (-----BEGIN CERTIFICATE----- ...)"
     if c["domain_enabled"] and not host:
         bad["domain_host"] = "required while domain sign-in is on"
     if bad:
         raise auth.AuthError("Check: " + "; ".join(f"{k.replace('domain_', '')} - {v}" for k, v in bad.items()) + ".", 400, fields=bad)
     clean = {"domain_enabled": bool(c["domain_enabled"]), "domain_host": host, "domain_port": port, "domain_netbios": net, "domain_base_dns": dns,
-             "domain_allow_simple": bool(c["domain_allow_simple"])}
+             "domain_allow_simple": bool(c["domain_allow_simple"]), "domain_ca_pem": ca}
     with db.write() as con:
         for k, v in clean.items():
             con.execute("INSERT INTO portal_setting (key, value, updated_by) VALUES (%s,%s::jsonb,%s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), updated_by = EXCLUDED.updated_by",

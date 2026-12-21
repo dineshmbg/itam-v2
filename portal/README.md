@@ -1101,7 +1101,12 @@ Windows password. The CPF number must be ACTIVE in the HR master. The bind name 
 - **Fixed 2026-12-20:** NTLM failed for everybody, because it needs MD4 and OpenSSL 3 no longer offers it. The simple bind was never
   reached after that failure. MD4 is now computed in `domain.nt_hash`.
 - **Test connection** tries both methods with a made-up account. `ok` means the controller answered and knows the method. The reason for a
-  failed sign-in is in the activity log (`domain unreachable: ...`).
+  failed sign-in is in the activity log (`domain unreachable: ...`). A made-up account is refused before the domain's signing rule is
+  checked, so `ok` does not prove a real sign-in will work.
+- **Port 636 = LDAPS (added 2026-12-21).** The Ankleshwar controller answers real sign-ins on 389 with `strongerAuthRequired` (both
+  methods: ldap3 does not sign NTLM traffic). On 636 the connection is encrypted with TLS. With the optional **CA certificate** (PEM) the
+  controller's certificate is checked, and the host box must then hold the name in that certificate (ldap3 does not match IP addresses);
+  without it the connection is encrypted but not checked. Search bases may be separated by new lines or `;`.
 
 ## Menu bar (2026-12-20)
 

@@ -195,7 +195,7 @@ async def domain_test(request):
         return error(400, "Port: enter a number.")
     if not str(c["domain_host"] or "").strip():
         return error(400, "Enter the domain controller host first.")
-    d = domain.LdapDirectory(str(c["domain_host"]).strip(), port, str(c["domain_netbios"] or "").strip().upper(), [], bool(c["domain_allow_simple"]))
+    d = domain.LdapDirectory(str(c["domain_host"]).strip(), port, str(c["domain_netbios"] or "").strip().upper(), [], bool(c["domain_allow_simple"]), ca_pem=str(c.get("domain_ca_pem") or "").strip())
     return json_response(await run_in_threadpool(d.probe))
 
 
