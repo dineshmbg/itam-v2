@@ -20,7 +20,7 @@ let view = null;
 let running = false;
 let lastPath = '';
 
-const TITLES = { maint: 'Maintenance register', 'maint/new': 'Receive asset', 'maint/job': 'Repair job card', 'maint/reports': 'Maintenance reports', 'maint/lists': 'Maintenance lists', pm: 'Preventive maintenance', cycles: 'Close PM quarter', history: 'Past quarters', work: 'PM to do', wo: 'PM details', findings: 'PM problems to fix', checklists: 'What to check', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'reports/amc': 'AMC removals', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', monitoring: 'Monitoring', 'admin/monitoring': 'Monitoring setup', 'monitoring-alerts': 'Monitoring alerts', 'monitoring-inventory': 'Monitoring inventory', 'monitoring-scan': 'Network scanner', 'monitoring-topology': 'Network map', 'monitoring-retention': 'Data retention', 'monitoring-reports': 'Monitoring reports', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
+const TITLES = { help: 'Help', maint: 'Maintenance register', 'maint/new': 'Receive asset', 'maint/job': 'Repair job card', 'maint/reports': 'Maintenance reports', 'maint/lists': 'Maintenance lists', pm: 'Preventive maintenance', cycles: 'Close PM quarter', history: 'Past quarters', work: 'PM to do', wo: 'PM details', findings: 'PM problems to fix', checklists: 'What to check', reports: 'Report builder', import: 'Data import', match: 'Inventory match', amc: 'Remove from AMC', 'reports/amc': 'AMC removals', 'amc-requests': 'AMC removal requests', inventory: 'My inventory report', backup: 'Backup and restore', update: 'Software update', email: 'E-mail and alerts', monitoring: 'Monitoring', 'admin/monitoring': 'Monitoring setup', 'monitoring-alerts': 'Monitoring alerts', 'monitoring-inventory': 'Monitoring inventory', 'monitoring-scan': 'Network scanner', 'monitoring-topology': 'Network map', 'monitoring-retention': 'Data retention', 'monitoring-reports': 'Monitoring reports', assets: 'Assets', calls: 'Call tracker', engineers: 'Engineers', inward: 'Inward', outward: 'Outward', rma: 'OEM RMA', employees: 'Employees',
   integrity: 'Data integrity', audit: 'Change log', users: 'Users and security', activity: 'Activity log' };
 
 // Views are loaded on demand so the first screen stays small.
@@ -38,6 +38,7 @@ const VIEWS = {
   'pm/wo': () => import('./views/pm-wo.js').then((m) => m.mountPmWo),
   'pm/findings': () => import('./views/pm-findings.js').then((m) => m.mountPmFindings),
   'pm/checklists': () => import('./views/pm-checklists.js').then((m) => m.mountPmChecklists),
+  help: () => import('./help/help.js').then((m) => m.mountHelp),
   reports: () => import('./views/reports.js').then((m) => m.mountReports),
   'reports/inventory': () => import('./views/inventory-mine.js').then((m) => m.mountInventoryMine),
   maint: () => import('./views/maint.js').then((m) => m.mountMaintRegister),

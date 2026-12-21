@@ -50,8 +50,14 @@ for (const dir of [assets, path.join(assets, 'fonts')]) {
 
 const common = { bundle: true, minify: true, sourcemap: true, target: 'es2022', logLevel: 'warning', metafile: true, outdir: assets, absWorkingDir: root };
 
+// Help pictures: only the PNGs that exist are listed, so the Help page shows a "Screenshot pending" note for the rest
+const shotDir = path.join(root, 'src/help-shots');
+const shots = fs.existsSync(shotDir) ? fs.readdirSync(shotDir).filter((f) => f.endsWith('.png')) : [];
+fs.mkdirSync(path.join(assets, 'help'), { recursive: true });
+for (const f of shots) fs.copyFileSync(path.join(shotDir, f), path.join(assets, 'help', f));
+
 const js = await build({
-  ...common, format: 'esm', splitting: true, entryPoints: { app: 'src/js/main.js' },
+  ...common, define: { __HELP_SHOTS__: JSON.stringify(shots.map((f) => f.slice(0, -4))) }, loader: { '.txt': 'text' }, format: 'esm', splitting: true, entryPoints: { app: 'src/js/main.js' },
   entryNames: '[name]-[hash]', chunkNames: 'chunk-[hash]',
 });
 const boot = await build({ ...common, format: 'iife', splitting: false, entryPoints: { boot: 'src/js/boot.js' }, entryNames: '[name]-[hash]' });

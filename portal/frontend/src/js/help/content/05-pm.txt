@@ -1,0 +1,221 @@
+= pm-todo ; pm ; pm/work
+src: frontend/src/js/views/pm-work.js, frontend/src/js/views/pm-wo-common.js, app/pmwo.py
+title: PM to do | बाकी PM (PM to do) | બાકી PM (PM to do)
+what: The list of assets whose preventive maintenance (PM) is still to be done this quarter. PM is a planned check that finds problems early. | इस तिमाही में जिन एसेट की प्रिवेंटिव मेंटेनेंस (PM) बाकी है उनकी सूची। PM तय समय की जाँच है जो समस्या जल्दी पकड़ती है। | આ ત્રિમાસિકમાં જે એસેટની પ્રિવેન્ટિવ મેન્ટેનન્સ (PM) બાકી છે તેની યાદી. PM એ નક્કી સમયની તપાસ છે જે સમસ્યા વહેલી પકડે છે.
+who: Everyone. An engineer sees own assets. An administrator sees all and creates the list. | सभी। इंजीनियर अपने एसेट देखता है। एडमिनिस्ट्रेटर सभी देखता है और सूची बनाता है। | બધા. એન્જિનિયર પોતાના એસેટ જુએ છે. એડમિનિસ્ટ્રેટર બધા જુએ છે અને યાદી બનાવે છે.
+where: Menu bar > *PM* > *PM to do*. | मेन्यू बार > *PM* > *PM to do*। | મેનૂ બાર > *PM* > *PM to do*.
+step: Go to the asset and check the points in *What to check*. | एसेट के पास जाएँ और *What to check* के बिंदु जाँचें। | એસેટ પાસે જાઓ અને *What to check* ના મુદ્દા તપાસો.
+step: If everything is fine, click *All OK* in its row. | सब ठीक हो तो उसकी पंक्ति में *All OK* पर क्लिक करें। | બધું બરાબર હોય તો તેની પંક્તિમાં *All OK* પર ક્લિક કરો.
+step: If something is wrong, click *Problem* and write what you found. | कुछ गलत हो तो *Problem* पर क्लिक करें और लिखें क्या मिला। | કંઈ ખોટું હોય તો *Problem* પર ક્લિક કરો અને શું મળ્યું તે લખો.
+step: Check the date and click *Finish PM* or *Save problem*. | तारीख जाँचें और *Finish PM* या *Save problem* पर क्लिक करें। | તારીખ તપાસો અને *Finish PM* કે *Save problem* પર ક્લિક કરો.
+opt: To do + Done + Everything + Problems to fix :: Four cards. Click one to see that list. The number is the count. | चार कार्ड। सूची देखने के लिए क्लिक करें। संख्या गिनती है। | ચાર કાર્ડ. યાદી જોવા ક્લિક કરો. સંખ્યા ગણતરી છે. :: ~any :: ~view :: ~nil
+opt: All OK :: Finishes the PM of this asset. A window shows the points again and asks *PM done on*. | इस एसेट की PM पूरी करता है। विंडो बिंदु फिर दिखाती है और *PM done on* पूछती है। | આ એસેટની PM પૂરી કરે છે. વિન્ડો મુદ્દા ફરી બતાવે છે અને *PM done on* પૂછે છે. :: When you found nothing wrong. | जब कुछ गलत न मिले। | જ્યારે કંઈ ખોટું ન મળે. :: The PM date and your name are saved on the asset. | PM की तारीख और आपका नाम एसेट में सेव होता है। | PM ની તારીખ અને તમારું નામ એસેટમાં સેવ થાય છે. :: Only after a real check. | केवल सच में जाँच के बाद। | ફક્ત ખરેખર તપાસ્યા પછી.
+opt: Problem :: Finishes the PM and records what is wrong. | PM पूरी करता है और खराबी दर्ज करता है। | PM પૂરી કરે છે અને ખામી નોંધે છે. :: When you found something. | जब कुछ मिले। | જ્યારે કંઈ મળે. :: The PM is done and the problem goes to *Problems to fix*. | PM पूरी होती है और समस्या *Problems to fix* में जाती है। | PM પૂરી થાય છે અને સમસ્યા *Problems to fix* માં જાય છે. :: One asset at a time. | एक बार में एक एसेट। | એક વખતે એક એસેટ.
+opt: All OK on these {} + Clear :: Finishes the PM of all ticked assets at once, or removes the ticks. | चुने हुए सभी एसेट की PM एक साथ पूरी करता है, या चुनाव हटाता है। | પસંદ કરેલા બધા એસેટની PM એક સાથે પૂરી કરે છે, કે પસંદગી કાઢે છે. :: When you checked many assets on one visit. | जब एक बार में कई एसेट जाँचे हों। | જ્યારે એક મુલાકાતમાં ઘણા એસેટ તપાસ્યા હોય. :: The PM date is saved on every ticked asset. | हर चुने एसेट पर PM की तारीख सेव होती है। | દરેક પસંદ કરેલા એસેટ પર PM ની તારીખ સેવ થાય છે. :: Tick only what you checked yourself. | वही चुनें जो आपने खुद जाँचा। | તમે પોતે તપાસ્યું હોય તે જ પસંદ કરો.
+opt: PM done on + What is wrong? + Finish PM + Save problem :: The fields and buttons of the window. The date starts as today. | विंडो की जानकारी और बटन। तारीख आज की होती है। | વિન્ડોની માહિતી અને બટન. તારીખ આજની હોય છે. :: In the window. | विंडो में। | વિન્ડોમાં. :: ~save :: Change the date if you did the PM earlier. A future date is refused. | PM पहले की हो तो तारीख बदलें। भविष्य की तारीख नहीं चलती। | PM પહેલાં કરી હોય તો તારીખ બદલો. ભવિષ્યની તારીખ ચાલતી નથી.
+opt: Search + Every engineer + Every class + Quarter :: Filters for the list. The quarter box shows only when there is more than one. | सूची के फ़िल्टर। तिमाही का बॉक्स तभी दिखता है जब एक से अधिक हों। | યાદીના ફિલ્ટર. ત્રિમાસિકનું બૉક્સ એકથી વધુ હોય ત્યારે જ દેખાય છે. :: ~long :: ~view :: *Every engineer* is for administrators. | *Every engineer* एडमिनिस्ट्रेटर के लिए है। | *Every engineer* એડમિનિસ્ટ્રેટર માટે છે.
+opt: Create this quarter's list | इस तिमाही की सूची बनाएँ (Create this quarter's list) | આ ત્રિમાસિકની યાદી બનાવો (Create this quarter's list) :: Makes one PM entry for every asset in scope. | हर एसेट के लिए PM की एक एंट्री बनाता है। | દરેક એસેટ માટે PM ની એક નોંધ બનાવે છે. :: When the list is empty at the start of a quarter. | जब तिमाही की शुरुआत में सूची खाली हो। | જ્યારે ત્રિમાસિકની શરૂઆતમાં યાદી ખાલી હોય. :: The entries are created once. | एंट्री एक बार बनती हैं। | નોંધ એક વાર બને છે. :: ~admin
+opt: Columns + What to check + Show more :: Choose the columns, read the check points, or load the next 300 rows. | कॉलम चुनें, जाँच के बिंदु पढ़ें, या अगली 300 पंक्तियाँ लाएँ। | કૉલમ પસંદ કરો, તપાસના મુદ્દા વાંચો, કે આગળની 300 પંક્તિ લાવો. :: ~any :: ~view :: ~nil
+read: Asset + Class + Engineer + Location + Used by :: The asset, its kind, who does the PM, where it is and who uses it. Red *Unassigned* means no engineer. | एसेट, प्रकार, PM कौन करेगा, कहाँ है और कौन उपयोग करता है। लाल *Unassigned* मतलब कोई इंजीनियर नहीं। | એસેટ, પ્રકાર, PM કોણ કરશે, ક્યાં છે અને કોણ વાપરે છે. લાલ *Unassigned* એટલે કોઈ એન્જિનિયર નથી.
+read: Result :: The two buttons *All OK* and *Problem*. They are empty for finished PM and for old quarters. | दो बटन *All OK* और *Problem*। पूरी हुई PM और पुरानी तिमाही में खाली। | બે બટન *All OK* અને *Problem*. પૂરી થયેલી PM અને જૂના ત્રિમાસિકમાં ખાલી.
+read: To do :: The PM is not done yet. | PM अभी नहीं हुई। | PM હજી થઈ નથી. :: mute
+read: Late :: The due date has passed. | तय तारीख निकल गई। | નક્કી તારીખ વીતી ગઈ. :: bad
+read: In progress :: The work was started. | काम शुरू हुआ। | કામ શરૂ થયું. :: info
+read: Finished :: The PM is done. | PM हो गई। | PM થઈ ગઈ. :: ok
+read: Done earlier (no checklist) :: A PM date was already on the asset before the list was made. | सूची बनने से पहले ही एसेट में PM की तारीख थी। | યાદી બને તે પહેલાં જ એસેટમાં PM ની તારીખ હતી. :: mute
+read: Cancelled :: No PM is needed for this asset this quarter. | इस तिमाही इस एसेट की PM ज़रूरी नहीं। | આ ત્રિમાસિકમાં આ એસેટની PM જરૂરી નથી. :: mute
+shot: pm-todo :: The PM to do list. 1: the four cards, 2: All OK and Problem. | PM to do सूची। 1: चार कार्ड, 2: All OK और Problem। | PM to do યાદી. 1: ચાર કાર્ડ, 2: All OK અને Problem.
+want: You want to finish the PM of host-01. | आप host-01 की PM पूरी करना चाहते हैं। | તમે host-01 ની PM પૂરી કરવા માંગો છો.
+do: Type "host-01" in the search box. | खोज बॉक्स में "host-01" लिखें। | શોધ બૉક્સમાં "host-01" લખો. :: One row with the buttons *All OK* and *Problem*. | एक पंक्ति, बटन *All OK* और *Problem* के साथ। | એક પંક્તિ, બટન *All OK* અને *Problem* સાથે.
+do: Click *All OK*, read the points and click *Finish PM*. | *All OK* पर क्लिक करें, बिंदु पढ़ें और *Finish PM* पर क्लिक करें। | *All OK* પર ક્લિક કરો, મુદ્દા વાંચો અને *Finish PM* પર ક્લિક કરો. :: The message says that 1 PM is done. | संदेश बताता है कि 1 PM हो गई। | સંદેશ કહે છે કે 1 PM થઈ ગઈ.
+check: one less in the card *To do* and one more in *Done*. | कार्ड *To do* में एक कम और *Done* में एक अधिक। | કાર્ડ *To do* માં એક ઓછું અને *Done* માં એક વધુ.
+err: The PM date cannot be in the future. :: A later date was chosen. | आगे की तारीख चुनी गई। | આગળની તારીખ પસંદ થઈ. :: Choose today or an earlier day. | आज या पहले का दिन चुनें। | આજનો કે પહેલાંનો દિવસ પસંદ કરો.
+err: Say what is wrong. :: The text box in the problem window is empty. | समस्या विंडो का बॉक्स खाली है। | સમસ્યા વિન્ડોનું બૉક્સ ખાલી છે. :: Write what you found. | लिखें क्या मिला। | શું મળ્યું તે લખો.
+err: it needs a reading - open it and complete it one by one :: This asset, for example a UPS or server, needs a measured value. | इस एसेट में, जैसे UPS या सर्वर, मापा हुआ मान चाहिए। | આ એસેટમાં, જેમ કે UPS કે સર્વર, માપેલું મૂલ્ય જોઈએ. :: Click its status, enter the reading and finish it there. | उसकी स्थिति पर क्लिक करें, मान भरें और वहीं पूरा करें। | તેની સ્થિતિ પર ક્લિક કરો, મૂલ્ય ભરો અને ત્યાં પૂરું કરો.
+err: No PM list yet for this quarter. :: The list was not created. | सूची नहीं बनाई गई। | યાદી બનાવાઈ નથી. :: An administrator clicks *Create this quarter's list*. | एडमिनिस्ट्रेटर *Create this quarter's list* पर क्लिक करे। | એડમિનિસ્ટ્રેટર *Create this quarter's list* પર ક્લિક કરે.
+faq: Which months are a quarter? | तिमाही में कौन से महीने हैं? | ત્રિમાસિકમાં કયા મહિના છે? :: Financial-year quarters: April-June, July-September, October-December, January-March. | वित्तीय वर्ष की तिमाही: अप्रैल-जून, जुलाई-सितंबर, अक्टूबर-दिसंबर, जनवरी-मार्च। | નાણાકીય વર્ષના ત્રિમાસિક: એપ્રિલ-જૂન, જુલાઈ-સપ્ટેમ્બર, ઑક્ટોબર-ડિસેમ્બર, જાન્યુઆરી-માર્ચ.
+faq: Why are laptops not in the list? | सूची में लैपटॉप क्यों नहीं हैं? | યાદીમાં લૅપટૉપ કેમ નથી? :: PM is not tracked for laptops and for components. | लैपटॉप और कंपोनेंट की PM ट्रैक नहीं होती। | લૅપટૉપ અને કમ્પોનન્ટની PM ટ્રૅક થતી નથી.
+faq: Does somebody have to sign my PM? | क्या किसी को मेरी PM पर हस्ताक्षर करने हैं? | શું કોઈએ મારી PM પર સહી કરવાની છે? :: No. The sign-off step is switched off. Your click finishes the PM. | नहीं। हस्ताक्षर का चरण बंद है। आपके क्लिक से PM पूरी होती है। | ના. સહીનું પગલું બંધ છે. તમારા ક્લિકથી PM પૂરી થાય છે.
+faq: I clicked All OK by mistake. What now? | गलती से All OK दब गया। अब क्या? | ભૂલથી All OK દબાઈ ગયું. હવે શું? :: Ask an administrator to use *Reopen…* in the PM details. | एडमिनिस्ट्रेटर से PM details में *Reopen…* करने को कहें। | એડમિનિસ્ટ્રેટરને PM details માં *Reopen…* કરવા કહો.
+faq: Can I finish a PM of an old quarter? | क्या पुरानी तिमाही की PM पूरी कर सकते हैं? | શું જૂના ત્રિમાસિકની PM પૂરી કરી શકાય? :: No. Only the current quarter can be completed. | नहीं। केवल मौजूदा तिमाही की। | ના. ફક્ત હાલના ત્રિમાસિકની.
+rel: pm-details, pm-checks, pm-problems, dash-pm
+
+= pm-details ; pm ; pm/wo
+src: frontend/src/js/views/pm-wo.js, frontend/src/js/views/pm-wo-common.js, app/pmwo.py
+title: PM details | PM का विवरण (PM details) | PM ની વિગત (PM details)
+what: One PM of one asset: what to check, the result, the problems and the history. | एक एसेट की एक PM: क्या जाँचना है, परिणाम, समस्याएँ और इतिहास। | એક એસેટની એક PM: શું તપાસવું, પરિણામ, સમસ્યા અને ઇતિહાસ.
+who: The engineer of the asset and administrators. Another engineer gets a message that it is not theirs. | एसेट का इंजीनियर और एडमिनिस्ट्रेटर। दूसरे इंजीनियर को संदेश मिलता है कि यह उनका नहीं। | એસેટનો એન્જિનિયર અને એડમિનિસ્ટ્રેટર. બીજા એન્જિનિયરને સંદેશ મળે છે કે આ તેમનું નથી.
+where: Menu bar > *PM* > *PM to do* > click the status in a row. | मेन्यू बार > *PM* > *PM to do* > पंक्ति में स्थिति पर क्लिक। | મેનૂ બાર > *PM* > *PM to do* > પંક્તિમાં સ્થિતિ પર ક્લિક.
+step: Read the sentence at the top. It says what to do now. | ऊपर का वाक्य पढ़ें। वह बताता है कि अब क्या करना है। | ઉપરનું વાક્ય વાંચો. તે કહે છે કે હવે શું કરવું.
+step: Check each point. Enter a number where a reading is asked. | हर बिंदु जाँचें। जहाँ माप पूछा हो वहाँ संख्या भरें। | દરેક મુદ્દો તપાસો. જ્યાં માપ પૂછ્યું હોય ત્યાં સંખ્યા ભરો.
+step: Click *All OK…* or *Problem…*. | *All OK…* या *Problem…* पर क्लिक करें। | *All OK…* કે *Problem…* પર ક્લિક કરો.
+opt: PM to do :: Goes back to the list. | सूची पर लौटता है। | યાદી પર પાછા જાય છે. :: ~any :: ~open :: ~nil
+opt: All OK… + Problem… :: Finish this PM without or with a problem. | यह PM बिना समस्या या समस्या के साथ पूरी करें। | આ PM સમસ્યા વિના કે સમસ્યા સાથે પૂરી કરો. :: After the check. | जाँच के बाद। | તપાસ પછી. :: The PM date is saved on the asset. | PM की तारीख एसेट में सेव होती है। | PM ની તારીખ એસેટમાં સેવ થાય છે. :: ~sure
+opt: Reading box with N/A | माप का बॉक्स और N/A | માપનું બૉક્સ અને N/A :: Takes a measured value, for example a temperature. It may stay empty if you did not measure. | मापा हुआ मान लेता है, जैसे तापमान। माप न लिया हो तो खाली रख सकते हैं। | માપેલું મૂલ્ય લે છે, જેમ કે તાપમાન. માપ ન લીધું હોય તો ખાલી રાખી શકાય. :: For servers and UPS. | सर्वर और UPS के लिए। | સર્વર અને UPS માટે. :: ~field :: A value outside the limits asks for a note. | सीमा से बाहर का मान नोट माँगता है। | મર્યાદા બહારનું મૂલ્ય નોંધ માંગે છે.
+opt: Remarks :: A free note on this PM. | इस PM पर नोट। | આ PM પર નોંધ. :: If needed. | ज़रूरत हो तो। | જરૂર હોય તો. :: Saved when you finish. | पूरा करने पर सेव होता है। | પૂરું કરો ત્યારે સેવ થાય છે. :: ~nil
+opt: Link call :: Connects a problem with a call (SR ID). | समस्या को कॉल (SR ID) से जोड़ता है। | સમસ્યાને કૉલ (SR ID) સાથે જોડે છે. :: After the call is in the call tracker. | कॉल ट्रैकर में आने के बाद। | કૉલ ટ્રૅકરમાં આવ્યા પછી. :: ~save :: ~nil
+opt: Solved… + Mark as solved :: Closes a problem. You write what was done. | समस्या बंद करता है। आप लिखते हैं क्या किया। | સમસ્યા બંધ કરે છે. તમે શું કર્યું તે લખો છો. :: When it is repaired. | जब ठीक हो जाए। | જ્યારે રિપેર થાય. :: ~save :: A note is required. | नोट ज़रूरी है। | નોંધ જરૂરી છે.
+opt: Raise severity :: Makes a problem more serious, one level at a time. | समस्या की गंभीरता एक स्तर बढ़ाता है। | સમસ્યાની ગંભીરતા એક સ્તર વધારે છે. :: When it is worse than it looked. | जब वह ज़्यादा गंभीर हो। | જ્યારે તે વધુ ગંભીર હોય. :: ~save :: ~admin
+opt: Reopen… :: Puts a finished PM back on the list. The PM date is removed from the asset. | पूरी PM को सूची में वापस रखता है। एसेट से PM की तारीख हटती है। | પૂરી PM ને યાદીમાં પાછી મૂકે છે. એસેટમાંથી PM ની તારીખ નીકળી જાય છે. :: After a mistake. | गलती के बाद। | ભૂલ પછી. :: ~save :: ~admin
+opt: PM not needed… :: Cancels this PM with a reason. | कारण देकर यह PM रद्द करता है। | કારણ આપીને આ PM રદ કરે છે. :: The asset was retired or replaced. | एसेट हटा दिया या बदल दिया गया। | એસેટ નિવૃત્ત કે બદલાયેલું છે. :: ~save :: ~admin
+read: What to check :: The points for this class of asset. Red *Critical* points matter most. | इस श्रेणी के बिंदु। लाल *Critical* सबसे ज़रूरी। | આ વર્ગના મુદ્દા. લાલ *Critical* સૌથી મહત્ત્વના.
+read: Result :: Who did the PM and when. | PM किसने और कब की। | PM કોણે અને ક્યારે કરી.
+read: Problems found :: Columns *Severity*, *Problem*, *Call* and *Status*. | कॉलम *Severity*, *Problem*, *Call* और *Status*। | કૉલમ *Severity*, *Problem*, *Call* અને *Status*.
+read: History + Earlier PM on this asset :: What happened to this PM, and the PM of earlier quarters. | इस PM में क्या हुआ, और पिछली तिमाहियों की PM। | આ PM માં શું થયું, અને અગાઉના ત્રિમાસિકની PM.
+read: Due + Cover + Used by :: The last day for this PM, the cover of the asset and its user. | इस PM का आखिरी दिन, एसेट का कवर और यूज़र। | આ PM નો છેલ્લો દિવસ, એસેટનું કવર અને યુઝર.
+shot: pm-details :: The details of one PM. 1: what to check, 2: All OK and Problem. | एक PM का विवरण। 1: क्या जाँचें, 2: All OK और Problem। | એક PM ની વિગત. 1: શું તપાસવું, 2: All OK અને Problem.
+want: You want to record a weak UPS battery. | आप UPS की कमज़ोर बैटरी दर्ज करना चाहते हैं। | તમે UPS ની નબળી બૅટરી નોંધવા માંગો છો.
+do: Open the PM of ups-01, enter load 45 and voltage 230. | ups-01 की PM खोलें, लोड 45 और वोल्टेज 230 भरें। | ups-01 ની PM ખોલો, લોડ 45 અને વોલ્ટેજ 230 ભરો. :: Both values are inside the limits. | दोनों मान सीमा में हैं। | બંને મૂલ્ય મર્યાદામાં છે.
+do: Click *Problem…*, write "Battery weak" and click *Save problem*. | *Problem…* पर क्लिक करें, "Battery weak" लिखें और *Save problem* पर क्लिक करें। | *Problem…* પર ક્લિક કરો, "Battery weak" લખો અને *Save problem* પર ક્લિક કરો. :: The problem is listed under *Problems found*. | समस्या *Problems found* में दिखती है। | સમસ્યા *Problems found* માં દેખાય છે.
+check: the status *Finished* and one open problem. | स्थिति *Finished* और एक खुली समस्या। | સ્થિતિ *Finished* અને એક ખુલ્લી સમસ્યા.
+err: That work order belongs to another engineer. :: The asset is assigned to someone else. | एसेट किसी और को सौंपा है। | એસેટ બીજા કોઈને સોંપાયેલું છે. :: Ask an administrator to assign it to you. | एडमिनिस्ट्रेटर से अपने नाम करवाएँ। | એડમિનિસ્ટ્રેટર પાસે તમારા નામે કરાવો.
+err: No call with SR ID {} is in the call tracker yet. :: The call was not raised or not imported yet. | कॉल दर्ज या इम्पोर्ट नहीं हुई। | કૉલ નોંધાયો કે ઇમ્પોર્ટ થયો નથી. :: Raise it with CIPL first. Link it when it is in the Calls register. | पहले CIPL में दर्ज करें। Calls रजिस्टर में आने पर जोड़ें। | પહેલાં CIPL માં નોંધો. Calls રજિસ્ટરમાં આવે ત્યારે જોડો.
+err: Say what was done to resolve it. :: The note in the solved window is empty. | विंडो में नोट खाली है। | વિન્ડોમાં નોંધ ખાલી છે. :: Write what was repaired. | लिखें क्या ठीक किया। | શું રિપેર કર્યું તે લખો.
+err: Work of an earlier quarter cannot be reopened. :: The quarter is already closed. | तिमाही बंद हो चुकी है। | ત્રિમાસિક બંધ થઈ ગયું છે. :: Do the PM in the current quarter. | मौजूदा तिमाही में PM करें। | હાલના ત્રિમાસિકમાં PM કરો.
+rel: pm-todo, pm-checks, pm-problems, reg-calls
+
+= pm-checks ; pm ; pm/checklists
+src: frontend/src/js/views/pm-checklists.js, app/pmwo.py
+title: What to check | क्या जाँचें (What to check) | શું તપાસવું (What to check)
+what: The check points for every class of asset. Read them before your visit. | हर श्रेणी के एसेट के जाँच बिंदु। जाने से पहले पढ़ें। | દરેક વર્ગના એસેટના તપાસ મુદ્દા. જતા પહેલાં વાંચો.
+who: Everyone can read. Nobody can change the points in the portal. | सभी पढ़ सकते हैं। पोर्टल में कोई बदल नहीं सकता। | બધા વાંચી શકે છે. પોર્ટલમાં કોઈ બદલી શકતું નથી.
+where: Menu bar > *PM* > *PM to do* > *What to check*. | मेन्यू बार > *PM* > *PM to do* > *What to check*। | મેનૂ બાર > *PM* > *PM to do* > *What to check*.
+step: Find the table of your asset class. | अपने एसेट की श्रेणी की तालिका खोजें। | તમારા એસેટના વર્ગનું કોષ્ટક શોધો.
+step: Read the tasks from top to bottom. | कामों को ऊपर से नीचे पढ़ें। | કામ ઉપરથી નીચે વાંચો.
+opt: PM to do :: Goes back to the list. | सूची पर लौटता है। | યાદી પર પાછા જાય છે. :: ~any :: ~open :: ~nil
+read: Rules :: The box at the top says how a PM is finished. In the tables it says if a task is *Mandatory* or *Optional*, *Critical*, or needs a reading. | ऊपर का बॉक्स बताता है कि PM कैसे पूरी होती है। तालिका में बताता है कि काम *Mandatory* या *Optional*, *Critical* है, या माप चाहिए। | ઉપરનું બૉક્સ કહે છે કે PM કેવી રીતે પૂરી થાય. કોષ્ટકમાં કહે છે કે કામ *Mandatory* કે *Optional*, *Critical* છે, કે માપ જોઈએ.
+read: Task :: What to look at or do. | क्या देखना या करना है। | શું જોવું કે કરવું.
+read: How often :: *Every quarter*, every second quarter, or *Once a year*. A task that is not due this quarter is not in your list. | *Every quarter*, हर दूसरी तिमाही, या *Once a year*। जो काम इस तिमाही का नहीं, वह सूची में नहीं आता। | *Every quarter*, દર બીજા ત્રિમાસિકે, કે *Once a year*. જે કામ આ ત્રિમાસિકનું નથી તે યાદીમાં આવતું નથી.
+src: app/pmwo.py, frontend/src/js/views/pm-checklists.js
+read: Limits for readings | माप की सीमाएँ | માપની મર્યાદા :: Server air inlet 10 to 35 °C, UPS load 0 to 80 %, UPS output 210 to 240 V. Outside these limits the point counts as failed. | सर्वर की हवा 10 से 35 °C, UPS लोड 0 से 80 %, UPS आउटपुट 210 से 240 V। इससे बाहर हो तो बिंदु असफल माना जाता है। | સર્વરની હવા 10 થી 35 °C, UPS લોડ 0 થી 80 %, UPS આઉટપુટ 210 થી 240 V. આની બહાર હોય તો મુદ્દો નિષ્ફળ ગણાય છે. :: bad
+shot: pm-checks :: The check points. 1: the rules, 2: one table for each class. | जाँच के बिंदु। 1: नियम, 2: हर श्रेणी की तालिका। | તપાસના મુદ્દા. 1: નિયમો, 2: દરેક વર્ગનું કોષ્ટક.
+want: You want to prepare for a UPS visit. | आप UPS की जाँच की तैयारी करना चाहते हैं। | તમે UPS ની તપાસની તૈયારી કરવા માંગો છો.
+do: Open the page and find the UPS table. | पेज खोलें और UPS की तालिका खोजें। | પેજ ખોલો અને UPS નું કોષ્ટક શોધો. :: A list of numbered tasks. | कामों की क्रमांकित सूची। | ક્રમ સાથેની કામની યાદી.
+do: Look for tasks with a reading. | माप वाले काम देखें। | માપવાળાં કામ જુઓ. :: Load and output voltage have limits. | लोड और आउटपुट वोल्टेज की सीमा है। | લોડ અને આઉટપુટ વોલ્ટેજની મર્યાદા છે.
+check: the two readings you must take with a meter. | दो माप जो आपको मीटर से लेने हैं। | બે માપ જે તમારે મીટરથી લેવાનાં છે.
+err: No checklist is defined for this class of asset. :: There is no table for this class. | इस श्रेणी की तालिका नहीं है। | આ વર્ગનું કોષ્ટક નથી. :: Do a general check and finish the PM. | सामान्य जाँच करें और PM पूरी करें। | સામાન્ય તપાસ કરો અને PM પૂરી કરો.
+err: A point here is missing in my PM. | यहाँ का एक बिंदु मेरी PM में नहीं है। | અહીંનો એક મુદ્દો મારી PM માં નથી. :: It is not due this quarter. | वह इस तिमाही का नहीं है। | તે આ ત્રિમાસિકનો નથી. :: Look at *How often*. | *How often* देखें। | *How often* જુઓ.
+err: I want to change a point. | मैं एक बिंदु बदलना चाहता/चाहती हूँ। | મારે એક મુદ્દો બદલવો છે. :: The page is read-only. | पेज केवल पढ़ने के लिए है। | પેજ ફક્ત વાંચવા માટે છે. :: Tell the administrator. It needs a change in the portal itself. | एडमिनिस्ट्रेटर को बताएँ। इसके लिए पोर्टल बदलना होगा। | એડમિનિસ્ટ્રેટરને કહો. તે માટે પોર્ટલ બદલવું પડે.
+rel: pm-todo, pm-details
+
+= pm-problems ; pm ; pm/findings
+src: frontend/src/js/views/pm-findings.js, frontend/src/js/views/pm-wo-common.js, app/pmwo.py
+title: Problems to fix | ठीक करने की समस्याएँ (Problems to fix) | સુધારવાની સમસ્યાઓ (Problems to fix)
+what: All problems found during PM that still need work. | PM में मिली सभी समस्याएँ जिन पर काम बाकी है। | PM માં મળેલી બધી સમસ્યા જેના પર કામ બાકી છે.
+who: Everyone. An engineer sees own problems, an administrator sees all. | सभी। इंजीनियर अपनी, एडमिनिस्ट्रेटर सभी देखता है। | બધા. એન્જિનિયર પોતાની, એડમિનિસ્ટ્રેટર બધી જુએ છે.
+where: Menu bar > *PM* > *Problems to fix*. | मेन्यू बार > *PM* > *Problems to fix*। | મેનૂ બાર > *PM* > *Problems to fix*.
+step: Start with *Critical*, then *Major*. | पहले *Critical*, फिर *Major* करें। | પહેલાં *Critical*, પછી *Major* કરો.
+step: If it says *Call needed*, log the call with CIPL. Then click *Link call*. | *Call needed* लिखा हो तो CIPL में कॉल दर्ज करें। फिर *Link call* पर क्लिक करें। | *Call needed* લખ્યું હોય તો CIPL માં કૉલ નોંધો. પછી *Link call* પર ક્લિક કરો.
+step: When it is repaired, click *Solved…*. | ठीक होने पर *Solved…* पर क्लिक करें। | રિપેર થાય ત્યારે *Solved…* પર ક્લિક કરો.
+opt: Open + Solved + All :: The status box at the top. | ऊपर का स्थिति बॉक्स। | ઉપરનું સ્થિતિ બૉક્સ. :: ~any :: ~view :: ~nil
+opt: Link call + SR ID :: Connects the problem with a call by its SR ID. | SR ID से समस्या को कॉल से जोड़ता है। | SR ID થી સમસ્યાને કૉલ સાથે જોડે છે. :: When the call is in the Calls register. | जब कॉल Calls रजिस्टर में हो। | જ્યારે કૉલ Calls રજિસ્ટરમાં હોય. :: ~save :: ~nil
+opt: Solved… + What was done + Mark as solved :: Closes the problem with a note. | नोट के साथ समस्या बंद करता है। | નોંધ સાથે સમસ્યા બંધ કરે છે. :: After the repair. | मरम्मत के बाद। | રિપેર પછી. :: ~save :: ~nil
+opt: Raise severity :: Changes *Minor* to *Major*, or *Major* to *Critical*. | *Minor* को *Major*, या *Major* को *Critical* करता है। | *Minor* ને *Major*, કે *Major* ને *Critical* કરે છે. :: When it got worse. | जब हालत बिगड़े। | જ્યારે સ્થિતિ બગડે. :: ~save :: ~admin
+opt: PM to do :: Goes to the PM list. | PM की सूची पर जाता है। | PM ની યાદી પર જાય છે. :: ~any :: ~open :: ~nil
+read: Open + Need a call :: Open problems, and those that need a call but have no SR ID yet. | खुली समस्याएँ, और वे जिन्हें कॉल चाहिए पर SR ID नहीं है। | ખુલ્લી સમસ્યા, અને જેને કૉલ જોઈએ પણ SR ID નથી. :: warn
+read: Critical :: The most serious. Act today. | सबसे गंभीर। आज ही करें। | સૌથી ગંભીર. આજે જ કરો. :: bad
+read: Major :: Serious. Plan it soon. | गंभीर। जल्दी करें। | ગંભીર. જલ્દી કરો. :: warn
+read: Minor :: Small. Do it with the next visit. | छोटी। अगली बार करें। | નાની. આગલી મુલાકાતે કરો. :: mute
+read: Call needed :: This problem needs a call with CIPL. | इस समस्या के लिए CIPL में कॉल चाहिए। | આ સમસ્યા માટે CIPL માં કૉલ જોઈએ. :: warn
+read: Solved :: The problem is closed. | समस्या बंद है। | સમસ્યા બંધ છે. :: ok
+read: Severity + Asset + Problem + Engineer + Call + Status :: The columns: how serious, which asset and PM, what was found, who is responsible, the SR ID and the state. | कॉलम: कितनी गंभीर, कौन सा एसेट और PM, क्या मिला, कौन ज़िम्मेदार, SR ID और स्थिति। | કૉલમ: કેટલી ગંભીર, કયું એસેટ અને PM, શું મળ્યું, કોણ જવાબદાર, SR ID અને સ્થિતિ.
+shot: pm-problems :: The problems list. 1: key figures, 2: Link call and Solved. | समस्याओं की सूची। 1: मुख्य आँकड़े, 2: Link call और Solved। | સમસ્યાની યાદી. 1: મુખ્ય આંકડા, 2: Link call અને Solved.
+want: You want to close the problem "Battery weak". | आप "Battery weak" समस्या बंद करना चाहते हैं। | તમે "Battery weak" સમસ્યા બંધ કરવા માંગો છો.
+do: Click *Link call* and enter SR-DEMO-01. | *Link call* पर क्लिक करें और SR-DEMO-01 भरें। | *Link call* પર ક્લિક કરો અને SR-DEMO-01 ભરો. :: The SR ID stands in the column *Call*. | SR ID कॉलम *Call* में है। | SR ID કૉલમ *Call* માં છે.
+do: After the new battery, click *Solved…*, write "Battery replaced" and click *Mark as solved*. | नई बैटरी के बाद *Solved…* पर क्लिक करें, "Battery replaced" लिखें और *Mark as solved* पर क्लिक करें। | નવી બૅટરી પછી *Solved…* પર ક્લિક કરો, "Battery replaced" લખો અને *Mark as solved* પર ક્લિક કરો. :: The row leaves the open list. | पंक्ति खुली सूची से हट जाती है। | પંક્તિ ખુલ્લી યાદીમાંથી નીકળી જાય છે.
+check: the problem under *Solved*, with your note. | *Solved* में समस्या, आपके नोट के साथ। | *Solved* માં સમસ્યા, તમારી નોંધ સાથે.
+err: Report a problem for one asset at a time. :: Several assets were ticked. | कई एसेट चुने थे। | ઘણા એસેટ પસંદ કર્યા હતા. :: Record each problem on its own asset. | हर समस्या उसके एसेट पर दर्ज करें। | દરેક સમસ્યા તેના એસેટ પર નોંધો.
+err: Only an administrator can lower a finding's severity. :: You tried to make it less serious. | आपने गंभीरता घटाने की कोशिश की। | તમે ગંભીરતા ઘટાડવાનો પ્રયત્ન કર્યો. :: Ask the administrator. | एडमिनिस्ट्रेटर से कहें। | એડમિનિસ્ટ્રેટરને કહો.
+err: This finding is closed. :: Somebody solved it already. | किसी ने पहले ही हल कर दिया। | કોઈએ પહેલેથી ઉકેલી દીધી. :: Load the page again. | पेज फिर खोलें। | પેજ ફરી ખોલો.
+rel: pm-todo, pm-details, reg-calls
+
+= pm-history ; pm ; pm/history
+src: frontend/src/js/views/pm-history.js, app/pm.py
+title: Past quarters | पिछली तिमाहियाँ (Past quarters) | ગયા ત્રિમાસિક (Past quarters)
+what: The PM results of earlier quarters, exactly as they were when the quarter was closed. Use it for reviews and audits. | पिछली तिमाहियों की PM, ठीक वैसी जैसी बंद करते समय थी। समीक्षा और ऑडिट के लिए। | ગયા ત્રિમાસિકની PM, બંધ કરતી વખતે હતી તેવી જ. સમીક્ષા અને ઑડિટ માટે.
+who: Everyone. A User sees own assets only. | सभी। User केवल अपने एसेट देखता है। | બધા. User ફક્ત પોતાના એસેટ જુએ છે.
+where: Menu bar > *PM* > *Past quarters*. | मेन्यू बार > *PM* > *Past quarters*। | મેનૂ બાર > *PM* > *Past quarters*.
+step: Click a quarter in the first table. | पहली तालिका में तिमाही पर क्लिक करें। | પહેલા કોષ્ટકમાં ત્રિમાસિક પર ક્લિક કરો.
+step: Use the filters to look at one status or one asset. | एक स्थिति या एसेट देखने के लिए फ़िल्टर लगाएँ। | એક સ્થિતિ કે એસેટ જોવા ફિલ્ટર લગાવો.
+step: Use *Download / share* for a file. | फ़ाइल के लिए *Download / share* का उपयोग करें। | ફાઇલ માટે *Download / share* વાપરો.
+opt: Snapshot :: Chooses the day of the picture. A quarter has several snapshots. | किस दिन का चित्र देखना है। एक तिमाही के कई स्नैपशॉट होते हैं। | કયા દિવસનું ચિત્ર જોવું. એક ત્રિમાસિકના ઘણા સ્નૅપશૉટ હોય છે. :: To see an earlier day. | पहले का दिन देखने के लिए। | પહેલાંનો દિવસ જોવા માટે. :: ~view :: ~nil
+opt: Every status + Search this quarter :: Filter by PM state, or search asset, engineer, place or signer. | PM की स्थिति से फ़िल्टर, या एसेट, इंजीनियर, स्थान, हस्ताक्षर करने वाले से खोज। | PM ની સ્થિતિથી ફિલ્ટર, કે એસેટ, એન્જિનિયર, સ્થળ, સહી કરનારથી શોધ. :: ~long :: ~view :: The file contains only the filtered rows. | फ़ाइल में केवल फ़िल्टर की पंक्तियाँ होती हैं। | ફાઇલમાં ફક્ત ફિલ્ટરની પંક્તિ હોય છે.
+opt: Dashboard :: Goes to the PM dashboard. | PM डैशबोर्ड पर जाता है। | PM ડૅશબોર્ડ પર જાય છે. :: ~any :: ~open :: ~nil
+src: frontend/src/js/ui/share.js
+opt: Download / share + PDF document + Excel workbook + CSV (plain text) :: Saves the chosen quarter as a file. | चुनी तिमाही को फ़ाइल में देता है। | પસંદ કરેલું ત્રિમાસિક ફાઇલમાં આપે છે. :: For an audit. | ऑडिट के लिए। | ઑડિટ માટે. :: ~file :: ~nil
+src: frontend/src/js/views/pm-history.js, app/pm.py
+read: Quarter + Period + Closed :: The quarter, its first and last day, and when and by whom it was closed. | तिमाही, पहला और आखिरी दिन, और कब किसने बंद की। | ત્રિમાસિક, પહેલો અને છેલ્લો દિવસ, અને ક્યારે કોણે બંધ કર્યું.
+read: In scope :: Assets that needed PM. | जिन एसेट की PM होनी थी। | જે એસેટની PM થવાની હતી.
+read: Completed :: PM done inside the quarter. | तिमाही के अंदर हुई PM। | ત્રિમાસિકની અંદર થયેલી PM. :: ok
+read: Completed late :: The last PM was before that quarter. | पिछली PM उस तिमाही से पहले थी। | છેલ્લી PM એ ત્રિમાસિક પહેલાં હતી. :: warn
+read: Scheduled (not done) :: PM was not done. | PM नहीं हुई। | PM થઈ નથી. :: bad
+read: Done % :: Completed, divided by in scope. | हुई PM, कुल से भाग। | થયેલી PM, કુલ વડે ભાગ.
+read: By engineer + By asset class + Scheduled, not done - by location :: The same figures for each engineer, class and place. | वही आँकड़े हर इंजीनियर, श्रेणी और स्थान के लिए। | એ જ આંકડા દરેક એન્જિનિયર, વર્ગ અને સ્થળ માટે.
+read: PM recorded in the portal this quarter :: Columns *Asset*, *Date*, *Done by*, *Signed by* and *Recorded by*. PM dates from an import are not here. | कॉलम *Asset*, *Date*, *Done by*, *Signed by* और *Recorded by*। इम्पोर्ट की तारीखें यहाँ नहीं हैं। | કૉલમ *Asset*, *Date*, *Done by*, *Signed by* અને *Recorded by*. ઇમ્પોર્ટની તારીખ અહીં નથી.
+read: Asset + Class + Engineer + Location + PM status + PM date + Done by + Signed by :: The asset list of the quarter. | तिमाही की एसेट सूची। | ત્રિમાસિકની એસેટ યાદી.
+shot: pm-history :: Past quarters. 1: closed quarters, 2: filters. | पिछली तिमाहियाँ। 1: बंद तिमाहियाँ, 2: फ़िल्टर। | ગયા ત્રિમાસિક. 1: બંધ ત્રિમાસિક, 2: ફિલ્ટર.
+want: You want a file of all PM not done last quarter. | आप पिछली तिमाही में न हुई PM की फ़ाइल चाहते हैं। | તમને ગયા ત્રિમાસિકમાં ન થયેલી PM ની ફાઇલ જોઈએ છે.
+do: Click the newest quarter. Read *In scope* 10, *Completed* 8, *Scheduled (not done)* 2. | सबसे नई तिमाही पर क्लिक करें। *In scope* 10, *Completed* 8, *Scheduled (not done)* 2 पढ़ें। | સૌથી નવા ત્રિમાસિક પર ક્લિક કરો. *In scope* 10, *Completed* 8, *Scheduled (not done)* 2 વાંચો. :: 8 + 2 makes 10, so the totals agree. *Done %* is 80. | 8 + 2 = 10, जोड़ सही है। *Done %* 80 है। | 8 + 2 = 10, સરવાળો બરાબર છે. *Done %* 80 છે.
+do: Choose *Scheduled (not done)* in the status box, then *Download / share* > *Excel workbook*. | स्थिति बॉक्स में *Scheduled (not done)* चुनें, फिर *Download / share* > *Excel workbook*। | સ્થિતિ બૉક્સમાં *Scheduled (not done)* પસંદ કરો, પછી *Download / share* > *Excel workbook*. :: A file is downloaded. | फ़ाइल डाउनलोड होती है। | ફાઇલ ડાઉનલોડ થાય છે.
+check: 2 rows in the file, the same as on the screen. | फ़ाइल में 2 पंक्तियाँ, स्क्रीन जितनी ही। | ફાઇલમાં 2 પંક્તિ, સ્ક્રીન જેટલી જ.
+err: No quarter has been closed yet. :: The page fills after the first quarter is closed. | पहली तिमाही बंद होने के बाद पेज भरता है। | પહેલું ત્રિમાસિક બંધ થયા પછી પેજ ભરાય છે. :: Use the PM dashboard for the current quarter. | मौजूदा तिमाही के लिए PM डैशबोर्ड देखें। | હાલના ત્રિમાસિક માટે PM ડૅશબોર્ડ જુઓ.
+err: No asset matches these filters. :: The filters are too narrow. | फ़िल्टर बहुत सीमित हैं। | ફિલ્ટર બહુ મર્યાદિત છે. :: Choose *Every status* and clear the search. | *Every status* चुनें और खोज खाली करें। | *Every status* પસંદ કરો અને શોધ ખાલી કરો.
+err: A date I corrected today does not change here. | आज सुधारी तारीख यहाँ नहीं बदलती। | આજે સુધારેલી તારીખ અહીં બદલાતી નથી. :: A snapshot is frozen on purpose. | स्नैपशॉट जानबूझकर स्थिर रहता है। | સ્નૅપશૉટ જાણીને સ્થિર રહે છે. :: This is correct. The live record is in the Assets register. | यह सही है। ताज़ा रिकॉर्ड Assets रजिस्टर में है। | આ બરાબર છે. તાજો રેકોર્ડ Assets રજિસ્ટરમાં છે.
+rel: dash-pm, pm-close, downloads
+
+= pm-close ; pm ; pm/cycles
+src: frontend/src/js/views/pm-cycles.js, app/pm.py
+title: Close quarter | तिमाही बंद करना (Close quarter) | ત્રિમાસિક બંધ કરવું (Close quarter)
+what: Ends the PM quarter, keeps its result, and starts the next one. Do it once, right after the last day of the quarter. | PM की तिमाही समाप्त करता है, परिणाम रखता है और अगली शुरू करता है। तिमाही के आखिरी दिन के बाद एक बार करें। | PM નું ત્રિમાસિક પૂરું કરે છે, પરિણામ રાખે છે અને આગલું શરૂ કરે છે. ત્રિમાસિકના છેલ્લા દિવસ પછી એક વાર કરો.
+who: Administrators and Users with extended access. Others do not see the menu item. | एडमिनिस्ट्रेटर और Extended access वाले User। दूसरों को मेन्यू नहीं दिखता। | એડમિનિસ્ટ્રેટર અને Extended access વાળા User. બીજાને મેનૂ દેખાતું નથી.
+where: Menu bar > *PM* > *Close quarter*. | मेन्यू बार > *PM* > *Close quarter*। | મેનૂ બાર > *PM* > *Close quarter*.
+step: Check on the PM dashboard that all finished work is recorded. | PM डैशबोर्ड पर देखें कि सब काम दर्ज है। | PM ડૅશબોર્ડ પર જુઓ કે બધું કામ નોંધાયું છે.
+step: Click the button *Close … and open …*. | *Close … and open …* बटन पर क्लिक करें। | *Close … and open …* બટન પર ક્લિક કરો.
+step: Read the numbers in the window. | विंडो की संख्याएँ पढ़ें। | વિન્ડોની સંખ્યા વાંચો.
+step: Type ROLL OVER and click *Close quarter*. | ROLL OVER लिखें और *Close quarter* पर क्लिक करें। | ROLL OVER લખો અને *Close quarter* પર ક્લિક કરો.
+opt: Capture snapshot now :: Stores a picture of the PM state of today. | आज की PM स्थिति का चित्र रखता है। | આજની PM સ્થિતિનું ચિત્ર રાખે છે. :: Before a big change. | बड़े बदलाव से पहले। | મોટા ફેરફાર પહેલાં. :: A new line under *Snapshots*. | *Snapshots* में नई पंक्ति। | *Snapshots* માં નવી લાઇન. :: One is also made every Monday, after each asset import and at closing. | हर सोमवार, हर एसेट इम्पोर्ट के बाद और बंद करते समय भी बनता है। | દર સોમવારે, દરેક એસેટ ઇમ્પોર્ટ પછી અને બંધ કરતી વખતે પણ બને છે.
+opt: Close {} and open {} :: Closes the quarter for all assets. | सभी एसेट के लिए तिमाही बंद करता है। | બધા એસેટ માટે ત્રિમાસિક બંધ કરે છે. :: After the last day of the quarter. | तिमाही के आखिरी दिन के बाद। | ત્રિમાસિકના છેલ્લા દિવસ પછી. :: PM date, done by and signed by are cleared on every asset. The old values stay in the snapshot and change log. | हर एसेट पर PM की तारीख, करने वाला और हस्ताक्षर खाली होते हैं। पुराने मान स्नैपशॉट और बदलाव लॉग में रहते हैं। | દરેક એસેટ પર PM ની તારીખ, કરનાર અને સહી ખાલી થાય છે. જૂનાં મૂલ્ય સ્નૅપશૉટ અને ફેરફાર લૉગમાં રહે છે. :: A safety backup is made first. | पहले सुरक्षा बैकअप बनता है। | પહેલાં સુરક્ષા બૅકઅપ બને છે.
+opt: Type ROLL OVER to confirm :: Stops an accidental click. | गलती से क्लिक होने से बचाता है। | ભૂલથી ક્લિક થતાં બચાવે છે. :: In the window. | विंडो में। | વિન્ડોમાં. :: ~field :: ~must
+opt: The quarter has not ended {} cut over early :: Allows closing before the last day. | आखिरी दिन से पहले बंद करने देता है। | છેલ્લા દિવસ પહેલાં બંધ કરવા દે છે. :: Only with a good reason. | केवल ठोस कारण से। | ફક્ત યોગ્ય કારણથી. :: ~field :: PM still pending will count as not done. | बाकी PM "नहीं हुई" गिनी जाएगी। | બાકી PM "થઈ નથી" ગણાશે.
+opt: Dashboard :: Goes to the PM dashboard. | PM डैशबोर्ड पर जाता है। | PM ડૅશબોર્ડ પર જાય છે. :: ~any :: ~open :: ~nil
+read: This quarter :: Name, start, end, and the day of the kick-off e-mail (40 days after the start). | नाम, शुरू, अंत, और शुरुआती ई-मेल का दिन (शुरू से 40 दिन बाद)। | નામ, શરૂઆત, અંત, અને શરૂઆતના ઈ-મેલનો દિવસ (શરૂથી 40 દિવસ પછી).
+read: Cycles :: All quarters. Columns *Quarter*, *Starts*, *Ends*, *Kick-off*, *Kick-off e-mail* (sent when) and *Status*. | सभी तिमाहियाँ। कॉलम *Quarter*, *Starts*, *Ends*, *Kick-off*, *Kick-off e-mail* (कब गई) और *Status*। | બધા ત્રિમાસિક. કૉલમ *Quarter*, *Starts*, *Ends*, *Kick-off*, *Kick-off e-mail* (ક્યારે ગયો) અને *Status*.
+read: Open :: The quarter that runs now. | अभी चल रही तिमाही। | હાલ ચાલતું ત્રિમાસિક. :: info
+read: Closed :: The quarter is finished. | तिमाही पूरी हुई। | ત્રિમાસિક પૂરું થયું. :: mute
+read: Snapshots :: Columns *Quarter*, *As of* and *Assets*. | कॉलम *Quarter*, *As of* और *Assets*। | કૉલમ *Quarter*, *As of* અને *Assets*.
+read: Assets affected + PM recorded this quarter + Still pending :: Numbers in the window. Pending PM will stay "not done" in the history. | विंडो की संख्याएँ। बाकी PM इतिहास में "नहीं हुई" रहेगी। | વિન્ડોની સંખ્યા. બાકી PM ઇતિહાસમાં "થઈ નથી" રહેશે.
+shot: pm-close :: Close quarter. 1: this quarter, 2: the closing button. | तिमाही बंद करना। 1: यह तिमाही, 2: बंद करने का बटन। | ત્રિમાસિક બંધ કરવું. 1: આ ત્રિમાસિક, 2: બંધ કરવાનું બટન.
+want: You want to start the new quarter. | आप नई तिमाही शुरू करना चाहते हैं। | તમે નવું ત્રિમાસિક શરૂ કરવા માંગો છો.
+do: Click *Close … and open …* and read *Still pending* 2. | *Close … and open …* पर क्लिक करें और *Still pending* 2 पढ़ें। | *Close … and open …* પર ક્લિક કરો અને *Still pending* 2 વાંચો. :: Two assets will count as not done. | दो एसेट "नहीं हुई" गिने जाएँगे। | બે એસેટ "થઈ નથી" ગણાશે.
+do: Type ROLL OVER and click *Close quarter*. | ROLL OVER लिखें और *Close quarter* पर क्लिक करें। | ROLL OVER લખો અને *Close quarter* પર ક્લિક કરો. :: A message names the closed and the opened quarter. | संदेश बंद और नई तिमाही बताता है। | સંદેશ બંધ અને નવું ત્રિમાસિક કહે છે.
+check: the old quarter in *Past quarters*, and all PM open again. | पुरानी तिमाही *Past quarters* में, और सभी PM फिर बाकी। | જૂનું ત્રિમાસિક *Past quarters* માં, અને બધી PM ફરી બાકી.
+err: The quarter is not closed although its last day has passed. | आखिरी दिन निकल गया पर तिमाही बंद नहीं है। | છેલ્લો દિવસ ગયો પણ ત્રિમાસિક બંધ નથી. :: The portal never closes it by itself. | पोर्टल खुद कभी बंद नहीं करता। | પોર્ટલ પોતે ક્યારેય બંધ કરતું નથી. :: Close it here. Administrators also get a daily e-mail if that rule is on. | यहाँ बंद करें। नियम चालू हो तो एडमिनिस्ट्रेटर को रोज़ ई-मेल भी जाती है। | અહીં બંધ કરો. નિયમ ચાલુ હોય તો એડમિનિસ્ટ્રેટરને રોજ ઈ-મેલ પણ જાય છે.
+err: The closing is refused. | बंद नहीं होता। | બંધ થતું નથી. :: ROLL OVER was not typed, or the quarter has not ended. | ROLL OVER नहीं लिखा, या तिमाही समाप्त नहीं हुई। | ROLL OVER લખ્યું નથી, કે ત્રિમાસિક પૂરું થયું નથી. :: Type the words. Tick the early choice only if you mean it. | शब्द लिखें। जल्दी वाला विकल्प तभी चुनें जब ज़रूरी हो। | શબ્દો લખો. વહેલાનો વિકલ્પ જરૂર હોય તો જ પસંદ કરો.
+err: I closed the quarter by mistake. | गलती से तिमाही बंद हो गई। | ભૂલથી ત્રિમાસિક બંધ થઈ ગયું. :: There is no undo button. | वापस करने का बटन नहीं है। | પાછું કરવાનું બટન નથી. :: Stop working and restore the safety backup. See Backup and restore. | काम रोकें और सुरक्षा बैकअप वापस लाएँ। Backup and restore देखें। | કામ રોકો અને સુરક્ષા બૅકઅપ પાછો લાવો. Backup and restore જુઓ.
+rel: dash-pm, pm-history, backup, email
+
+= pm-worklist ; pm ; registers/pm
+src: app/datasets.py, frontend/src/js/views/register.js
+title: PM worklist | PM कार्य सूची (PM worklist) | PM કાર્ય યાદી (PM worklist)
+what: A register view of PM for each asset. It opens when you click a figure on the PM dashboard. Use it to filter, assign and export. | हर एसेट की PM का रजिस्टर। PM डैशबोर्ड के आँकड़े पर क्लिक करने से खुलता है। फ़िल्टर, सौंपने और एक्सपोर्ट के लिए। | દરેક એસેટની PM નું રજિસ્ટર. PM ડૅશબોર્ડના આંકડા પર ક્લિક કરવાથી ખૂલે છે. ફિલ્ટર, સોંપણી અને એક્સપોર્ટ માટે.
+who: Everyone. A User sees own assets only. | सभी। User केवल अपने एसेट देखता है। | બધા. User ફક્ત પોતાના એસેટ જુએ છે.
+where: Menu bar > *Dashboard* > *PM dashboard* > click a figure. It has no menu item of its own. | मेन्यू बार > *Dashboard* > *PM dashboard* > आँकड़े पर क्लिक। इसका अपना मेन्यू नहीं है। | મેનૂ બાર > *Dashboard* > *PM dashboard* > આંકડા પર ક્લિક. તેનું પોતાનું મેનૂ નથી.
+step: Look at the filter chips to see why the list is short. | सूची छोटी क्यों है, यह फ़िल्टर चिप में देखें। | યાદી ટૂંકી કેમ છે તે ફિલ્ટર ચિપમાં જુઓ.
+step: Change a filter, or click a row to open the asset. | फ़िल्टर बदलें, या एसेट खोलने के लिए पंक्ति पर क्लिक करें। | ફિલ્ટર બદલો, કે એસેટ ખોલવા પંક્તિ પર ક્લિક કરો.
+inc: register-controls
+src: app/datasets.py
+opt: PM this quarter :: Filter by PM state. It starts with pending PM. | PM की स्थिति से फ़िल्टर। शुरू में बाकी PM दिखती है। | PM ની સ્થિતિથી ફિલ્ટર. શરૂમાં બાકી PM દેખાય છે. :: ~any :: ~view :: Remove it to see finished PM too. | पूरी हुई PM देखने के लिए हटाएँ। | પૂરી થયેલી PM પણ જોવા કાઢો.
+opt: Class + Engineer + Location + Done by + Cover + Status :: More filters. | और फ़िल्टर। | વધુ ફિલ્ટર. :: ~long :: ~view :: ~nil
+read: Asset (CI) + Class + Make / model + Location + Engineer + User :: The asset, where it is, who looks after it and who uses it. | एसेट, कहाँ है, कौन देखता है और कौन उपयोग करता है। | એસેટ, ક્યાં છે, કોણ સંભાળે છે અને કોણ વાપરે છે.
+read: PM :: *Scheduled*, *Completed* or *Completed late*. | *Scheduled*, *Completed* या *Completed late*। | *Scheduled*, *Completed* કે *Completed late*.
+read: PM date + Done by + Signed by :: When PM was done, by whom, and who signed. | PM कब, किसने की, और किसने हस्ताक्षर किए। | PM ક્યારે, કોણે કરી, અને કોણે સહી કરી.
+read: Cover :: The cover state of the asset. | एसेट के कवर की स्थिति। | એસેટના કવરની સ્થિતિ.
+shot: pm-worklist :: The PM worklist. 1: filters, 2: Export CSV. | PM worklist। 1: फ़िल्टर, 2: Export CSV। | PM worklist. 1: ફિલ્ટર, 2: Export CSV.
+want: You want all pending PM of one place in a file. | आप एक स्थान की बाकी PM फ़ाइल में चाहते हैं। | તમને એક સ્થળની બાકી PM ફાઇલમાં જોઈએ છે.
+do: Open the filter *Location* and tick one place. | *Location* फ़िल्टर खोलें और एक स्थान चुनें। | *Location* ફિલ્ટર ખોલો અને એક સ્થળ પસંદ કરો. :: The list shows only that place. | सूची केवल वही स्थान दिखाती है। | યાદી ફક્ત એ સ્થળ બતાવે છે.
+do: Click *Export CSV*. | *Export CSV* पर क्लिक करें। | *Export CSV* પર ક્લિક કરો. :: A CSV file with the date in its name is saved. | नाम में तारीख वाली CSV फ़ाइल सेव होती है। | નામમાં તારીખવાળી CSV ફાઇલ સેવ થાય છે.
+check: the same number of rows in the file and above the list. | फ़ाइल और सूची के ऊपर एक ही संख्या। | ફાઇલમાં અને યાદીની ઉપર એક જ સંખ્યા.
+err: A finished asset is not in the list. | पूरा हुआ एसेट सूची में नहीं है। | પૂરું થયેલું એસેટ યાદીમાં નથી. :: The filter shows pending PM only. | फ़िल्टर केवल बाकी PM दिखाता है। | ફિલ્ટર ફક્ત બાકી PM બતાવે છે. :: Remove the filter *PM this quarter*. | *PM this quarter* फ़िल्टर हटाएँ। | *PM this quarter* ફિલ્ટર કાઢો.
+err: A laptop is missing. | लैपटॉप नहीं है। | લૅપટૉપ નથી. :: PM is not tracked for laptops. | लैपटॉप की PM ट्रैक नहीं होती। | લૅપટૉપની PM ટ્રૅક થતી નથી. :: Nothing to do. | कुछ नहीं करना है। | કંઈ કરવાનું નથી.
+err: I cannot click All OK here. | यहाँ All OK नहीं है। | અહીં All OK નથી. :: This is a list for reading and filtering. | यह पढ़ने और फ़िल्टर की सूची है। | આ વાંચવા અને ફિલ્ટરની યાદી છે. :: Finish the PM under *PM to do*. | PM *PM to do* में पूरी करें। | PM *PM to do* માં પૂરી કરો.
+rel: dash-pm, pm-todo, register-tools

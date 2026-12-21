@@ -85,6 +85,7 @@ Converters in `tools/*.py` take a raw export **as received (not pre-cleaned)** a
   last; it replaced the 11-17 "vivid" layer (`vivid.css`, kept on disk for roll-back: swap the last
   `@import` in `main.css` back). Light/dark/automatic themes, Carbon icons, WCAG 2.2 AA, UPPER CASE
   text rule kept. The footer/brand carry no personal name (removed at the user's request).
+- **Help must follow the portal:** a new or changed page, button, column, report or message needs its topic changed in `portal/frontend/src/js/help/content/` in English, Hindi and Gujarati, and `node tools/help-check.mjs` (run in `portal/frontend`) must pass.
 - **Before declaring a change done:** run the relevant tests, exercise the feature (in a browser for
   UI changes), and report exactly what was verified - not just what was implemented.
 - **Make reasonable calls instead of stopping to ask**, unless genuinely blocked by a decision only

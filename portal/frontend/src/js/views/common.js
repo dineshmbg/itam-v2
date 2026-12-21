@@ -1,6 +1,6 @@
 import { h, icon } from '../core/dom.js';
 import { int } from '../core/format.js';
-import { href } from '../core/router.js';
+import { current, href } from '../core/router.js';
 import { colorVar } from '../ui/charts.js';
 
 /** Bookkeeping tables: a live-update that touches only these never changes anything a dashboard shows. */
@@ -10,7 +10,9 @@ export const NOISE = new Set(['portal_activity', 'portal_session', 'portal_backu
 export const checkOpt = (input, text) => h('label', { class: 'opt' }, input, icon('checkbox', 'glyph off'), icon('checkbox--checked--filled', 'glyph on'), h('span', { class: 'name' }, text));
 
 export function pageHead(title, sub, right) {
-  return h('div', { class: 'page-head' }, h('div', null, h('h1', null, title), sub ? h('div', { class: 'sub', 'data-sub': '' }, sub) : null), right ? h('div', { class: 'page-tools' }, right) : null);
+  const route = current().path.join('/');
+  const help = route.startsWith('help') ? null : h('a', { class: 'btn ghost icon hp-ask', href: href('help', { for: route }), 'aria-label': 'Help for this page', title: 'Help for this page' }, icon('help', 'lg'));
+  return h('div', { class: 'page-head' }, h('div', null, h('h1', null, title), sub ? h('div', { class: 'sub', 'data-sub': '' }, sub) : null), h('div', { class: 'page-tools' }, right, help));
 }
 
 export function panel(title, { hint, cls = '', flush = false } = {}, ...body) {

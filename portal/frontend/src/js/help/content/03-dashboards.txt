@@ -1,0 +1,152 @@
+@ share-controls
+src: frontend/src/js/ui/share.js
+opt: Download / share :: Opens a small menu with the ways to take the figures out. | आँकड़े बाहर ले जाने के तरीकों का छोटा मेन्यू खोलता है। | આંકડા બહાર લઈ જવાની રીતોનું નાનું મેનૂ ખોલે છે. :: ~any :: ~open :: ~nil
+opt: PDF document + Excel workbook :: Downloads the current figures as a PDF or an Excel file. | अभी के आँकड़े PDF या Excel फ़ाइल में डाउनलोड करता है। | હાલના આંકડા PDF કે Excel ફાઇલમાં ડાઉનલોડ કરે છે. :: For a meeting or your records. | बैठक या अपने रिकॉर्ड के लिए। | મીટિંગ કે તમારા રેકોર્ડ માટે. :: ~file :: The file shows the moment you clicked, not later changes. | फ़ाइल में उसी समय के आँकड़े होते हैं, बाद के बदलाव नहीं। | ફાઇલમાં એ જ સમયના આંકડા હોય છે, પછીના ફેરફાર નહીં.
+opt: Send by e-mail… :: Opens a form: *To (separate with commas)*, *Message* and which files to attach. | फ़ॉर्म खोलता है: *To (separate with commas)*, *Message* और कौन सी फ़ाइल जोड़नी है। | ફોર્મ ખોલે છે: *To (separate with commas)*, *Message* અને કઈ ફાઇલ જોડવી. :: To share with someone. | किसी को भेजने के लिए। | કોઈને મોકલવા માટે. :: ~mail :: Check the addresses. Every share is recorded. | पते जाँचें। हर बार भेजना दर्ज होता है। | સરનામાં તપાસો. દરેક મોકલવું નોંધાય છે.
+opt: Attach PDF + Attach Excel workbook + Send + Cancel :: The choices and buttons of the e-mail form. | ई-मेल फ़ॉर्म के विकल्प और बटन। | ઈ-મેલ ફોર્મના વિકલ્પ અને બટન. :: In the e-mail form. | ई-मेल फ़ॉर्म में। | ઈ-મેલ ફોર્મમાં. :: ~mail :: Choose at least one file. | कम से कम एक फ़ाइल चुनें। | ઓછામાં ઓછી એક ફાઇલ પસંદ કરો.
+
+= dash-assets ; dashboards ; dashboard/assets
+src: frontend/src/js/views/dash-assets.js, app/dashboards.py
+title: Assets dashboard | एसेट डैशबोर्ड (Assets) | એસેટ ડૅશબોર્ડ (Assets)
+what: A one-page picture of all assets: how many, where, under which cover. Use it to see what needs attention. | सभी एसेट का एक पेज का चित्र: कितने, कहाँ, किस कवर में। यह देखने के लिए कि किस पर ध्यान देना है। | બધા એસેટનું એક પેજનું ચિત્ર: કેટલા, ક્યાં, કયા કવરમાં. શેના પર ધ્યાન આપવું તે જોવા માટે.
+who: Everyone. A User sees figures for own assets only. Administrators see all assets. | सभी। User केवल अपने एसेट के आँकड़े देखता है। एडमिनिस्ट्रेटर सभी के। | બધા. User ફક્ત પોતાના એસેટના આંકડા જુએ છે. એડમિનિસ્ટ્રેટર બધાના.
+where: Menu bar > *Dashboard* > *Assets*. | मेन्यू बार > *Dashboard* > *Assets*। | મેનૂ બાર > *Dashboard* > *Assets*.
+step: Read the six figures at the top. | ऊपर के छह आँकड़े पढ़ें। | ઉપરના છ આંકડા વાંચો.
+step: Click a figure or a bar. The register opens with that filter. | किसी आँकड़े या पट्टी पर क्लिक करें। रजिस्टर उसी फ़िल्टर के साथ खुलता है। | કોઈ આંકડા કે પટ્ટી પર ક્લિક કરો. રજિસ્ટર એ જ ફિલ્ટર સાથે ખૂલે છે.
+step: Use *Download / share* to keep or send the figures. | आँकड़े रखने या भेजने के लिए *Download / share* का उपयोग करें। | આંકડા રાખવા કે મોકલવા *Download / share* વાપરો.
+inc: share-controls
+src: frontend/src/js/views/dash-assets.js, app/dashboards.py
+read: Assets :: Number of whole assets that are not archived. Components are counted separately below it. | बिना आर्काइव वाले पूरे एसेट की संख्या। कंपोनेंट नीचे अलग गिने जाते हैं। | આર્કાઇવ ન થયેલા આખા એસેટની સંખ્યા. કમ્પોનન્ટ નીચે અલગ ગણાય છે.
+read: Deployed :: Assets in use, also as a share of all assets. | उपयोग में एसेट, कुल का प्रतिशत भी। | વપરાતા એસેટ, કુલનો ટકા પણ. :: ok
+read: Cover expired :: AMC or warranty end date has passed. Red if above 0. | AMC या वारंटी की तारीख निकल गई। 0 से अधिक हो तो लाल। | AMC કે વૉરંટીની તારીખ વીતી ગઈ. 0 થી વધુ હોય તો લાલ. :: bad
+read: Cover renewal due (≤ 90 days) :: Cover ends within 90 days. Plan the renewal. | कवर 90 दिन में समाप्त होगा। नवीनीकरण की योजना बनाएँ। | કવર 90 દિવસમાં પૂરું થશે. રિન્યુઅલનું આયોજન કરો. :: warn
+read: PM scheduled :: Assets whose PM is still to be done this quarter. | इस तिमाही में जिन एसेट की PM बाकी है। | આ ત્રિમાસિકમાં જે એસેટની PM બાકી છે. :: warn
+read: Users not in HR :: Assets whose user is not in the HR master: retired, or a wrong CPF number. | जिन एसेट का यूज़र HR मास्टर में नहीं: रिटायर या गलत CPF। | જે એસેટનો યુઝર HR માસ્ટરમાં નથી: નિવૃત્ત કે ખોટો CPF. :: warn
+read: Assets by class :: One bar for each class: in use, idle (store, surplus, not used) and other. | हर श्रेणी की एक पट्टी: उपयोग में, खाली (स्टोर, सरप्लस, उपयोग नहीं) और अन्य। | દરેક વર્ગની એક પટ્ટી: વપરાશમાં, ખાલી (સ્ટોર, સરપ્લસ, વપરાશ નહીં) અને અન્ય.
+read: Status :: How many assets have each status. | हर स्थिति में कितने एसेट हैं। | દરેક સ્થિતિમાં કેટલા એસેટ છે.
+read: AMC / warranty cover + Cover type :: How many records have each cover state and each kind of cover. The first counts all records, also components. | हर कवर स्थिति और कवर प्रकार में कितने रिकॉर्ड हैं। पहला कंपोनेंट सहित सभी गिनता है। | દરેક કવર સ્થિતિ અને કવર પ્રકારમાં કેટલા રેકોર્ડ છે. પહેલું કમ્પોનન્ટ સહિત બધા ગણે છે.
+read: Preventive maintenance this quarter :: Done, done late and scheduled, for each class. | हर श्रेणी में हुई, देर से हुई और बाकी PM। | દરેક વર્ગમાં થયેલી, મોડી થયેલી અને બાકી PM.
+read: Top locations + Operating systems + Makes + Installed by year :: Where assets are, what they run, who made them and how old they are. | एसेट कहाँ हैं, कौन सा सिस्टम, किस कंपनी के और कितने पुराने हैं। | એસેટ ક્યાં છે, કઈ સિસ્ટમ, કઈ કંપનીના અને કેટલા જૂના છે.
+read: Most common data-quality flags :: The most frequent gaps in the data. Click one to open the list. | डेटा की सबसे आम कमियाँ। सूची खोलने के लिए क्लिक करें। | ડેટાની સૌથી સામાન્ય ખામીઓ. યાદી ખોલવા ક્લિક કરો.
+read: Cover needing attention :: Assets with ended or ending cover, oldest first. | समाप्त या समाप्त होने वाले कवर के एसेट, सबसे पुराने पहले। | પૂરા થયેલા કે થનારા કવરના એસેટ, સૌથી જૂના પહેલાં.
+read: Assets per engineer :: Columns *Assets*, *Cover at risk* and *PM pending* for each engineer. Unassigned is red. | हर इंजीनियर के लिए कॉलम *Assets*, *Cover at risk* और *PM pending*। Unassigned लाल है। | દરેક એન્જિનિયર માટે કૉલમ *Assets*, *Cover at risk* અને *PM pending*. Unassigned લાલ છે.
+read: Network and users :: Assets with an IP address, network devices without one, and assets not on the network. Below: is the user on the HR list? | IP पते वाले एसेट, बिना IP के नेटवर्क उपकरण, और नेटवर्क पर न होने वाले एसेट। नीचे: क्या यूज़र HR सूची में है? | IP સરનામાવાળા એસેટ, IP વિનાનાં નેટવર્ક સાધનો, અને નેટવર્ક પર ન હોય તેવા એસેટ. નીચે: યુઝર HR યાદીમાં છે?
+read: Cover ending, next 12 months + Added and removed, last 90 days :: How many covers end each month, and which days assets came or left. | हर महीने कितने कवर समाप्त होंगे, और किस दिन एसेट आए या गए। | દર મહિને કેટલાં કવર પૂરાં થશે, અને કયા દિવસે એસેટ આવ્યા કે ગયા.
+shot: dash-assets :: The Assets dashboard. 1: key figures, 2: Download / share. | Assets डैशबोर्ड। 1: मुख्य आँकड़े, 2: Download / share। | Assets ડૅશબોર્ડ. 1: મુખ્ય આંકડા, 2: Download / share.
+want: You want to show your manager which covers have ended. | आप अपने मैनेजर को दिखाना चाहते हैं कि कौन से कवर समाप्त हो गए। | તમે મૅનેજરને બતાવવા માંગો છો કે કયાં કવર પૂરાં થઈ ગયાં.
+do: Read *Cover expired*, for example 2, and click it. | *Cover expired* पढ़ें, जैसे 2, और उस पर क्लिक करें। | *Cover expired* વાંચો, જેમ કે 2, અને તેના પર ક્લિક કરો. :: The Assets register opens with 2 rows. | Assets रजिस्टर 2 पंक्तियों के साथ खुलता है। | Assets રજિસ્ટર 2 પંક્તિ સાથે ખૂલે છે.
+do: Go back and choose *Download / share* > *PDF document*. | वापस जाएँ और *Download / share* > *PDF document* चुनें। | પાછા જાઓ અને *Download / share* > *PDF document* પસંદ કરો. :: A file named assets_dashboard with the date is downloaded. | assets_dashboard नाम और तारीख वाली फ़ाइल डाउनलोड होती है। | assets_dashboard નામ અને તારીખવાળી ફાઇલ ડાઉનલોડ થાય છે.
+check: the same number 2 on the dashboard, above the list and in the file. | डैशबोर्ड, सूची के ऊपर और फ़ाइल में वही संख्या 2। | ડૅશબોર્ડ, યાદીની ઉપર અને ફાઇલમાં એ જ સંખ્યા 2.
+err: Choose at least one attachment. :: No file is ticked in the e-mail form. | ई-मेल फ़ॉर्म में कोई फ़ाइल नहीं चुनी। | ઈ-મેલ ફોર્મમાં કોઈ ફાઇલ પસંદ કરી નથી. :: Tick PDF, Excel or both. | PDF, Excel या दोनों चुनें। | PDF, Excel કે બંને પસંદ કરો.
+err: The numbers differ from a colleague's screen. | आँकड़े साथी की स्क्रीन से अलग हैं। | આંકડા સાથીની સ્ક્રીનથી જુદા છે. :: A User sees only own assets. | User केवल अपने एसेट देखता है। | User ફક્ત પોતાના એસેટ જુએ છે. :: Compare with the group written under each name. | दोनों के नाम के नीचे लिखा समूह देखें। | બંનેના નામ નીચે લખેલું જૂથ જુઓ.
+err: The total of a chart is larger than Assets. | चार्ट का जोड़ Assets से अधिक है। | ચાર્ટનો સરવાળો Assets થી વધુ છે. :: *AMC / warranty cover* also counts components. | *AMC / warranty cover* कंपोनेंट भी गिनता है। | *AMC / warranty cover* કમ્પોનન્ટ પણ ગણે છે. :: Add the components written under *Assets*. | *Assets* के नीचे लिखे कंपोनेंट जोड़ें। | *Assets* નીચે લખેલા કમ્પોનન્ટ ઉમેરો.
+faq: Are the figures live? | क्या आँकड़े लाइव हैं? | શું આંકડા લાઇવ છે? :: Yes. They are calculated from the registers and change when someone saves. | हाँ। वे रजिस्टर से बनते हैं और किसी के सेव करने पर बदलते हैं। | હા. તે રજિસ્ટરમાંથી બને છે અને કોઈ સેવ કરે ત્યારે બદલાય છે.
+faq: Can I change a figure on the dashboard? | क्या डैशबोर्ड पर आँकड़ा बदल सकते हैं? | શું ડૅશબોર્ડ પર આંકડો બદલી શકાય? :: No. Correct the record in the register. The figure follows. | नहीं। रजिस्टर में रिकॉर्ड सुधारें। आँकड़ा अपने आप बदलेगा। | ના. રજિસ્ટરમાં રેકોર્ડ સુધારો. આંકડો આપોઆપ બદલાશે.
+faq: Which page opens first? | सबसे पहले कौन सा पेज खुलता है? | સૌથી પહેલાં કયું પેજ ખૂલે છે? :: The Call tracker, after every sign-in. | हर साइन इन के बाद Call tracker। | દરેક સાઇન ઇન પછી Call tracker.
+faq: Why is the Engineers dashboard missing? | Engineers डैशबोर्ड क्यों नहीं दिखता? | Engineers ડૅશબોર્ડ કેમ દેખાતું નથી? :: It is for administrators and Users with extended access. | यह एडमिनिस्ट्रेटर और Extended access वाले User के लिए है। | તે એડમિનિસ્ટ્રેટર અને Extended access વાળા User માટે છે.
+faq: What do red, yellow and green mean? | लाल, पीला और हरा क्या बताते हैं? | લાલ, પીળો અને લીલો શું બતાવે છે? :: Red: act first. Yellow: soon or waiting. Green: fine. A word and an icon always stand beside the colour. | लाल: पहले करें। पीला: जल्द या बाकी। हरा: ठीक। रंग के साथ हमेशा शब्द और चिह्न होता है। | લાલ: પહેલાં કરો. પીળો: જલ્દી કે બાકી. લીલો: બરાબર. રંગ સાથે હંમેશા શબ્દ અને ચિહ્ન હોય છે.
+rel: reg-assets, dash-pm, report-builder, statuses
+
+= dash-calls ; dashboards ; dashboard/calls
+src: frontend/src/js/views/dash-calls.js, app/dashboards.py
+title: Call tracker | कॉल ट्रैकर (Call tracker) | કૉલ ટ્રૅકર (Call tracker)
+what: The picture of all service calls: open, waiting for parts, and how fast they close. It is the first page after sign-in. | सभी सर्विस कॉल का चित्र: खुली, पार्ट के इंतज़ार में, और कितनी जल्दी बंद होती हैं। साइन इन के बाद यही पहला पेज है। | બધા સર્વિસ કૉલનું ચિત્ર: ખુલ્લા, પાર્ટની રાહમાં, અને કેટલી ઝડપથી બંધ થાય છે. સાઇન ઇન પછી આ પહેલું પેજ છે.
+who: Everyone. A User sees figures for own calls only. The links to the Calls register need Calls access. | सभी। User केवल अपनी कॉल देखता है। Calls रजिस्टर के लिंक के लिए Calls अनुमति चाहिए। | બધા. User ફક્ત પોતાના કૉલ જુએ છે. Calls રજિસ્ટરની લિંક માટે Calls પરવાનગી જોઈએ.
+where: Menu bar > *Dashboard* > *Call tracker*. | मेन्यू बार > *Dashboard* > *Call tracker*। | મેનૂ બાર > *Dashboard* > *Call tracker*.
+step: Read *Calls raised, unresolved* first. | पहले *Calls raised, unresolved* पढ़ें। | પહેલાં *Calls raised, unresolved* વાંચો.
+step: Click a bar in *Open calls by age* to list those calls. | उन कॉल की सूची के लिए *Open calls by age* की पट्टी पर क्लिक करें। | એ કૉલની યાદી માટે *Open calls by age* ની પટ્ટી પર ક્લિક કરો.
+step: Click a row in *Oldest open calls* to open the call. | कॉल खोलने के लिए *Oldest open calls* की पंक्ति पर क्लिक करें। | કૉલ ખોલવા *Oldest open calls* ની પંક્તિ પર ક્લિક કરો.
+inc: share-controls
+src: frontend/src/js/views/dash-calls.js, app/dashboards.py
+read: Calls raised, unresolved :: Calls with the status open. The line below gives the age of the oldest. | खुली स्थिति वाली कॉल। नीचे सबसे पुरानी कॉल के दिन हैं। | ખુલ્લી સ્થિતિવાળા કૉલ. નીચે સૌથી જૂના કૉલના દિવસ છે. :: warn
+read: Waiting for a part :: Open calls whose part has not arrived. | खुली कॉल जिनका पार्ट नहीं आया। | ખુલ્લા કૉલ જેનો પાર્ટ આવ્યો નથી. :: warn
+read: Median age of open calls :: The middle value: half of the open calls are younger, half are older. In days. | बीच का मान: आधी खुली कॉल इससे नई, आधी पुरानी। दिनों में। | વચ્ચેનું મૂલ્ય: અડધા ખુલ્લા કૉલ તેનાથી નવા, અડધા જૂના. દિવસમાં.
+read: Average time to close :: Mean days from logging by CIPL to closing, for closed calls. The median is written below. | बंद कॉल में CIPL द्वारा दर्ज होने से बंद होने तक के औसत दिन। नीचे मध्य मान है। | બંધ કૉલમાં CIPL એ નોંધ્યાથી બંધ થવા સુધીના સરેરાશ દિવસ. નીચે વચ્ચેનું મૂલ્ય છે.
+read: Calls this month :: Calls logged from the first day of this month. Last month is written below. | इस महीने की पहली तारीख से दर्ज कॉल। नीचे पिछला महीना है। | આ મહિનાની પહેલી તારીખથી નોંધાયેલા કૉલ. નીચે ગયો મહિનો છે.
+read: Repeat-failure assets :: Assets with 3 or more calls in the register, over all time. | रजिस्टर में 3 या अधिक कॉल वाले एसेट, पूरे समय में। | રજિસ્ટરમાં 3 કે વધુ કૉલવાળા એસેટ, આખા સમયમાં. :: warn
+read: Calls per month :: Bars are calls. The line is the average days to close. | पट्टियाँ कॉल हैं। रेखा बंद होने के औसत दिन हैं। | પટ્ટી કૉલ છે. રેખા બંધ થવાના સરેરાશ દિવસ છે.
+read: Open calls by age :: Open calls in groups: 0-7, 8-14, 15-30, 31-60 and 61+ days. | खुली कॉल समूहों में: 0-7, 8-14, 15-30, 31-60 और 61+ दिन। | ખુલ્લા કૉલ જૂથમાં: 0-7, 8-14, 15-30, 31-60 અને 61+ દિવસ.
+read: Most frequent problems + Asset class + Priority :: The 10 most common problem texts, and the calls by class and priority. | सबसे आम 10 समस्याएँ, और श्रेणी व प्राथमिकता के अनुसार कॉल। | સૌથી સામાન્ય 10 સમસ્યા, અને વર્ગ તથા અગ્રતા પ્રમાણે કૉલ.
+read: Oldest open calls :: The 10 oldest, with SR ID, date, asset, problem, engineer, age and spare state. | सबसे पुरानी 10 कॉल: SR ID, तारीख, एसेट, समस्या, इंजीनियर, दिन और पार्ट की स्थिति। | સૌથી જૂના 10 કૉલ: SR ID, તારીખ, એસેટ, સમસ્યા, એન્જિનિયર, દિવસ અને પાર્ટની સ્થિતિ.
+read: Repeat failures :: The 8 assets with the most calls. | सबसे अधिक कॉल वाले 8 एसेट। | સૌથી વધુ કૉલવાળા 8 એસેટ.
+read: Parts flow :: A tick means fine. A cross means something waits: a part not received, no gate pass, or a faulty part not sent. | सही का निशान: ठीक। क्रॉस: कुछ बाकी है, जैसे पार्ट नहीं मिला, गेट पास नहीं, या खराब पार्ट नहीं भेजा। | સાચાનું નિશાન: બરાબર. ક્રૉસ: કંઈક બાકી છે, જેમ કે પાર્ટ ન મળ્યો, ગેટ પાસ નથી, કે ખરાબ પાર્ટ મોકલ્યો નથી.
+read: OEM RMA (Cisco / Juniper) :: Number of RMA lines, parts not returned yet, and average days to the new part. | RMA लाइनों की संख्या, न लौटाए पार्ट, और नया पार्ट आने के औसत दिन। | RMA લાઇનની સંખ્યા, પાછા ન મોકલેલા પાર્ટ, અને નવો પાર્ટ આવવાના સરેરાશ દિવસ.
+read: By engineer :: Calls, open, closed, average days to close (Avg TAT) and the oldest open call of each engineer. | हर इंजीनियर की कॉल, खुली, बंद, बंद होने के औसत दिन (Avg TAT) और सबसे पुरानी खुली कॉल। | દરેક એન્જિનિયરના કૉલ, ખુલ્લા, બંધ, બંધ થવાના સરેરાશ દિવસ (Avg TAT) અને સૌથી જૂનો ખુલ્લો કૉલ.
+read: Closed within :: Share of closed calls solved in 1, 3 and 7 days. These are only measures, not official limits. | 1, 3 और 7 दिन में हल हुई बंद कॉल का प्रतिशत। ये केवल माप हैं, आधिकारिक सीमा नहीं। | 1, 3 અને 7 દિવસમાં ઉકેલાયેલા બંધ કૉલના ટકા. આ ફક્ત માપ છે, સત્તાવાર મર્યાદા નથી.
+read: Turnaround by asset class + Calls by site + Last 30 days :: Closing time by class, calls by site, and the busiest recent days (+ opened, - closed). | श्रेणी के अनुसार बंद होने का समय, स्थान के अनुसार कॉल, और हाल के व्यस्त दिन (+ खुली, - बंद)। | વર્ગ પ્રમાણે બંધ થવાનો સમય, સ્થળ પ્રમાણે કૉલ, અને તાજેતરના વ્યસ્ત દિવસ (+ ખૂલ્યા, - બંધ).
+shot: dash-calls :: The Call tracker. 1: key figures, 2: open calls by age. | Call tracker। 1: मुख्य आँकड़े, 2: उम्र के अनुसार खुली कॉल। | Call tracker. 1: મુખ્ય આંકડા, 2: ઉંમર પ્રમાણે ખુલ્લા કૉલ.
+want: You want to find the calls that wait longest. | आप सबसे देर से रुकी कॉल खोजना चाहते हैं। | તમે સૌથી લાંબા સમયથી બાકી કૉલ શોધવા માંગો છો.
+do: Look at *Open calls by age* and click the bar *61+ days*. | *Open calls by age* देखें और *61+ days* पट्टी पर क्लिक करें। | *Open calls by age* જુઓ અને *61+ days* પટ્ટી પર ક્લિક કરો. :: The Calls register shows only those calls. | Calls रजिस्टर केवल वही कॉल दिखाता है। | Calls રજિસ્ટર ફક્ત એ કૉલ બતાવે છે.
+do: Read a row: "SR-DEMO-03, Printer, 75 days, Awaiting part". | एक पंक्ति पढ़ें: "SR-DEMO-03, Printer, 75 दिन, Awaiting part"। | એક પંક્તિ વાંચો: "SR-DEMO-03, Printer, 75 દિવસ, Awaiting part". :: The printer has waited 75 days because a part is missing. | पार्ट न होने से प्रिंटर 75 दिन से रुका है। | પાર્ટ ન હોવાથી પ્રિન્ટર 75 દિવસથી બાકી છે.
+check: the same count in the bar and above the list. | पट्टी और सूची के ऊपर एक ही संख्या। | પટ્ટી અને યાદીની ઉપર એક જ સંખ્યા.
+err: This register is for administrators only. :: You clicked a link, but you have no Calls access. | आपने लिंक पर क्लिक किया, पर Calls अनुमति नहीं है। | તમે લિંક પર ક્લિક કર્યું, પણ Calls પરવાનગી નથી. :: Ask the administrator for Calls access. | एडमिनिस्ट्रेटर से Calls अनुमति माँगें। | એડમિનિસ્ટ્રેટર પાસે Calls પરવાનગી માંગો.
+err: Average time to close shows a dash. | Average time to close में डैश दिखता है। | Average time to close માં ડૅશ દેખાય છે. :: No call is closed yet. | अभी कोई कॉल बंद नहीं हुई। | હજી કોઈ કૉલ બંધ થયો નથી. :: It appears after the first closed call. | पहली कॉल बंद होने पर दिखेगा। | પહેલો કૉલ બંધ થયા પછી દેખાશે.
+err: A solved call is still counted as open. | हल हुई कॉल अभी भी खुली गिनी जाती है। | ઉકેલાયેલો કૉલ હજી ખુલ્લો ગણાય છે. :: Its status was not changed. | उसकी स्थिति नहीं बदली गई। | તેની સ્થિતિ બદલાઈ નથી. :: Open the call, set it to closed and fill *Closed on*. | कॉल खोलें, बंद करें और *Closed on* भरें। | કૉલ ખોલો, બંધ કરો અને *Closed on* ભરો.
+rel: reg-calls, reg-inward, reg-outward, reg-rma, dash-engineers
+
+= dash-engineers ; dashboards ; dashboard/engineers
+src: frontend/src/js/views/dash-engineers.js
+title: Engineers dashboard | इंजीनियर डैशबोर्ड (Engineers) | એન્જિનિયર ડૅશબોર્ડ (Engineers)
+what: Shows the workload of each engineer: assets, PM and calls. Use it to share work fairly and follow joining papers. | हर इंजीनियर का काम दिखाता है: एसेट, PM और कॉल। काम बराबर बाँटने और जॉइनिंग के कागज़ देखने के लिए। | દરેક એન્જિનિયરનું કામ બતાવે છે: એસેટ, PM અને કૉલ. કામ સરખું વહેંચવા અને જૉઇનિંગના કાગળ જોવા માટે.
+who: Administrators and Users with extended access. Others do not see the menu item. | एडमिनिस्ट्रेटर और Extended access वाले User। दूसरों को मेन्यू नहीं दिखता। | એડમિનિસ્ટ્રેટર અને Extended access વાળા User. બીજાને મેનૂ દેખાતું નથી.
+where: Menu bar > *Dashboard* > *Engineers*. | मेन्यू बार > *Dashboard* > *Engineers*। | મેનૂ બાર > *Dashboard* > *Engineers*.
+step: Read the key figures at the top. | ऊपर के मुख्य आँकड़े पढ़ें। | ઉપરના મુખ્ય આંકડા વાંચો.
+step: Filter the table if you look for one person. | किसी एक को खोजने के लिए तालिका फ़िल्टर करें। | કોઈ એકને શોધવા કોષ્ટક ફિલ્ટર કરો.
+step: Click a row to open the engineer. | इंजीनियर को खोलने के लिए पंक्ति पर क्लिक करें। | એન્જિનિયરને ખોલવા પંક્તિ પર ક્લિક કરો.
+inc: share-controls
+src: frontend/src/js/views/dash-engineers.js
+opt: Filter engineers by name, code or role :: Shortens the table while you type. | लिखते ही तालिका छोटी करता है। | લખતાં જ કોષ્ટક ટૂંકું કરે છે. :: To find one engineer. | एक इंजीनियर खोजने के लिए। | એક એન્જિનિયર શોધવા માટે. :: ~view :: ~nil
+opt: Has open calls + On CIPL roster + Onboarding incomplete :: Show only engineers of that kind. | केवल उस प्रकार के इंजीनियर दिखाते हैं। | ફક્ત એ પ્રકારના એન્જિનિયર બતાવે છે. :: To make a short list. | छोटी सूची बनाने के लिए। | ટૂંકી યાદી બનાવવા માટે. :: ~view :: ~nil
+opt: Rename… :: Changes the name everywhere: assets, calls, PM and the user account. | नाम हर जगह बदलता है: एसेट, कॉल, PM और यूज़र खाता। | નામ બધે બદલે છે: એસેટ, કૉલ, PM અને યુઝર ખાતું. :: When the name is spelled wrong. | जब नाम की वर्तनी गलत हो। | જ્યારે નામની જોડણી ખોટી હોય. :: ~save :: ~admin
+opt: Record resignation / transfer… :: Records that an engineer resigned, was terminated or transferred. | इंजीनियर के इस्तीफ़े, सेवा समाप्ति या तबादले को दर्ज करता है। | એન્જિનિયરના રાજીનામા, સેવા સમાપ્તિ કે બદલીની નોંધ કરે છે. :: On the last working day. | अंतिम कार्य दिवस पर। | છેલ્લા કામના દિવસે. :: The roster status changes at once. | रोस्टर की स्थिति तुरंत बदलती है। | રોસ્ટરની સ્થિતિ તરત બદલાય છે. :: Give the assets to another engineer too. | एसेट भी दूसरे इंजीनियर को दें। | એસેટ પણ બીજા એન્જિનિયરને આપો.
+opt: Record rejoining… :: Makes a former engineer active again. | पुराने इंजीनियर को फिर सक्रिय करता है। | જૂના એન્જિનિયરને ફરી સક્રિય કરે છે. :: When the person comes back. | जब व्यक्ति लौटे। | જ્યારે વ્યક્તિ પાછી આવે. :: ~save :: ~admin
+opt: Overview + Documents :: Tabs of the engineer window. | इंजीनियर विंडो के टैब। | એન્જિનિયર વિન્ડોના ટૅબ. :: ~any :: ~view :: ~nil
+read: CIPL engineers on roster :: Engineers on the CIPL roster. Below: how many have work assigned. | CIPL रोस्टर के इंजीनियर। नीचे: कितनों के पास काम है। | CIPL રોસ્ટરના એન્જિનિયર. નીચે: કેટલા પાસે કામ છે.
+read: Open calls + Assets under care + PM pending :: Totals of all engineers. | सभी इंजीनियरों का कुल। | બધા એન્જિનિયરનો કુલ.
+read: PM completion :: Share of tracked assets with PM done this quarter. Green from 95 %. | इस तिमाही PM हुए एसेट का प्रतिशत। 95 % से हरा। | આ ત્રિમાસિકમાં PM થયેલા એસેટના ટકા. 95 % થી લીલો. :: ok
+read: Onboarding open :: Engineers whose joining papers are not complete. | जिन इंजीनियरों के जॉइनिंग कागज़ अधूरे हैं। | જે એન્જિનિયરના જૉઇનિંગ કાગળ અધૂરા છે. :: warn
+read: Engineer + Level + Assets + PM done :: Name, grade, number of assets, and the PM share. | नाम, स्तर, एसेट की संख्या और PM का प्रतिशत। | નામ, સ્તર, એસેટની સંખ્યા અને PM ના ટકા.
+read: Calls + Avg close + Oldest open + Onboarding :: Open and closed calls, average days to close, age of the oldest open call, and joining state. | खुली और बंद कॉल, बंद होने के औसत दिन, सबसे पुरानी खुली कॉल, और जॉइनिंग स्थिति। | ખુલ્લા અને બંધ કૉલ, બંધ થવાના સરેરાશ દિવસ, સૌથી જૂનો ખુલ્લો કૉલ, અને જૉઇનિંગ સ્થિતિ.
+read: Call workload + Onboarding status of the roster :: Charts: calls per engineer, and joining papers of the whole roster. | चार्ट: हर इंजीनियर की कॉल, और पूरे रोस्टर के जॉइनिंग कागज़। | ચાર્ટ: દરેક એન્જિનિયરના કૉલ, અને આખા રોસ્ટરના જૉઇનિંગ કાગળ.
+shot: dash-engineers :: The Engineers dashboard. 1: key figures, 2: table filter. | Engineers डैशबोर्ड। 1: मुख्य आँकड़े, 2: तालिका फ़िल्टर। | Engineers ડૅશબોર્ડ. 1: મુખ્ય આંકડા, 2: કોષ્ટક ફિલ્ટર.
+want: You want to see the work of Demo Engineer A. | आप Demo Engineer A का काम देखना चाहते हैं। | તમે Demo Engineer A નું કામ જોવા માંગો છો.
+do: Type "Demo Engineer A" in the table filter. | तालिका फ़िल्टर में "Demo Engineer A" लिखें। | કોષ્ટક ફિલ્ટરમાં "Demo Engineer A" લખો. :: One row stays, for example 4 assets and 2 open calls. | एक पंक्ति रहती है, जैसे 4 एसेट और 2 खुली कॉल। | એક પંક્તિ રહે છે, જેમ કે 4 એસેટ અને 2 ખુલ્લા કૉલ.
+do: Click the row. | पंक्ति पर क्लिक करें। | પંક્તિ પર ક્લિક કરો. :: The window lists the open calls. | विंडो में खुली कॉल की सूची है। | વિન્ડોમાં ખુલ્લા કૉલની યાદી છે.
+check: the same number of open calls in the row and in the window. | पंक्ति और विंडो में खुली कॉल की एक ही संख्या। | પંક્તિ અને વિન્ડોમાં ખુલ્લા કૉલની એક જ સંખ્યા.
+err: No engineers match :: The filter is too narrow. | फ़िल्टर बहुत सीमित है। | ફિલ્ટર બહુ મર્યાદિત છે. :: Clear the box and switch the buttons off. | बॉक्स खाली करें और बटन बंद करें। | બૉક્સ ખાલી કરો અને બટન બંધ કરો.
+err: Not on CIPL roster :: The name in the registers is not on the roster list. | रजिस्टर का नाम रोस्टर सूची में नहीं है। | રજિસ્ટરનું નામ રોસ્ટર યાદીમાં નથી. :: Check the spelling, or import a new roster. | वर्तनी जाँचें या नया रोस्टर डालें। | જોડણી તપાસો કે નવું રોસ્ટર નાખો.
+err: An engineer who left still has assets. | जा चुके इंजीनियर के पास अभी एसेट हैं। | છોડી ગયેલા એન્જિનિયર પાસે હજી એસેટ છે. :: The roster event does not move assets. | रोस्टर बदलने से एसेट नहीं बदलते। | રોસ્ટર બદલવાથી એસેટ બદલાતા નથી. :: Use *Assign engineer* in the Assets register. | Assets रजिस्टर में *Assign engineer* का उपयोग करें। | Assets રજિસ્ટરમાં *Assign engineer* વાપરો.
+rel: reg-engineers, dash-calls, dash-pm, users
+
+= dash-pm ; dashboards ; pm
+src: frontend/src/js/views/dash-pm.js, app/pm.py
+title: PM dashboard | PM डैशबोर्ड | PM ડૅશબોર્ડ
+what: Shows how far the preventive maintenance (PM) of this quarter is. Use it to see if the work is on time. | इस तिमाही की प्रिवेंटिव मेंटेनेंस (PM) कितनी हुई, यह दिखाता है। काम समय पर है या नहीं, देखने के लिए। | આ ત્રિમાસિકની પ્રિવેન્ટિવ મેન્ટેનન્સ (PM) કેટલી થઈ તે બતાવે છે. કામ સમયસર છે કે નહીં તે જોવા માટે.
+who: Everyone. A User sees own assets only. | सभी। User केवल अपने एसेट देखता है। | બધા. User ફક્ત પોતાના એસેટ જુએ છે.
+where: Menu bar > *Dashboard* > *PM dashboard*. | मेन्यू बार > *Dashboard* > *PM dashboard*। | મેનૂ બાર > *Dashboard* > *PM dashboard*.
+step: Compare the *Done* bar with the *Time elapsed* bar. | *Done* पट्टी की तुलना *Time elapsed* पट्टी से करें। | *Done* પટ્ટીની સરખામણી *Time elapsed* પટ્ટી સાથે કરો.
+step: Click *PM to do* to start working. | काम शुरू करने के लिए *PM to do* पर क्लिक करें। | કામ શરૂ કરવા *PM to do* પર ક્લિક કરો.
+step: Click a number in *Progress by engineer* to open that list. | सूची खोलने के लिए *Progress by engineer* में संख्या पर क्लिक करें। | યાદી ખોલવા *Progress by engineer* માં સંખ્યા પર ક્લિક કરો.
+inc: share-controls
+src: frontend/src/js/views/dash-pm.js, app/pm.py
+opt: PM to do :: Opens the list of PM still to be done. | बाकी PM की सूची खोलता है। | બાકી PM ની યાદી ખોલે છે. :: To start work. | काम शुरू करने के लिए। | કામ શરૂ કરવા માટે. :: ~open :: ~nil
+read: Assets in scope :: Assets that need PM. Laptops and components are not counted. | जिन एसेट की PM होनी है। लैपटॉप और कंपोनेंट नहीं गिने जाते। | જે એસેટની PM થવી જોઈએ. લૅપટૉપ અને કમ્પોનન્ટ ગણાતા નથી.
+read: PM completed :: PM date is inside this quarter. | PM की तारीख इसी तिमाही में है। | PM ની તારીખ આ જ ત્રિમાસિકમાં છે. :: ok
+read: PM to do :: Pending PM plus assets whose last PM was before this quarter. | बाकी PM और वे एसेट जिनकी पिछली PM इस तिमाही से पहले थी। | બાકી PM અને એ એસેટ જેની છેલ્લી PM આ ત્રિમાસિક પહેલાં હતી. :: warn
+read: Completed late :: The last PM was before this quarter. It is also counted in PM to do. | पिछली PM इस तिमाही से पहले थी। यह PM to do में भी गिनी जाती है। | છેલ્લી PM આ ત્રિમાસિક પહેલાં હતી. તે PM to do માં પણ ગણાય છે. :: warn
+read: Time elapsed :: How much of the quarter has passed. Red when PM done plus 5 points is less than this. | तिमाही का कितना समय बीता। जब हुई PM और 5 अंक मिलाकर भी कम हो, तब लाल। | ત્રિમાસિકનો કેટલો સમય વીત્યો. થયેલી PM વત્તા 5 અંક પણ ઓછા હોય ત્યારે લાલ. :: bad
+read: Scheduled, no engineer :: PM to do, but nobody is assigned. | PM बाकी है, पर कोई इंजीनियर नहीं है। | PM બાકી છે, પણ કોઈ એન્જિનિયર નથી. :: bad
+read: Not closed yet :: The quarter has ended and must be closed under *Close quarter*. | तिमाही समाप्त हो गई, उसे *Close quarter* में बंद करना है। | ત્રિમાસિક પૂરું થયું, તેને *Close quarter* માં બંધ કરવાનું છે. :: bad
+read: Progress by engineer :: Columns *In scope*, *Done*, *Outside quarter*, *Pending* and *Progress* for each engineer. | हर इंजीनियर के लिए कॉलम *In scope*, *Done*, *Outside quarter*, *Pending* और *Progress*। | દરેક એન્જિનિયર માટે કૉલમ *In scope*, *Done*, *Outside quarter*, *Pending* અને *Progress*.
+read: Completion per day :: Bars: PM dated that day. Line: total so far. Dashed line: all assets. | पट्टी: उस दिन की PM। रेखा: अब तक का कुल। टूटी रेखा: सभी एसेट। | પટ્ટી: એ દિવસની PM. રેખા: અત્યાર સુધીનો કુલ. તૂટક રેખા: બધા એસેટ.
+read: By asset class + By engineer + Pending by location :: PM states by class, engineer and place. | श्रेणी, इंजीनियर और स्थान के अनुसार PM। | વર્ગ, એન્જિનિયર અને સ્થળ પ્રમાણે PM.
+read: Signed off by + Earlier quarters + Recently recorded :: Who signed, the stored figures of past quarters, and the newest entries. | किसने हस्ताक्षर किए, पिछली तिमाहियों के आँकड़े, और नई एंट्री। | કોણે સહી કરી, ગયા ત્રિમાસિકના આંકડા, અને નવી નોંધ.
+shot: dash-pm :: The PM dashboard. 1: quarter bar, 2: key figures. | PM डैशबोर्ड। 1: तिमाही पट्टी, 2: मुख्य आँकड़े। | PM ડૅશબોર્ડ. 1: ત્રિમાસિક પટ્ટી, 2: મુખ્ય આંકડા.
+want: You want to know if PM is on time. | आप जानना चाहते हैं कि PM समय पर है या नहीं। | તમે જાણવા માંગો છો કે PM સમયસર છે કે નહીં.
+do: Read *Done* 60 % and *Time elapsed* 80 %. | *Done* 60 % और *Time elapsed* 80 % पढ़ें। | *Done* 60 % અને *Time elapsed* 80 % વાંચો. :: 60 + 5 is less than 80, so the figure is red: behind. | 60 + 5, 80 से कम है, इसलिए लाल: पीछे है। | 60 + 5, 80 થી ઓછું છે, તેથી લાલ: પાછળ છે.
+do: Look at *Progress by engineer* and click the largest *Pending* number. | *Progress by engineer* देखें और सबसे बड़ी *Pending* संख्या पर क्लिक करें। | *Progress by engineer* જુઓ અને સૌથી મોટી *Pending* સંખ્યા પર ક્લિક કરો. :: The PM worklist of that engineer opens. | उस इंजीनियर की PM सूची खुलती है। | એ એન્જિનિયરની PM યાદી ખૂલે છે.
+check: as many rows as the number you clicked. | उतनी ही पंक्तियाँ जितनी संख्या पर क्लिक किया। | એટલી જ પંક્તિ જેટલી સંખ્યા પર ક્લિક કર્યું.
+err: The figures are from the old quarter. | आँकड़े पुरानी तिमाही के हैं। | આંકડા જૂના ત્રિમાસિકના છે. :: The old quarter was not closed. | पुरानी तिमाही बंद नहीं की गई। | જૂનું ત્રિમાસિક બંધ કર્યું નથી. :: An administrator closes it in *Close quarter*. | एडमिनिस्ट्रेटर *Close quarter* में बंद करे। | એડમિનિસ્ટ્રેટર *Close quarter* માં બંધ કરે.
+err: My PM is not counted. | मेरी PM नहीं गिनी गई। | મારી PM ગણાઈ નથી. :: The date is outside this quarter, or the asset is a laptop. | तारीख इस तिमाही से बाहर है, या एसेट लैपटॉप है। | તારીખ આ ત્રિમાસિકની બહાર છે, કે એસેટ લૅપટૉપ છે. :: Check the PM date in the record. | रिकॉर्ड में PM की तारीख जाँचें। | રેકોર્ડમાં PM ની તારીખ તપાસો.
+err: Many assets have no engineer. | कई एसेट का इंजीनियर नहीं है। | ઘણા એસેટનો એન્જિનિયર નથી. :: The *Engineer* field is empty. | *Engineer* खाली है। | *Engineer* ખાલી છે. :: Click the red figure and use *Assign engineer*. | लाल आँकड़े पर क्लिक करें और *Assign engineer* का उपयोग करें। | લાલ આંકડા પર ક્લિક કરો અને *Assign engineer* વાપરો.
+rel: pm-todo, pm-problems, pm-close, reg-assets

@@ -1114,3 +1114,7 @@ The left sidebar is now a menu bar under the header: Dashboard, Registers, Maint
 - **900 px and narrower:** the menu button opens the same menus as a list from the side.
 - **Full screen:** pages have no width limit and one small side margin (`--gutter` in `field.css`, 12 to 20 px). Registers and the Report
   builder fill the window height; their tables scroll, not the page.
+
+## Help (2026-12-21)
+Last menu item, `#/help` and `#/help/<topic-id>`, in English, Hindi and Gujarati. Text: `frontend/src/js/help/content/*.txt` (format explained at the top of `help/parse.js`); the language is kept in this browser only (`itam.help.lang`). `node tools/help-check.mjs` (in `frontend/`; also run by `tests/test_help.py`) fails when a language, topic, demo, link or on-screen label is missing; `--write` rewrites `HELP-COVERAGE.md`. Screenshots: put `<topic-id>.png` in `frontend/src/help-shots/` - until then the page shows a "Screenshot pending" note.
+**Rule for every change:** a new or changed page, button, column, report or message is not finished until its help topic is changed in all three languages and the check passes. Hindi and Gujarati wording still needs one native-speaker review by the owner.

@@ -6,6 +6,7 @@ import * as session from '../core/session.js';
 import { createSearch } from './search.js';
 import { accountDialog } from '../views/login.js';
 import { SHOW_MONITORING } from '../core/features.js';
+import { helpWord } from '../help/lang.js';
 
 // One entry per menu on the menu bar. [path, label, icon, adminOnly, mod, line] - line: true = a hairline above this item. adminOnly: true = admins (and Users with extended access); 'strict' = real administrators only; 'lead' = admins, plus a Team Leader/SI User; 'lead_strict' = real administrators, plus a Team Leader/SI User;
 // 'parts' = admins, plus a User individually granted
@@ -27,9 +28,11 @@ const ALL_NAV = [
   ['Data tools', [['admin/import', 'Data import', 'upload', 'strict', 'data'], ['admin/match', 'Inventory match', 'compare', 'lead_strict', 'data'], ['admin/amc', 'Remove from AMC', 'close', 'lead_strict', 'data'], ['admin/amc-requests', 'AMC removal requests', 'catalog', 'lead_strict', 'data'], ['admin/backup', 'Backup and restore', 'data--base', 'strict', 'data'], ['admin/update', 'Software update', 'restart', 'strict', 'data']]],
   ['Administration', [['admin/users', 'Users and security', 'user--multiple', 'lead_strict', 'adm'], ['admin/email', 'E-mail and alerts', 'email', 'strict', 'adm'], ['admin/activity', 'Activity log', 'time', 'lead_strict', 'adm'],
     ['integrity', 'Data integrity', 'security', 'strict', 'adm', true], ['audit', 'Change log', 'catalog', 'strict', 'adm']]],
+  ['Help', [['help', 'Help', 'help', false, 'help']]],      // always the last menu; its words follow the help language (help/lang.js)
 ];
 const NAV = ALL_NAV.map(([g, items]) => [g, items.filter((it) => SHOW_MONITORING || !it[0].includes('monitoring'))]).filter(([, items]) => items.length);
 
+const hw = () => h('span', { 'data-help-word': '', lang: 'en' }, helpWord());
 const THEMES = [['light', 'Light', 'light'], ['dark', 'Dark', 'asleep'], ['auto', 'Automatic (follows system)', 'screen']];
 
 export function buildShell(app) {
@@ -100,10 +103,10 @@ export function buildShell(app) {
     if (!shown.length) return;
     const id = 'nav-' + title.toLowerCase().replace(/\s+/g, '-');
     // the h2 heads the group in the narrow side list, the button opens it on the menu bar; field.css shows one of the two
-    nav.append(h('div', { class: 'nav-group' }, h('h2', null, title),
-      h('button', { class: 'nav-top', type: 'button', 'aria-expanded': 'false', 'aria-controls': id }, title, icon('chevron--down', 'sm')),
+    nav.append(h('div', { class: 'nav-group' }, h('h2', null, title === 'Help' ? hw() : title),
+      h('button', { class: 'nav-top', type: 'button', 'aria-expanded': 'false', 'aria-controls': id }, title === 'Help' ? hw() : title, icon('chevron--down', 'sm')),
       h('div', { class: 'nav-items', id }, shown.map(([path, label, ic, , mod, line]) =>
-      h('a', { class: 'nav-item' + (line ? ' nav-line' : ''), href: '#/' + path, 'data-path': path, title: label, style: mod ? { '--mod-c': `var(--mod-${mod})` } : null }, h('span', { class: 'ico-wrap' }, icon(ic, 'lg')), h('span', null, label))))));
+      h('a', { class: 'nav-item' + (line ? ' nav-line' : ''), href: '#/' + path, 'data-path': path, title: label, style: mod ? { '--mod-c': `var(--mod-${mod})` } : null }, h('span', { class: 'ico-wrap' }, icon(ic, 'lg')), path === 'help' ? hw() : h('span', null, label))))));
   });
   nav.append(h('div', { class: 'nav-foot' }, h('div', null, 'Live view of the IT asset inventory.')));
 

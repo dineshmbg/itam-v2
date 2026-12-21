@@ -1,0 +1,425 @@
+key: c_ci = The unique name of the asset in the portal. | पोर्टल में एसेट का अनोखा नाम। | પોર્ટલમાં એસેટનું અનોખું નામ.
+key: c_class = The main kind, for example desktop, printer or server. | मुख्य प्रकार, जैसे डेस्कटॉप, प्रिंटर या सर्वर। | મુખ્ય પ્રકાર, જેમ કે ડેસ્કટૉપ, પ્રિન્ટર કે સર્વર.
+key: c_model = The maker and the model of the machine. | मशीन बनाने वाली कंपनी और मॉडल। | મશીન બનાવનાર કંપની અને મૉડલ.
+key: c_loc = The location code where the asset is kept. | वह स्थान कोड जहाँ एसेट रखा है। | એસેટ જ્યાં રાખેલો છે તે સ્થળ કોડ.
+key: c_eng = The support engineer who looks after it. | इसकी देखभाल करने वाला सपोर्ट इंजीनियर। | તેની સંભાળ રાખનાર સપોર્ટ એન્જિનિયર.
+key: c_user = The person who uses the asset. | एसेट का उपयोग करने वाला व्यक्ति। | એસેટ વાપરનાર વ્યક્તિ.
+key: c_sr = The number of the service call. | सर्विस कॉल का नंबर। | સર્વિસ કૉલનો નંબર.
+key: c_part = The name of the part. | पार्ट का नाम। | પાર્ટનું નામ.
+key: f_month = Shows only the months you tick. | केवल चुने हुए महीने दिखाता है। | ફક્ત પસંદ કરેલા મહિના બતાવે છે.
+key: f_dq = Shows only records with the problem you tick, for example a missing date. | केवल वे रिकॉर्ड दिखाता है जिनमें चुनी हुई कमी है, जैसे तारीख न होना। | ફક્ત એ રેકોર્ડ બતાવે છે જેમાં પસંદ કરેલી ખામી છે, જેમ કે તારીખ ન હોવી.
+key: f_list = Shows only the values you tick. | केवल चुने हुए मान दिखाता है। | ફક્ત પસંદ કરેલાં મૂલ્યો બતાવે છે.
+
+@ register-controls
+src: frontend/src/js/views/register.js, frontend/src/js/ui/facets.js, frontend/src/js/ui/columns.js, frontend/src/js/ui/table.js
+opt: Search this register :: Finds rows that contain the words you type. | लिखे हुए शब्दों वाली पंक्तियाँ खोजता है। | લખેલા શબ્દોવાળી પંક્તિઓ શોધે છે. :: When you know part of a name or number. | जब नाम या नंबर का हिस्सा पता हो। | જ્યારે નામ કે નંબરનો ભાગ ખબર હોય. :: ~view :: ~nil
+opt: Filters :: Opens or closes the filter panel. | फ़िल्टर पैनल खोलता या बंद करता है। | ફિલ્ટર પૅનલ ખોલે કે બંધ કરે છે. :: ~long :: ~view :: The number beside each value is the number of rows. | हर मान के पास की संख्या पंक्तियों की संख्या है। | દરેક મૂલ્ય પાસેનો આંકડો પંક્તિઓની સંખ્યા છે.
+opt: Clear all :: Removes all filters. | सभी फ़िल्टर हटाता है। | બધાં ફિલ્ટર દૂર કરે છે. :: When you see too few rows. | जब बहुत कम पंक्तियाँ दिखें। | જ્યારે બહુ ઓછી પંક્તિઓ દેખાય. :: ~view :: ~nil
+opt: Show archived :: Also lists records that were archived. | आर्काइव किए गए रिकॉर्ड भी दिखाता है। | આર્કાઇવ કરેલા રેકોર્ડ પણ બતાવે છે. :: When a record seems to be missing. | जब कोई रिकॉर्ड न मिले। | જ્યારે કોઈ રેકોર્ડ ન મળે. :: ~view :: Archived records are not counted in dashboards. | आर्काइव रिकॉर्ड डैशबोर्ड में नहीं गिने जाते। | આર્કાઇવ રેકોર્ડ ડૅશબોર્ડમાં ગણાતા નથી.
+opt: Columns :: Chooses which columns are shown and their order. | कौन से कॉलम किस क्रम में दिखें, यह चुनता है। | કઈ કૉલમ કયા ક્રમમાં દેખાય તે પસંદ કરે છે. :: To see only what you need. | केवल ज़रूरी जानकारी देखने के लिए। | ફક્ત જરૂરી માહિતી જોવા માટે. :: ~view :: *Reset to default* brings the first layout back. | *Reset to default* पहला रूप वापस लाता है। | *Reset to default* પહેલો દેખાવ પાછો લાવે છે.
+opt: Export CSV :: Downloads every row that matches the search and filters. | खोज और फ़िल्टर से मिलती सभी पंक्तियाँ डाउनलोड करता है। | શોધ અને ફિલ્ટરને મળતી બધી પંક્તિઓ ડાઉનલોડ કરે છે. :: To work in Excel. | Excel में काम करने के लिए। | Excel માં કામ કરવા માટે. :: ~file :: Check the filters first. | पहले फ़िल्टर जाँचें। | પહેલાં ફિલ્ટર તપાસો.
+read: Column heading | कॉलम का शीर्षक | કૉલમનું શીર્ષક :: Click it to sort. Click again to turn the order round. Drag its edge to change the width. Double-click the edge to fit the text. | क्रम लगाने के लिए क्लिक करें। उल्टे क्रम के लिए फिर क्लिक करें। चौड़ाई बदलने के लिए किनारा खींचें। डबल-क्लिक से चौड़ाई अपने आप ठीक होती है। | ક્રમ ગોઠવવા ક્લિક કરો. ઊંધા ક્રમ માટે ફરી ક્લિક કરો. પહોળાઈ બદલવા ધાર ખેંચો. ડબલ-ક્લિકથી પહોળાઈ આપોઆપ ગોઠવાય છે.
+
+= register-tools ; registers ; help/register-tools
+src: frontend/src/js/views/register.js, frontend/src/js/ui/facets.js, frontend/src/js/ui/columns.js, frontend/src/js/ui/table.js, frontend/src/js/views/assign-engineer.js, app/main.py
+title: Using any register | किसी भी रजिस्टर का उपयोग | કોઈ પણ રજિસ્ટરનો ઉપયોગ
+what: A register is a list of records, such as assets or calls. Every register has the same tools. Learn them here once. | रजिस्टर रिकॉर्ड की सूची है, जैसे एसेट या कॉल। हर रजिस्टर में एक जैसे टूल हैं। उन्हें यहाँ एक बार सीखें। | રજિસ્ટર એટલે રેકોર્ડની યાદી, જેમ કે એસેટ કે કૉલ. દરેક રજિસ્ટરમાં સરખાં સાધનો છે. તેને અહીં એક વાર શીખો.
+who: Everyone for Assets and Engineers. Calls, Inward, Outward and OEM RMA need permission. A User sees only own rows. | Assets और Engineers सभी के लिए। Calls, Inward, Outward और OEM RMA के लिए अनुमति चाहिए। User केवल अपनी पंक्तियाँ देखता है। | Assets અને Engineers બધા માટે. Calls, Inward, Outward અને OEM RMA માટે પરવાનગી જોઈએ. User ફક્ત પોતાની પંક્તિઓ જુએ છે.
+where: Menu bar > *Registers* > choose a register. | मेन्यू बार > *Registers* > रजिस्टर चुनें। | મેનૂ બાર > *Registers* > રજિસ્ટર પસંદ કરો.
+step: Open a register from the *Registers* menu. | *Registers* मेन्यू से रजिस्टर खोलें। | *Registers* મેનૂમાંથી રજિસ્ટર ખોલો.
+step: Type a word in *Search this register*, or tick values in the filter panel. | *Search this register* में शब्द लिखें या फ़िल्टर पैनल में मान चुनें। | *Search this register* માં શબ્દ લખો અથવા ફિલ્ટર પૅનલમાં મૂલ્યો પસંદ કરો.
+step: Read the number of records above the list. | सूची के ऊपर रिकॉर्ड की संख्या पढ़ें। | યાદીની ઉપર રેકોર્ડની સંખ્યા વાંચો.
+step: Click a row to open the record. | रिकॉर्ड खोलने के लिए पंक्ति पर क्लिक करें। | રેકોર્ડ ખોલવા પંક્તિ પર ક્લિક કરો.
+step: Click *Export CSV* if you need the list in Excel. | सूची Excel में चाहिए तो *Export CSV* पर क्लिक करें। | યાદી Excel માં જોઈએ તો *Export CSV* પર ક્લિક કરો.
+inc: register-controls
+src: frontend/src/js/views/register.js, frontend/src/js/ui/facets.js, frontend/src/js/ui/columns.js, frontend/src/js/views/assign-engineer.js
+opt: Narrow down results :: The title of the filter panel. Tick one or more values. | फ़िल्टर पैनल का शीर्षक। एक या अधिक मान चुनें। | ફિલ્ટર પૅનલનું શીર્ષક. એક કે વધુ મૂલ્ય પસંદ કરો. :: ~long :: ~view :: Two values in one filter mean "either". Two filters together mean "both". | एक फ़िल्टर के दो मान का अर्थ "कोई एक"। दो फ़िल्टर का अर्थ "दोनों"। | એક ફિલ્ટરનાં બે મૂલ્ય એટલે "કોઈ એક". બે ફિલ્ટર એટલે "બંને".
+opt: Show fewer :: Shortens a long filter list again. The button beside it shows all values. | लंबी फ़िल्टर सूची को फिर छोटा करता है। पास का बटन सभी मान दिखाता है। | લાંબી ફિલ્ટર યાદીને ફરી ટૂંકી કરે છે. પાસેનું બટન બધાં મૂલ્ય બતાવે છે. :: ~long :: ~view :: ~nil
+opt: More :: A menu with Columns, Export CSV and other list tools. | Columns, Export CSV और अन्य टूल वाला मेन्यू। | Columns, Export CSV અને બીજાં સાધનોનું મેનૂ. :: ~any :: ~open :: ~nil
+opt: New {} :: Opens an empty form to add a record. | नया रिकॉर्ड जोड़ने का खाली फ़ॉर्म खोलता है। | નવો રેકોર્ડ ઉમેરવાનું ખાલી ફોર્મ ખોલે છે. :: When the record does not exist yet. | जब रिकॉर्ड पहले से न हो। | જ્યારે રેકોર્ડ પહેલેથી ન હોય. :: ~field :: Search first, so that you do not add it twice. | पहले खोजें, ताकि दो बार न जुड़े। | પહેલાં શોધો, જેથી બે વાર ન ઉમેરાય.
+opt: Assign engineer :: Gives all listed assets to another engineer. | सूची के सभी एसेट दूसरे इंजीनियर को देता है। | યાદીના બધા એસેટ બીજા એન્જિનિયરને આપે છે. :: When an engineer leaves or areas change. | जब इंजीनियर जाए या क्षेत्र बदले। | જ્યારે એન્જિનિયર જાય કે વિસ્તાર બદલાય. :: ~save :: Administrators only. Check the number of assets in the window. | केवल एडमिनिस्ट्रेटर। विंडो में एसेट की संख्या जाँचें। | ફક્ત એડમિનિસ્ટ્રેટર. વિન્ડોમાં એસેટની સંખ્યા તપાસો.
+opt: Old engineer + New engineer + Reason :: The fields of the Assign engineer window. Only assets of the old engineer are moved if you choose one. | Assign engineer विंडो की जानकारी। पुराना इंजीनियर चुनने पर केवल उसके एसेट बदलते हैं। | Assign engineer વિન્ડોની માહિતી. જૂનો એન્જિનિયર પસંદ કરો તો ફક્ત તેના એસેટ બદલાય છે. :: ~fill :: ~field :: ~nil
+opt: Print barcode labels :: Makes a PDF with one barcode sticker for each listed asset. | सूची के हर एसेट का बारकोड स्टिकर PDF में बनाता है। | યાદીના દરેક એસેટનું બારકોડ સ્ટિકર PDF માં બનાવે છે. :: When stickers are missing on machines. | जब मशीनों पर स्टिकर न हों। | જ્યારે મશીન પર સ્ટિકર ન હોય. :: ~file :: Assets register only. | केवल Assets रजिस्टर में। | ફક્ત Assets રજિસ્ટરમાં.
+opt: Record PM for listed assets :: Records the same PM date for many assets together. | कई एसेट के लिए एक साथ एक ही PM तारीख दर्ज करता है। | ઘણા એસેટ માટે એકસાથે એક જ PM તારીખ નોંધે છે. :: After PM of a whole room. | पूरे कमरे की PM के बाद। | આખા રૂમની PM પછી. :: ~save :: Filter the list first. Every listed asset is changed. | पहले सूची फ़िल्टर करें। सूची का हर एसेट बदलता है। | પહેલાં યાદી ફિલ્ટર કરો. યાદીનો દરેક એસેટ બદલાય છે.
+opt: Reset to default + Save + Cancel :: The buttons of the Columns window. | Columns विंडो के बटन। | Columns વિન્ડોનાં બટન. :: ~any :: ~view :: At least one column must stay. | कम से कम एक कॉलम रहना चाहिए। | ઓછામાં ઓછી એક કૉલમ રહેવી જોઈએ.
+shot: register-tools :: The Assets register. 1: search, 2: filters, 3: Export CSV, 4: column headings. | Assets रजिस्टर। 1: खोज, 2: फ़िल्टर, 3: Export CSV, 4: कॉलम शीर्षक। | Assets રજિસ્ટર. 1: શોધ, 2: ફિલ્ટર, 3: Export CSV, 4: કૉલમ શીર્ષક.
+want: You want a list of printers in Excel. | आप प्रिंटरों की सूची Excel में चाहते हैं। | તમને પ્રિન્ટરની યાદી Excel માં જોઈએ છે.
+do: Open *Registers* > *Assets* and tick *Printer* under *Class*. | *Registers* > *Assets* खोलें और *Class* में *Printer* चुनें। | *Registers* > *Assets* ખોલો અને *Class* માં *Printer* પસંદ કરો. :: Only printers stay in the list. | सूची में केवल प्रिंटर रहते हैं। | યાદીમાં ફક્ત પ્રિન્ટર રહે છે.
+do: Click *Export CSV*. | *Export CSV* पर क्लिक करें। | *Export CSV* પર ક્લિક કરો. :: The browser downloads a file named with today's date. | ब्राउज़र आज की तारीख वाली फ़ाइल डाउनलोड करता है। | બ્રાઉઝર આજની તારીખવાળી ફાઇલ ડાઉનલોડ કરે છે.
+check: as many rows in the file as the count above the list, plus one heading row. | फ़ाइल में उतनी ही पंक्तियाँ जितनी सूची के ऊपर लिखी हैं, और एक शीर्षक पंक्ति। | ફાઇલમાં એટલી જ પંક્તિઓ જેટલી યાદીની ઉપર લખી છે, અને એક શીર્ષક પંક્તિ.
+err: No matching records :: A filter or search word is too narrow. | फ़िल्टर या खोज शब्द बहुत सीमित है। | ફિલ્ટર કે શોધ શબ્દ બહુ મર્યાદિત છે. :: Click *Clear all* and search again. | *Clear all* पर क्लिक करें और फिर खोजें। | *Clear all* પર ક્લિક કરો અને ફરી શોધો.
+err: Keep at least one column visible. :: You removed every column. | आपने सभी कॉलम हटा दिए। | તમે બધી કૉલમ દૂર કરી. :: Tick at least one column. | कम से कम एक कॉलम चुनें। | ઓછામાં ઓછી એક કૉલમ પસંદ કરો.
+err: Choose the new engineer. :: The *New engineer* box is empty. | *New engineer* खाली है। | *New engineer* ખાલી છે. :: Pick a name and click *Assign* again. | नाम चुनें और फिर *Assign* पर क्लिक करें। | નામ પસંદ કરો અને ફરી *Assign* પર ક્લિક કરો.
+faq: Why do I see fewer assets than my colleague? | मुझे साथी से कम एसेट क्यों दिखते हैं? | મને સાથી કરતાં ઓછા એસેટ કેમ દેખાય છે? :: A User sees only own assets. Filters also hide rows. | User केवल अपने एसेट देखता है। फ़िल्टर भी पंक्तियाँ छिपाते हैं। | User ફક્ત પોતાના એસેટ જુએ છે. ફિલ્ટર પણ પંક્તિઓ છુપાવે છે.
+faq: Can I delete a record? | क्या मैं रिकॉर्ड हटा सकता/सकती हूँ? | શું હું રેકોર્ડ કાઢી શકું? :: No. A record can only be archived, and it can be restored. | नहीं। रिकॉर्ड केवल आर्काइव होता है और वापस लाया जा सकता है। | ના. રેકોર્ડ ફક્ત આર્કાઇવ થાય છે અને પાછો લાવી શકાય છે.
+faq: Can I edit many records at once? | क्या कई रिकॉर्ड एक साथ बदल सकते हैं? | શું ઘણા રેકોર્ડ એકસાથે બદલી શકાય? :: Only the engineer and the PM date of listed assets. Other fields are changed one record at a time. | केवल सूची के एसेट का इंजीनियर और PM तारीख। बाकी जानकारी एक-एक रिकॉर्ड में बदलती है। | ફક્ત યાદીના એસેટનો એન્જિનિયર અને PM તારીખ. બાકીની માહિતી એક-એક રેકોર્ડમાં બદલાય છે.
+faq: Why is my text shown in capitals or changed? | मेरा लिखा हुआ अलग अक्षरों में क्यों दिखता है? | મારું લખાણ જુદા અક્ષરોમાં કેમ દેખાય છે? :: Register text is stored in capitals and shown in Proper Case. | रजिस्टर का टेक्स्ट बड़े अक्षरों में रखा जाता है और Proper Case में दिखता है। | રજિસ્ટરનું લખાણ મોટા અક્ષરમાં રખાય છે અને Proper Case માં દેખાય છે.
+faq: Can I send a filtered list to a colleague? | क्या फ़िल्टर की हुई सूची साथी को भेज सकते हैं? | શું ફિલ્ટર કરેલી યાદી સાથીને મોકલી શકાય? :: Yes. Copy the address from the browser. The filters are part of it. | हाँ। ब्राउज़र का पता कॉपी करें। फ़िल्टर उसी में होते हैं। | હા. બ્રાઉઝરનું સરનામું કૉપિ કરો. ફિલ્ટર તેમાં જ હોય છે.
+rel: record, reg-assets, reg-calls, report-builder
+
+= record ; registers ; help/record
+src: frontend/src/js/views/record.js, frontend/src/js/views/pm-record.js, app/edit.py
+title: The record window: view, edit, archive | रिकॉर्ड विंडो: देखना, बदलना, आर्काइव | રેકોર્ડ વિન્ડો: જોવું, બદલવું, આર્કાઇવ
+what: One window shows everything about one record. Use it to read details, correct them and see the history. | एक विंडो में एक रिकॉर्ड की पूरी जानकारी होती है। विवरण पढ़ने, सुधारने और इतिहास देखने के लिए इसका उपयोग करें। | એક વિન્ડોમાં એક રેકોર્ડની પૂરી માહિતી હોય છે. વિગત વાંચવા, સુધારવા અને ઇતિહાસ જોવા માટે વાપરો.
+who: Everyone who can open the register. A User edits own assets. Contract and lifecycle fields and archiving are for administrators; a few identity fields also for a Team Leader. | जो रजिस्टर खोल सकता है। User अपने एसेट बदलता है। अनुबंध, लाइफ़साइकल और आर्काइव एडमिनिस्ट्रेटर के लिए; पहचान की कुछ जानकारी Team Leader भी बदल सकता है। | જે રજિસ્ટર ખોલી શકે. User પોતાના એસેટ બદલે છે. કરાર, લાઇફસાઇકલ અને આર્કાઇવ એડમિનિસ્ટ્રેટર માટે; ઓળખની થોડી માહિતી Team Leader પણ બદલી શકે છે.
+where: Any register > click a row. Or use the search at the top of the page. | कोई भी रजिस्टर > पंक्ति पर क्लिक करें। या पेज के ऊपर की खोज का उपयोग करें। | કોઈ પણ રજિસ્ટર > પંક્તિ પર ક્લિક કરો. અથવા પેજની ઉપરની શોધ વાપરો.
+step: Click a row. The record window opens on *Details*. | पंक्ति पर क्लिक करें। रिकॉर्ड विंडो *Details* पर खुलती है। | પંક્તિ પર ક્લિક કરો. રેકોર્ડ વિન્ડો *Details* પર ખૂલે છે.
+step: Click *Edit*. | *Edit* पर क्लिक करें। | *Edit* પર ક્લિક કરો.
+step: Change the fields. Fields with a star must be filled. | जानकारी बदलें। तारे वाली जानकारी ज़रूरी है। | માહિતી બદલો. તારાવાળી માહિતી જરૂરી છે.
+step: Write a reason if you want it in the history. | इतिहास में रखने के लिए कारण लिखें। | ઇતિહાસમાં રાખવા માટે કારણ લખો.
+step: Click *Save changes*. | *Save changes* पर क्लिक करें। | *Save changes* પર ક્લિક કરો.
+opt: Details + Calls and parts + Software + Documents + History :: The tabs: data, linked calls and parts, software seen on the PC, engineer documents, and all changes. | टैब: जानकारी, जुड़ी कॉल और पार्ट, PC पर मिला सॉफ़्टवेयर, इंजीनियर के दस्तावेज़ और सभी बदलाव। | ટૅબ: માહિતી, જોડાયેલા કૉલ અને પાર્ટ, PC પર મળેલું સૉફ્ટવેર, એન્જિનિયરના દસ્તાવેજ અને બધા ફેરફાર. :: ~any :: ~view :: Only tabs that fit the record are shown. | केवल रिकॉर्ड से जुड़े टैब दिखते हैं। | ફક્ત રેકોર્ડને લગતા ટૅબ દેખાય છે.
+opt: Edit :: Turns the window into a form. | विंडो को फ़ॉर्म में बदलता है। | વિન્ડોને ફોર્મમાં બદલે છે. :: To correct or complete data. | जानकारी सुधारने या पूरी करने के लिए। | માહિતી સુધારવા કે પૂરી કરવા. :: ~field :: ~nil
+opt: Save changes :: Checks and saves the form. | फ़ॉर्म की जाँच करके सेव करता है। | ફોર્મ તપાસીને સેવ કરે છે. :: After editing. | बदलाव के बाद। | ફેરફાર પછી. :: ~save :: A field you change by hand is kept when the same data is imported again. | हाथ से बदली जानकारी दोबारा इम्पोर्ट में भी बनी रहती है। | હાથે બદલેલી માહિતી ફરી ઇમ્પોર્ટમાં પણ જળવાય છે.
+opt: Rename :: Changes the name of the asset or engineer everywhere. | एसेट या इंजीनियर का नाम हर जगह बदलता है। | એસેટ કે એન્જિનિયરનું નામ બધે બદલે છે. :: When the name is wrong. | जब नाम गलत हो। | જ્યારે નામ ખોટું હોય. :: ~save :: Use *Replace* when the machine itself is new. | मशीन नई हो तो *Replace* का उपयोग करें। | મશીન નવું હોય તો *Replace* વાપરો.
+opt: Verify :: Records that you saw the machine, or did not find it. | दर्ज करता है कि मशीन आपने देखी या नहीं मिली। | નોંધે છે કે મશીન તમે જોયું કે મળ્યું નહીં. :: During a physical check. | भौतिक जाँच के समय। | ભૌતિક તપાસ વખતે. :: *Last verified* changes. | *Last verified* बदलता है। | *Last verified* બદલાય છે. :: ~nil
+opt: Record check :: Saves the result of the physical check with your note. | भौतिक जाँच का परिणाम आपके नोट के साथ सेव करता है। | ભૌતિક તપાસનું પરિણામ તમારી નોંધ સાથે સેવ કરે છે. :: In the Verify window. | Verify विंडो में। | Verify વિન્ડોમાં. :: ~save :: Choose found or not found first. | पहले मिला या नहीं मिला चुनें। | પહેલાં મળ્યું કે ન મળ્યું પસંદ કરો.
+opt: Record PM :: Records the PM date, who did it and who signed. | PM की तारीख, करने वाला और हस्ताक्षर करने वाला दर्ज करता है। | PM ની તારીખ, કરનાર અને સહી કરનાર નોંધે છે. :: After PM of this asset. | इस एसेट की PM के बाद। | આ એસેટની PM પછી. :: ~save :: The date cannot be in the future. | तारीख भविष्य की नहीं हो सकती। | તારીખ ભવિષ્યની ન હોઈ શકે.
+opt: Label :: Shows a QR label to print and stick on the machine. | मशीन पर चिपकाने का QR लेबल दिखाता है। | મશીન પર ચોંટાડવાનું QR લેબલ બતાવે છે. :: When the label is missing. | जब लेबल न हो। | જ્યારે લેબલ ન હોય. :: ~open :: Opening the code needs sign-in. | कोड खोलने के लिए साइन इन चाहिए। | કોડ ખોલવા માટે સાઇન ઇન જોઈએ.
+opt: Inward + Outward :: On a call, adds a part that came or a faulty part that was sent. | कॉल पर आया हुआ या भेजा गया खराब पार्ट जोड़ता है। | કૉલ પર આવેલો કે મોકલેલો ખરાબ પાર્ટ ઉમેરે છે. :: When a part moves for this call. | जब इस कॉल का पार्ट आए या जाए। | જ્યારે આ કૉલનો પાર્ટ આવે કે જાય. :: ~save :: ~nil
+opt: Archive :: Takes the record out of lists and counts. | रिकॉर्ड को सूची और गिनती से हटाता है। | રેકોર્ડને યાદી અને ગણતરીમાંથી દૂર કરે છે. :: When the record must not be used any more. | जब रिकॉर्ड का उपयोग नहीं करना हो। | જ્યારે રેકોર્ડ વાપરવાનો ન હોય. :: ~save :: Administrators only. A reason of at least 5 letters is needed. Nothing is deleted. | केवल एडमिनिस्ट्रेटर। कम से कम 5 अक्षर का कारण चाहिए। कुछ मिटता नहीं। | ફક્ત એડમિનિસ્ટ્રેટર. ઓછામાં ઓછું 5 અક્ષરનું કારણ જોઈએ. કંઈ ભૂંસાતું નથી.
+opt: Restore :: Brings an archived record back. | आर्काइव रिकॉर्ड वापस लाता है। | આર્કાઇવ રેકોર્ડ પાછો લાવે છે. :: If it was archived by mistake. | यदि गलती से आर्काइव हुआ हो। | જો ભૂલથી આર્કાઇવ થયો હોય. :: ~save :: Not for assets removed from the AMC. Use *Reinstate in AMC*. | AMC से हटाए एसेट के लिए नहीं। *Reinstate in AMC* का उपयोग करें। | AMC માંથી દૂર થયેલા એસેટ માટે નહીં. *Reinstate in AMC* વાપરો.
+opt: Replace + Redeploy + Remove from AMC + Reinstate in AMC :: Guided changes of an asset. Each has its own help topic. | एसेट के निर्देशित बदलाव। हर एक का अपना सहायता विषय है। | એસેટના માર્ગદર્શિત ફેરફાર. દરેકનો પોતાનો મદદ વિષય છે. :: When a machine is changed, reused or leaves the contract. | जब मशीन बदली जाए, फिर उपयोग हो या अनुबंध से हटे। | જ્યારે મશીન બદલાય, ફરી વપરાય કે કરારમાંથી નીકળે. :: ~save :: ~admin
+opt: Print + Close :: Prints the label, or closes the window. | लेबल प्रिंट करता है या विंडो बंद करता है। | લેબલ પ્રિન્ટ કરે છે કે વિન્ડો બંધ કરે છે. :: ~any :: ~view :: ~nil
+opt: Discard my edits and load the latest :: Throws away your typing and shows the saved record. | आपका लिखा हटाकर सेव किया रिकॉर्ड दिखाता है। | તમારું લખેલું કાઢીને સેવ કરેલો રેકોર્ડ બતાવે છે. :: When someone else saved first. | जब किसी और ने पहले सेव किया हो। | જ્યારે બીજા કોઈએ પહેલાં સેવ કર્યું હોય. :: ~view :: Copy your text first if you need it. | ज़रूरत हो तो पहले अपना टेक्स्ट कॉपी करें। | જરૂર હોય તો પહેલાં તમારું લખાણ કૉપિ કરો.
+read: Added in the portal :: The record was typed in the portal and did not come from an import. | रिकॉर्ड पोर्टल में लिखा गया, इम्पोर्ट से नहीं आया। | રેકોર્ડ પોર્ટલમાં લખાયો છે, ઇમ્પોર્ટમાંથી આવ્યો નથી. :: info
+shot: record :: The record of an asset. 1: tabs, 2: action buttons. | एसेट का रिकॉर्ड। 1: टैब, 2: काम के बटन। | એસેટનો રેકોર્ડ. 1: ટૅબ, 2: કામનાં બટન.
+want: You want to correct the room of `host-01`. | आप `host-01` का कमरा सुधारना चाहते हैं। | તમે `host-01` નો રૂમ સુધારવા માંગો છો.
+do: Open the record and click *Edit*. | रिकॉर्ड खोलें और *Edit* पर क्लिक करें। | રેકોર્ડ ખોલો અને *Edit* પર ક્લિક કરો. :: The fields become boxes you can change. | जानकारी बदलने योग्य बॉक्स बन जाती है। | માહિતી બદલી શકાય તેવા બૉક્સ બની જાય છે.
+do: Choose the new room and click *Save changes*. | नया कमरा चुनें और *Save changes* पर क्लिक करें। | નવો રૂમ પસંદ કરો અને *Save changes* પર ક્લિક કરો. :: The window shows the new room. | विंडो में नया कमरा दिखता है। | વિન્ડોમાં નવો રૂમ દેખાય છે.
+check: your change with your name in the *History* tab. | *History* टैब में आपके नाम के साथ बदलाव। | *History* ટૅબમાં તમારા નામ સાથે ફેરફાર.
+err: Someone changed this record after you opened it. :: Two people edited at the same time. | दो लोग एक साथ बदल रहे थे। | બે વ્યક્તિ એકસાથે બદલતી હતી. :: Click *Discard my edits and load the latest* and make your change again. | *Discard my edits and load the latest* पर क्लिक करें और बदलाव फिर करें। | *Discard my edits and load the latest* પર ક્લિક કરો અને ફેરફાર ફરી કરો.
+err: Some values are not valid. :: A date, number or choice is wrong. The field is marked. | कोई तारीख, संख्या या विकल्प गलत है। वह जगह चिह्नित है। | કોઈ તારીખ, સંખ્યા કે વિકલ્પ ખોટો છે. તે જગ્યા ચિહ્નિત છે. :: Correct the marked field and save again. | चिह्नित जानकारी सुधारकर फिर सेव करें। | ચિહ્નિત માહિતી સુધારીને ફરી સેવ કરો.
+err: this CPF number is not in the HR master :: The number is mistyped, or the employee list is old. | नंबर गलत है या कर्मचारी सूची पुरानी है। | નંબર ખોટો છે અથવા કર્મચારી યાદી જૂની છે. :: Check the number. If it is right, ask for a new HR import. | नंबर जाँचें। सही हो तो नया HR इम्पोर्ट माँगें। | નંબર તપાસો. સાચો હોય તો નવું HR ઇમ્પોર્ટ માંગો.
+err: Give a reason (at least 5 characters) for archiving. :: The reason is empty or too short. | कारण खाली या बहुत छोटा है। | કારણ ખાલી કે બહુ ટૂંકું છે. :: Write a short clear reason. | छोटा और साफ़ कारण लिखें। | ટૂંકું અને સ્પષ્ટ કારણ લખો.
+err: Cannot archive: still referenced by {} :: Calls, parts or components still point to the record. | कॉल, पार्ट या कंपोनेंट अभी इस रिकॉर्ड से जुड़े हैं। | કૉલ, પાર્ટ કે કમ્પોનન્ટ હજી આ રેકોર્ડ સાથે જોડાયેલા છે. :: Archive or re-link those first. | पहले उन्हें आर्काइव करें या दूसरे से जोड़ें। | પહેલાં તેમને આર્કાઇવ કરો કે બીજા સાથે જોડો.
+err: Nothing to save. :: No field was changed. | कोई जानकारी नहीं बदली गई। | કોઈ માહિતી બદલાઈ નથી. :: Change a field, or click *Cancel*. | कोई जानकारी बदलें या *Cancel* पर क्लिक करें। | કોઈ માહિતી બદલો અથવા *Cancel* પર ક્લિક કરો.
+rel: register-tools, reg-assets, replace, software, changelog
+
+= reg-assets ; registers ; registers/assets
+src: app/datasets.py, app/edit.py, frontend/src/js/ui/badge.js
+title: Assets register | एसेट रजिस्टर (Assets) | એસેટ રજિસ્ટર (Assets)
+what: The list of all IT assets: PCs, printers, servers, network devices and their parts. Use it to find, correct or add an asset. | सभी IT एसेट की सूची: PC, प्रिंटर, सर्वर, नेटवर्क उपकरण और उनके पार्ट। एसेट खोजने, सुधारने या जोड़ने के लिए। | બધા IT એસેટની યાદી: PC, પ્રિન્ટર, સર્વર, નેટવર્ક સાધનો અને તેના પાર્ટ. એસેટ શોધવા, સુધારવા કે ઉમેરવા માટે.
+who: Everyone. A User sees and edits only assets assigned to them, unless more access is given. Administrators see all. | सभी। User केवल अपने एसेट देखता और बदलता है, जब तक अधिक अनुमति न हो। एडमिनिस्ट्रेटर सब देखते हैं। | બધા. User ફક્ત પોતાના એસેટ જુએ અને બદલે છે, સિવાય કે વધુ પરવાનગી હોય. એડમિનિસ્ટ્રેટર બધું જુએ છે.
+where: Menu bar > *Registers* > *Assets*. | मेन्यू बार > *Registers* > *Assets*। | મેનૂ બાર > *Registers* > *Assets*.
+step: Open *Registers* > *Assets*. | *Registers* > *Assets* खोलें। | *Registers* > *Assets* ખોલો.
+step: Search by name, serial number, user or IP address. | नाम, सीरियल नंबर, यूज़र या IP पते से खोजें। | નામ, સીરિયલ નંબર, યુઝર કે IP સરનામાથી શોધો.
+step: Click the row to open the asset. | एसेट खोलने के लिए पंक्ति पर क्लिक करें। | એસેટ ખોલવા પંક્તિ પર ક્લિક કરો.
+step: To add one, click the *New* button, fill the form and click *Add*. | नया जोड़ने के लिए *New* बटन पर क्लिक करें, फ़ॉर्म भरें और *Add* पर क्लिक करें। | નવો ઉમેરવા *New* બટન પર ક્લિક કરો, ફોર્મ ભરો અને *Add* પર ક્લિક કરો.
+inc: register-controls
+src: app/datasets.py
+opt: Record :: Filter: whole assets, or components such as a monitor. Assets are shown first. | फ़िल्टर: पूरा एसेट या मॉनिटर जैसा कंपोनेंट। पहले एसेट दिखते हैं। | ફિલ્ટર: આખો એસેટ કે મૉનિટર જેવો કમ્પોનન્ટ. પહેલાં એસેટ દેખાય છે. :: To see parts of a machine. | मशीन के पार्ट देखने के लिए। | મશીનના પાર્ટ જોવા માટે. :: ~view :: ~nil
+opt: Class + Type + Status + Cover + Engineer + Make + OS family + Location :: Filters with the same names as the columns. | कॉलम जैसे नाम वाले फ़िल्टर। | કૉલમ જેવા નામવાળાં ફિલ્ટર. :: ~long :: ~view :: ~nil
+opt: PM this quarter :: Filter by the PM state of this quarter. | इस तिमाही की PM स्थिति से फ़िल्टर। | આ ત્રિમાસિકની PM સ્થિતિથી ફિલ્ટર. :: To find PM still to do. | बाकी PM खोजने के लिए। | બાકી PM શોધવા માટે. :: ~view :: Laptops are not tracked. | लैपटॉप की PM नहीं गिनी जाती। | લૅપટૉપની PM ગણાતી નથી.
+opt: Physical check :: Filter by when the asset was last seen. | एसेट आखिरी बार कब देखा गया, इससे फ़िल्टर। | એસેટ છેલ્લે ક્યારે જોવાયો તેનાથી ફિલ્ટર. :: Before a stock check. | स्टॉक जाँच से पहले। | સ્ટૉક તપાસ પહેલાં. :: ~view :: ~nil
+opt: User in HR master :: Filter: is the user on the employee list? | फ़िल्टर: क्या यूज़र कर्मचारी सूची में है? | ફિલ્ટર: યુઝર કર્મચારી યાદીમાં છે? :: To find retired users or wrong CPF numbers. | रिटायर यूज़र या गलत CPF खोजने के लिए। | નિવૃત્ત યુઝર કે ખોટા CPF શોધવા માટે. :: ~view :: ~nil
+opt: Data quality :: ~f_dq :: To clean the data. | डेटा सुधारने के लिए। | ડેટા સુધારવા માટે. :: ~view :: ~nil
+src: app/edit.py
+opt: Asset (CI) + Class + Type + Hostname + Description :: Form group Identity: the name and kind of the asset. | फ़ॉर्म समूह Identity: एसेट का नाम और प्रकार। | ફોર્મ જૂથ Identity: એસેટનું નામ અને પ્રકાર. :: ~fill :: ~field :: Asset (CI), Class and Type are required. The name must be unique. | Asset (CI), Class और Type ज़रूरी हैं। नाम अनोखा होना चाहिए। | Asset (CI), Class અને Type જરૂરી છે. નામ અનોખું હોવું જોઈએ.
+opt: Make + Model + Serial + ONGC asset ID + ONGC census no. + OS family + Operating system + Firmware + IP address + Management IP + Installed on :: Form group Hardware: what the machine is and its network address. | फ़ॉर्म समूह Hardware: मशीन क्या है और उसका नेटवर्क पता। | ફોર્મ જૂથ Hardware: મશીન શું છે અને તેનું નેટવર્ક સરનામું. :: ~fill :: ~field :: Copy the serial number from the machine. | सीरियल नंबर मशीन से देखकर लिखें। | સીરિયલ નંબર મશીન પરથી જોઈને લખો.
+opt: Sub type + Processor + RAM + Storage + Attached monitor model + Attached monitor serial + Ports + Network ports available + Capacity + Battery quantity + Battery spec :: Form group Hardware details. Only fields that fit the class are useful. | फ़ॉर्म समूह Hardware details। केवल अपनी श्रेणी की जानकारी भरें। | ફોર્મ જૂથ Hardware details. ફક્ત તમારા વર્ગની માહિતી ભરો. :: ~fill :: ~field :: Leave a field empty if you do not know it. | पता न हो तो खाली छोड़ें। | ખબર ન હોય તો ખાલી રાખો.
+opt: User CPF no. :: The CPF number of the user. The name comes from the HR master. | यूज़र का CPF नंबर। नाम HR मास्टर से आता है। | યુઝરનો CPF નંબર. નામ HR માસ્ટરમાંથી આવે છે. :: ~fill :: ~field :: The number must be in the HR master. | नंबर HR मास्टर में होना चाहिए। | નંબર HR માસ્ટરમાં હોવો જોઈએ.
+opt: Floor / area + Room :: With Engineer and Location: who looks after the asset and where it is. | Engineer और Location के साथ: कौन देखभाल करता है और एसेट कहाँ है। | Engineer અને Location સાથે: કોણ સંભાળ રાખે છે અને એસેટ ક્યાં છે. :: ~fill :: ~field :: A User can only choose from the list. | User केवल सूची में से चुन सकता है। | User ફક્ત યાદીમાંથી પસંદ કરી શકે છે.
+opt: Cover type + Cover ends + Rate component + Rate value :: Form group Contract: AMC or warranty, end date and price. | फ़ॉर्म समूह Contract: AMC या वारंटी, अंतिम तारीख और दर। | ફોર્મ જૂથ Contract: AMC કે વૉરંટી, અંતિમ તારીખ અને દર. :: ~fill :: ~field :: ~admin
+opt: Purchased on + Purchase cost + Vendor + Purchase order no. + Refresh due on :: Form group Lifecycle: buying details and planned replacement. | फ़ॉर्म समूह Lifecycle: खरीद की जानकारी और बदलने की योजना। | ફોર્મ જૂથ Lifecycle: ખરીદીની માહિતી અને બદલવાની યોજના. :: ~fill :: ~field :: ~admin
+opt: PM done on + PM done by + PM signed by :: Form group Preventive maintenance. | फ़ॉर्म समूह Preventive maintenance। | ફોર્મ જૂથ Preventive maintenance. :: Better use *PM to do* for this. | इसके लिए *PM to do* बेहतर है। | આ માટે *PM to do* વધુ સારું છે. :: ~field :: ~nil
+opt: Remarks :: Free note about the asset. | एसेट के बारे में खुला नोट। | એસેટ વિશે ખુલ્લી નોંધ. :: ~fill :: ~field :: Never write passwords here. | यहाँ कभी पासवर्ड न लिखें। | અહીં ક્યારેય પાસવર્ડ ન લખો.
+src: app/datasets.py
+read: Asset (CI) :: ~c_ci
+read: Class + Type :: ~c_class
+read: Make / model :: ~c_model
+read: Serial :: The maker's serial number. | कंपनी का सीरियल नंबर। | કંપનીનો સીરિયલ નંબર.
+read: User :: ~c_user
+read: Location :: ~c_loc
+read: Engineer :: ~c_eng
+read: Cover + Cover ends :: The state and the end date of the AMC or warranty. | AMC या वारंटी की स्थिति और अंतिम तारीख। | AMC કે વૉરંટીની સ્થિતિ અને અંતિમ તારીખ.
+read: PM :: The preventive maintenance state of this quarter. | इस तिमाही की प्रिवेंटिव मेंटेनेंस स्थिति। | આ ત્રિમાસિકની પ્રિવેન્ટિવ મેન્ટેનન્સ સ્થિતિ.
+read: Rate component + Rate value :: The contract price line and the quarterly rate. | अनुबंध की दर का प्रकार और तिमाही दर। | કરારના દરનો પ્રકાર અને ત્રિમાસિક દર.
+read: Last verified :: The last date someone saw the machine. | मशीन आखिरी बार देखे जाने की तारीख। | મશીન છેલ્લે જોવાયાની તારીખ.
+src: frontend/src/js/ui/badge.js
+read: Deployed :: In use by someone. | किसी के उपयोग में है। | કોઈના ઉપયોગમાં છે. :: ok
+read: In stock + Standby :: Ready in the store, or kept as a spare. | स्टोर में तैयार या स्पेयर के रूप में रखा है। | સ્ટોરમાં તૈયાર કે સ્પેર તરીકે રાખેલો. :: info
+read: Offline :: In place but not on the network. | जगह पर है, पर नेटवर्क पर नहीं। | જગ્યા પર છે, પણ નેટવર્ક પર નથી. :: warn
+read: Out of AMC :: No longer under the maintenance contract. | अब मेंटेनेंस अनुबंध में नहीं है। | હવે મેન્ટેનન્સ કરારમાં નથી. :: bad
+read: Surplus + Not in use + Transferred :: Not needed, not used, or moved to another site. | ज़रूरत नहीं, उपयोग में नहीं, या दूसरी जगह भेजा गया। | જરૂર નથી, વપરાતો નથી, કે બીજી જગ્યાએ મોકલાયો. :: mute
+read: Active :: Cover ends more than 90 days from now. | कवर 90 दिन से अधिक बाद समाप्त होगा। | કવર 90 દિવસથી વધુ પછી પૂરું થશે. :: ok
+read: Renewal due :: Cover ends within 90 days. | कवर 90 दिन के अंदर समाप्त होगा। | કવર 90 દિવસની અંદર પૂરું થશે. :: warn
+read: Lapsed :: The end date of the cover has passed. | कवर की अंतिम तारीख निकल चुकी है। | કવરની અંતિમ તારીખ વીતી ગઈ છે. :: bad
+shot: reg-assets :: The Assets register with sample data. 1: class filter, 2: status column. | नमूना डेटा के साथ Assets रजिस्टर। 1: श्रेणी फ़िल्टर, 2: स्थिति कॉलम। | નમૂના ડેટા સાથે Assets રજિસ્ટર. 1: વર્ગ ફિલ્ટર, 2: સ્થિતિ કૉલમ.
+want: You want all PCs whose cover ends soon. | आप वे PC देखना चाहते हैं जिनका कवर जल्द समाप्त होगा। | તમે એ PC જોવા માંગો છો જેનું કવર જલ્દી પૂરું થશે.
+do: Open *Assets* and tick *Desktop* under *Class*. | *Assets* खोलें और *Class* में *Desktop* चुनें। | *Assets* ખોલો અને *Class* માં *Desktop* પસંદ કરો. :: Only desktops stay. | केवल डेस्कटॉप रहते हैं। | ફક્ત ડેસ્કટૉપ રહે છે.
+do: Tick *Renewal due* under *Cover*. | *Cover* में *Renewal due* चुनें। | *Cover* માં *Renewal due* પસંદ કરો. :: The list becomes shorter. `host-02` is in it. | सूची छोटी होती है। उसमें `host-02` है। | યાદી ટૂંકી થાય છે. તેમાં `host-02` છે.
+check: only rows with the *Renewal due* badge. | केवल *Renewal due* बैज वाली पंक्तियाँ। | ફક્ત *Renewal due* બૅજવાળી પંક્તિઓ.
+err: {} already exists (it may be archived or retired). :: Another record has the same Asset (CI). | दूसरे रिकॉर्ड में वही Asset (CI) है। | બીજા રેકોર્ડમાં એ જ Asset (CI) છે. :: Search it with *Show archived*, then restore it or use another name. | *Show archived* के साथ खोजें, फिर वापस लाएँ या दूसरा नाम रखें। | *Show archived* સાથે શોધો, પછી પાછો લાવો કે બીજું નામ રાખો.
+err: Only administrators can change: {} :: The field is a contract or lifecycle field. | यह अनुबंध या लाइफ़साइकल की जानकारी है। | આ કરાર કે લાઇફસાઇકલની માહિતી છે. :: Ask an administrator. | एडमिनिस्ट्रेटर से कहें। | એડમિનિસ્ટ્રેટરને કહો.
+err: Some required values are missing. :: A field with a star is empty. | तारे वाली जानकारी खाली है। | તારાવાળી માહિતી ખાલી છે. :: Fill the marked field. | चिह्नित जानकारी भरें। | ચિહ્નિત માહિતી ભરો.
+rel: register-tools, record, dash-assets, replace, amc-remove, pm-todo
+
+= reg-calls ; registers ; registers/calls
+src: app/datasets.py, app/edit.py, frontend/src/js/ui/badge.js
+title: Calls register | कॉल रजिस्टर (Calls) | કૉલ રજિસ્ટર (Calls)
+what: The list of service calls: what failed, who works on it and whether it is solved. Use it to add, follow and close a call. | सर्विस कॉल की सूची: क्या खराब हुआ, कौन काम कर रहा है और हल हुआ या नहीं। कॉल जोड़ने, देखने और बंद करने के लिए। | સર્વિસ કૉલની યાદી: શું બગડ્યું, કોણ કામ કરે છે અને ઉકેલાયું કે નહીં. કૉલ ઉમેરવા, જોવા અને બંધ કરવા માટે.
+who: Administrators, and Users with Calls access. With read access you can only look. Others do not see the menu item. | एडमिनिस्ट्रेटर और Calls अनुमति वाले User। केवल पढ़ने की अनुमति में आप देख ही सकते हैं। दूसरों को मेन्यू नहीं दिखता। | એડમિનિસ્ટ્રેટર અને Calls પરવાનગીવાળા User. ફક્ત વાંચવાની પરવાનગીમાં તમે જોઈ જ શકો. બીજાને મેનૂ દેખાતું નથી.
+where: Menu bar > *Registers* > *Calls*. | मेन्यू बार > *Registers* > *Calls*। | મેનૂ બાર > *Registers* > *Calls*.
+step: Open *Registers* > *Calls*. Open P1 calls come first. | *Registers* > *Calls* खोलें। खुली P1 कॉल पहले आती हैं। | *Registers* > *Calls* ખોલો. ખુલ્લા P1 કૉલ પહેલાં આવે છે.
+step: To add a call, click the *New* button and fill the required fields. | कॉल जोड़ने के लिए *New* बटन पर क्लिक करें और ज़रूरी जानकारी भरें। | કૉલ ઉમેરવા *New* બટન પર ક્લિક કરો અને જરૂરી માહિતી ભરો.
+step: To close a call, open it, click *Edit*, choose the closed status and fill *Closed on*. | कॉल बंद करने के लिए उसे खोलें, *Edit* पर क्लिक करें, बंद स्थिति चुनें और *Closed on* भरें। | કૉલ બંધ કરવા તેને ખોલો, *Edit* પર ક્લિક કરો, બંધ સ્થિતિ પસંદ કરો અને *Closed on* ભરો.
+step: Click *Save changes*. | *Save changes* पर क्लिक करें। | *Save changes* પર ક્લિક કરો.
+inc: register-controls
+src: app/datasets.py
+opt: Status + Priority + Engineer + Spare + Asset class :: Filters of the calls list. | कॉल सूची के फ़िल्टर। | કૉલ યાદીનાં ફિલ્ટર. :: ~long :: ~view :: ~nil
+opt: Age of open calls :: Filter by days since the call was logged. | कॉल दर्ज होने के बाद के दिनों से फ़िल्टर। | કૉલ નોંધાયા પછીના દિવસોથી ફિલ્ટર. :: To find old calls. | पुरानी कॉल खोजने के लिए। | જૂના કૉલ શોધવા માટે. :: ~view :: ~nil
+opt: Month logged :: ~f_month :: For a monthly review. | मासिक समीक्षा के लिए। | માસિક સમીક્ષા માટે. :: ~view :: ~nil
+opt: Data quality :: ~f_dq :: To clean the data. | डेटा सुधारने के लिए। | ડેટા સુધારવા માટે. :: ~view :: ~nil
+src: app/edit.py
+opt: SR ID + ONGC ticket no. + Logged by ONGC + Logged by CIPL :: Form: call numbers and the dates when ONGC and CIPL logged it. | फ़ॉर्म: कॉल नंबर और ONGC तथा CIPL द्वारा दर्ज करने की तारीखें। | ફોર્મ: કૉલ નંબર અને ONGC તથા CIPL એ નોંધ્યાની તારીખો. :: ~fill :: ~field :: SR ID and Logged by CIPL are required. | SR ID और Logged by CIPL ज़रूरी हैं। | SR ID અને Logged by CIPL જરૂરી છે.
+opt: User CPF no. + Zone + Site + Site in-charge + Problem :: Form: who called, where, and what is wrong. | फ़ॉर्म: किसने कॉल की, कहाँ से, और क्या समस्या है। | ફોર્મ: કોણે કૉલ કર્યો, ક્યાંથી, અને શું સમસ્યા છે. :: ~fill :: ~field :: Asset (CI), Engineer, Priority and Problem are required too. | Asset (CI), Engineer, Priority और Problem भी ज़रूरी हैं। | Asset (CI), Engineer, Priority અને Problem પણ જરૂરી છે.
+opt: Closed on :: Form: the date the problem was solved. | फ़ॉर्म: समस्या हल होने की तारीख। | ફોર્મ: સમસ્યા ઉકેલાયાની તારીખ. :: When you close the call. | कॉल बंद करते समय। | કૉલ બંધ કરતી વખતે. :: The days to close are calculated. | बंद होने के दिन गिने जाते हैं। | બંધ થવાના દિવસો ગણાય છે. :: It cannot be before the logged date. | यह दर्ज तारीख से पहले नहीं हो सकती। | તે નોંધેલી તારીખ પહેલાંની ન હોઈ શકે.
+opt: Spare required + Part no. required + Spare note + Faulty spare sent on + OEM RMA no. :: Form group Spare: which part is needed and its return. | फ़ॉर्म समूह Spare: कौन सा पार्ट चाहिए और उसकी वापसी। | ફોર્મ જૂથ Spare: કયો પાર્ટ જોઈએ અને તેનું પાછું મોકલવું. :: When the call needs a part. | जब कॉल में पार्ट चाहिए। | જ્યારે કૉલમાં પાર્ટ જોઈએ. :: ~field :: ~nil
+src: app/datasets.py
+read: SR ID :: ~c_sr
+read: Logged :: The date the call was logged. | कॉल दर्ज होने की तारीख। | કૉલ નોંધાયાની તારીખ.
+read: Asset (CI) :: ~c_ci
+read: User :: ~c_user
+read: Problem :: A short text of the fault. | खराबी का छोटा विवरण। | ખામીનું ટૂંકું વર્ણન.
+read: Engineer :: ~c_eng
+read: Age / TAT (d) :: Open call: days since it was logged. Closed call: days it took (TAT). | खुली कॉल: दर्ज होने से अब तक के दिन। बंद कॉल: लगे हुए दिन (TAT)। | ખુલ્લો કૉલ: નોંધાયા પછીના દિવસ. બંધ કૉલ: લાગેલા દિવસ (TAT).
+src: frontend/src/js/ui/badge.js
+read: Raised :: The call is open. | कॉल खुली है। | કૉલ ખુલ્લો છે. :: warn
+read: Resolved :: The call is closed. | कॉल बंद है। | કૉલ બંધ છે. :: ok
+read: P1 + P2 + P3 :: The priority. P1 is shown in red and first. The exact meaning: Not documented in the portal code — to be confirmed by the owner. | प्राथमिकता। P1 लाल रंग में और सबसे पहले दिखती है। सटीक अर्थ: पोर्टल के कोड में नहीं लिखा है — मालिक से पुष्टि बाकी है। | અગ્રતા. P1 લાલ રંગમાં અને સૌથી પહેલાં દેખાય છે. ચોક્કસ અર્થ: પોર્ટલના કોડમાં લખેલો નથી — માલિકની પુષ્ટિ બાકી છે. :: info
+read: Awaiting part :: A part is needed and has not arrived. | पार्ट चाहिए और अभी नहीं आया। | પાર્ટ જોઈએ છે અને હજી આવ્યો નથી. :: warn
+read: No part required :: The call can be solved without a part. | कॉल बिना पार्ट के हल हो सकती है। | કૉલ પાર્ટ વિના ઉકેલી શકાય છે. :: mute
+shot: reg-calls :: The Calls register. 1: status filter, 2: Age / TAT column. | Calls रजिस्टर। 1: स्थिति फ़िल्टर, 2: Age / TAT कॉलम। | Calls રજિસ્ટર. 1: સ્થિતિ ફિલ્ટર, 2: Age / TAT કૉલમ.
+want: You want to close the call `SR-DEMO-01`. | आप `SR-DEMO-01` कॉल बंद करना चाहते हैं। | તમે `SR-DEMO-01` કૉલ બંધ કરવા માંગો છો.
+do: Open the call and click *Edit*. | कॉल खोलें और *Edit* पर क्लिक करें। | કૉલ ખોલો અને *Edit* પર ક્લિક કરો. :: The form opens. | फ़ॉर्म खुलता है। | ફોર્મ ખૂલે છે.
+do: Choose the closed status, fill *Closed on* and click *Save changes*. | बंद स्थिति चुनें, *Closed on* भरें और *Save changes* पर क्लिक करें। | બંધ સ્થિતિ પસંદ કરો, *Closed on* ભરો અને *Save changes* પર ક્લિક કરો. :: The badge changes from *Raised* to *Resolved*. | बैज *Raised* से *Resolved* हो जाता है। | બૅજ *Raised* થી *Resolved* થઈ જાય છે.
+check: a number of days in *Age / TAT (d)*. | *Age / TAT (d)* में दिनों की संख्या। | *Age / TAT (d)* માં દિવસોની સંખ્યા.
+err: no such asset (CI) in the register :: The asset name is mistyped or missing. | एसेट का नाम गलत है या मौजूद नहीं। | એસેટનું નામ ખોટું છે કે હાજર નથી. :: Copy the name from the Assets register. | नाम Assets रजिस्टर से कॉपी करें। | નામ Assets રજિસ્ટરમાંથી કૉપિ કરો.
+err: Some values do not fit together. :: For example, the call is closed but has no closing date. | जैसे, कॉल बंद है पर बंद करने की तारीख नहीं है। | જેમ કે, કૉલ બંધ છે પણ બંધ કર્યાની તારીખ નથી. :: Correct the marked fields together. | चिह्नित जानकारी साथ में सुधारें। | ચિહ્નિત માહિતી સાથે સુધારો.
+err: There is no archive button. | आर्काइव बटन नहीं दिखता। | આર્કાઇવ બટન દેખાતું નથી. :: Full access lets you add and edit, but not archive. | पूरी अनुमति में जोड़ और बदल सकते हैं, आर्काइव नहीं। | પૂરી પરવાનગીમાં ઉમેરી અને બદલી શકાય, આર્કાઇવ નહીં. :: Ask an administrator. | एडमिनिस्ट्रेटर से कहें। | એડમિનિસ્ટ્રેટરને કહો.
+rel: register-tools, record, reg-inward, reg-outward, reg-rma, dash-calls
+
+= reg-inward ; registers ; registers/inward
+src: app/datasets.py, app/edit.py, frontend/src/js/ui/badge.js
+title: Inward register | इनवर्ड रजिस्टर (Inward) | ઇનવર્ડ રજિસ્ટર (Inward)
+what: The list of spare parts sent to us for calls. Use it to note that a part is coming or has arrived. | कॉल के लिए हमें भेजे गए पार्ट की सूची। पार्ट आ रहा है या आ गया, यह लिखने के लिए। | કૉલ માટે આપણને મોકલેલા પાર્ટની યાદી. પાર્ટ આવે છે કે આવી ગયો તે નોંધવા માટે.
+who: Administrators, and Users with Calls / Inward / Outward / OEM RMA access. | एडमिनिस्ट्रेटर और Calls / Inward / Outward / OEM RMA अनुमति वाले User। | એડમિનિસ્ટ્રેટર અને Calls / Inward / Outward / OEM RMA પરવાનગીવાળા User.
+where: Menu bar > *Registers* > *Inward*. | मेन्यू बार > *Registers* > *Inward*। | મેનૂ બાર > *Registers* > *Inward*.
+step: Open *Registers* > *Inward* and click the *New* button. | *Registers* > *Inward* खोलें और *New* बटन पर क्लिक करें। | *Registers* > *Inward* ખોલો અને *New* બટન પર ક્લિક કરો.
+step: Fill the date, the SR ID and the part, then click *Add*. | तारीख, SR ID और पार्ट भरें, फिर *Add* पर क्लिक करें। | તારીખ, SR ID અને પાર્ટ ભરો, પછી *Add* પર ક્લિક કરો.
+step: When the part arrives, open the record and fill *Received on* and *Received by*. | पार्ट आने पर रिकॉर्ड खोलें और *Received on* तथा *Received by* भरें। | પાર્ટ આવે ત્યારે રેકોર્ડ ખોલો અને *Received on* તથા *Received by* ભરો.
+inc: register-controls
+src: app/datasets.py
+opt: Receipt :: Filter: parts still on the way, or already received. | फ़िल्टर: रास्ते में या मिल चुके पार्ट। | ફિલ્ટર: રસ્તામાં કે મળી ગયેલા પાર્ટ. :: To follow late parts. | देर वाले पार्ट देखने के लिए। | મોડા પાર્ટ જોવા માટે. :: ~view :: ~nil
+opt: Month + Received by + Location + Data quality :: The other filters. | बाकी फ़िल्टर। | બાકીનાં ફિલ્ટર. :: ~long :: ~view :: ~nil
+src: app/edit.py
+opt: Inward date + SR ID + Asset (CI) + Part + Part no. :: Form group Part: which part, for which call. | फ़ॉर्म समूह Part: कौन सा पार्ट, किस कॉल के लिए। | ફોર્મ જૂથ Part: કયો પાર્ટ, કયા કૉલ માટે. :: ~fill :: ~field :: Date, SR ID and Part are required. | तारीख, SR ID और Part ज़रूरी हैं। | તારીખ, SR ID અને Part જરૂરી છે.
+opt: Bill no. + Courier AWB + Received on + Remarks :: Form group Receipt: papers and arrival. | फ़ॉर्म समूह Receipt: कागज़ात और पहुँचना। | ફોર્મ જૂથ Receipt: કાગળો અને પહોંચવું. :: When the part arrives. | जब पार्ट आए। | જ્યારે પાર્ટ આવે. :: The part counts as received when *Received on* is filled. | *Received on* भरने पर पार्ट मिला हुआ माना जाता है। | *Received on* ભરવાથી પાર્ટ મળેલો ગણાય છે. :: ~nil
+src: app/datasets.py
+read: ID :: The portal's own number of the record. | रिकॉर्ड का पोर्टल नंबर। | રેકોર્ડનો પોર્ટલ નંબર.
+read: Date :: The inward date. | इनवर्ड तारीख। | ઇનવર્ડ તારીખ.
+read: SR ID :: ~c_sr
+read: Asset (CI) :: ~c_ci
+read: Part :: ~c_part
+read: Bill + AWB :: Bill number and courier number. | बिल नंबर और कूरियर नंबर। | બિલ નંબર અને કુરિયર નંબર.
+read: Received by + Received :: Who took the part, and the date. Empty means not received yet. | पार्ट किसने लिया और तारीख। खाली का अर्थ अभी नहीं मिला। | પાર્ટ કોણે લીધો અને તારીખ. ખાલી એટલે હજી મળ્યો નથી.
+read: Transit (d) :: Days the part was on the way. | पार्ट रास्ते में कितने दिन रहा। | પાર્ટ રસ્તામાં કેટલા દિવસ રહ્યો.
+shot: reg-inward :: The Inward register. 1: receipt filter, 2: Received column. | Inward रजिस्टर। 1: Receipt फ़िल्टर, 2: Received कॉलम। | Inward રજિસ્ટર. 1: Receipt ફિલ્ટર, 2: Received કૉલમ.
+want: You want to note that a new disk arrived for `SR-DEMO-01`. | आप लिखना चाहते हैं कि `SR-DEMO-01` के लिए नई डिस्क आ गई। | તમે નોંધવા માંગો છો કે `SR-DEMO-01` માટે નવી ડિસ્ક આવી ગઈ.
+do: Open the record of the disk and click *Edit*. | डिस्क का रिकॉर्ड खोलें और *Edit* पर क्लिक करें। | ડિસ્કનો રેકોર્ડ ખોલો અને *Edit* પર ક્લિક કરો. :: The form opens. | फ़ॉर्म खुलता है। | ફોર્મ ખૂલે છે.
+do: Fill *Received on* and *Received by*, then click *Save changes*. | *Received on* और *Received by* भरें, फिर *Save changes* पर क्लिक करें। | *Received on* અને *Received by* ભરો, પછી *Save changes* પર ક્લિક કરો. :: The date appears in the list. | सूची में तारीख दिखती है। | યાદીમાં તારીખ દેખાય છે.
+check: the days in *Transit (d)*. | *Transit (d)* में दिन। | *Transit (d)* માં દિવસ.
+err: no such call (SR ID) in the tracker :: The call is not in the Calls register. | कॉल Calls रजिस्टर में नहीं है। | કૉલ Calls રજિસ્ટરમાં નથી. :: Check the number, or add the call first. | नंबर जाँचें या पहले कॉल जोड़ें। | નંબર તપાસો કે પહેલાં કૉલ ઉમેરો.
+err: The part still shows as waiting. | पार्ट अभी भी रुका हुआ दिखता है। | પાર્ટ હજી બાકી દેખાય છે. :: *Received on* is empty. | *Received on* खाली है। | *Received on* ખાલી છે. :: Fill the date and save. | तारीख भरकर सेव करें। | તારીખ ભરીને સેવ કરો.
+err: The received date looks wrong. | मिलने की तारीख गलत लगती है। | મળ્યાની તારીખ ખોટી લાગે છે. :: It is earlier than the inward date. The Data quality filter marks it. | वह इनवर्ड तारीख से पहले की है। Data quality फ़िल्टर उसे दिखाता है। | તે ઇનવર્ડ તારીખ પહેલાંની છે. Data quality ફિલ્ટર તેને બતાવે છે. :: Correct the date. | तारीख सुधारें। | તારીખ સુધારો.
+rel: reg-calls, reg-outward, dash-calls, register-tools
+
+= reg-outward ; registers ; registers/outward
+src: app/datasets.py, app/edit.py
+title: Outward register | आउटवर्ड रजिस्टर (Outward) | આઉટવર્ડ રજિસ્ટર (Outward)
+what: The list of faulty parts sent back. Use it so that no faulty part is forgotten. | लौटाए गए खराब पार्ट की सूची। इससे कोई खराब पार्ट छूटता नहीं। | પાછા મોકલેલા ખરાબ પાર્ટની યાદી. તેનાથી કોઈ ખરાબ પાર્ટ ભુલાતો નથી.
+who: Administrators, and Users with Calls / Inward / Outward / OEM RMA access. | एडमिनिस्ट्रेटर और Calls / Inward / Outward / OEM RMA अनुमति वाले User। | એડમિનિસ્ટ્રેટર અને Calls / Inward / Outward / OEM RMA પરવાનગીવાળા User.
+where: Menu bar > *Registers* > *Outward*. | मेन्यू बार > *Registers* > *Outward*। | મેનૂ બાર > *Registers* > *Outward*.
+step: Open *Registers* > *Outward* and click the *New* button. | *Registers* > *Outward* खोलें और *New* बटन पर क्लिक करें। | *Registers* > *Outward* ખોલો અને *New* બટન પર ક્લિક કરો.
+step: Fill the date, the SR ID and the faulty part, then click *Add*. | तारीख, SR ID और खराब पार्ट भरें, फिर *Add* पर क्लिक करें। | તારીખ, SR ID અને ખરાબ પાર્ટ ભરો, પછી *Add* પર ક્લિક કરો.
+step: When the part leaves, fill *Gate pass no.*, *Sent on* and *Sent to*. | पार्ट जाने पर *Gate pass no.*, *Sent on* और *Sent to* भरें। | પાર્ટ જાય ત્યારે *Gate pass no.*, *Sent on* અને *Sent to* ભરો.
+inc: register-controls
+src: app/datasets.py
+opt: Gate pass + Dispatch :: Filters: with or without a gate pass, sent or not sent. | फ़िल्टर: गेट पास है या नहीं, भेजा गया या नहीं। | ફિલ્ટર: ગેટ પાસ છે કે નહીં, મોકલાયો કે નહીં. :: To find parts that still wait. | रुके हुए पार्ट खोजने के लिए। | બાકી પાર્ટ શોધવા માટે. :: ~view :: ~nil
+opt: Sent to + Month + Data quality :: The other filters. | बाकी फ़िल्टर। | બાકીનાં ફિલ્ટર. :: ~long :: ~view :: ~nil
+src: app/edit.py
+opt: Outward date + SR ID + Asset (CI) + Device serial + Part + Part serial :: Form group Part: the faulty part and its machine. | फ़ॉर्म समूह Part: खराब पार्ट और उसकी मशीन। | ફોર્મ જૂથ Part: ખરાબ પાર્ટ અને તેનું મશીન. :: ~fill :: ~field :: Date, SR ID and Part are required. | तारीख, SR ID और Part ज़रूरी हैं। | તારીખ, SR ID અને Part જરૂરી છે.
+opt: Gate pass no. + Sent on + Courier + Location + Remarks :: Form group Dispatch: how and when it left. | फ़ॉर्म समूह Dispatch: कैसे और कब गया। | ફોર્મ જૂથ Dispatch: કેવી રીતે અને ક્યારે ગયો. :: When the part leaves. | जब पार्ट जाए। | જ્યારે પાર્ટ જાય. :: The part counts as sent when *Sent on* is filled. | *Sent on* भरने पर पार्ट भेजा हुआ माना जाता है। | *Sent on* ભરવાથી પાર્ટ મોકલેલો ગણાય છે. :: ~nil
+src: app/datasets.py
+read: ID + Date :: The record number and the outward date. | रिकॉर्ड नंबर और आउटवर्ड तारीख। | રેકોર્ડ નંબર અને આઉટવર્ડ તારીખ.
+read: SR ID :: ~c_sr
+read: Asset (CI) :: ~c_ci
+read: Part + Part serial :: The faulty part and its serial number. | खराब पार्ट और उसका सीरियल नंबर। | ખરાબ પાર્ટ અને તેનો સીરિયલ નંબર.
+read: Gate pass :: The gate pass number. Empty means there is none yet. | गेट पास नंबर। खाली का अर्थ अभी नहीं बना। | ગેટ પાસ નંબર. ખાલી એટલે હજી બન્યો નથી.
+read: Sent + Sent to :: The date and the place it was sent to. Empty means not sent. | भेजने की तारीख और स्थान। खाली का अर्थ नहीं भेजा। | મોકલ્યાની તારીખ અને સ્થળ. ખાલી એટલે મોકલ્યો નથી.
+shot: reg-outward :: The Outward register. 1: dispatch filter, 2: gate pass column. | Outward रजिस्टर। 1: Dispatch फ़िल्टर, 2: गेट पास कॉलम। | Outward રજિસ્ટર. 1: Dispatch ફિલ્ટર, 2: ગેટ પાસ કૉલમ.
+want: You want to see which faulty parts are still here. | आप देखना चाहते हैं कि कौन से खराब पार्ट अभी यहीं हैं। | તમે જોવા માંગો છો કે કયા ખરાબ પાર્ટ હજી અહીં છે.
+do: Open *Outward* and tick *Not sent* under *Dispatch*. | *Outward* खोलें और *Dispatch* में *Not sent* चुनें। | *Outward* ખોલો અને *Dispatch* માં *Not sent* પસંદ કરો. :: Only parts without a *Sent* date stay. | केवल बिना *Sent* तारीख वाले पार्ट रहते हैं। | ફક્ત *Sent* તારીખ વિનાના પાર્ટ રહે છે.
+do: Read two rows, for example "RAM 8 GB, SR-DEMO-02, gate pass empty". | दो पंक्तियाँ पढ़ें, जैसे "RAM 8 GB, SR-DEMO-02, गेट पास खाली"। | બે પંક્તિ વાંચો, જેમ કે "RAM 8 GB, SR-DEMO-02, ગેટ પાસ ખાલી". :: It means: this part is here and needs a gate pass. | अर्थ: यह पार्ट यहीं है और गेट पास चाहिए। | અર્થ: આ પાર્ટ અહીં છે અને ગેટ પાસ જોઈએ.
+check: an empty *Sent* column in every row. | हर पंक्ति में खाली *Sent* कॉलम। | દરેક પંક્તિમાં ખાલી *Sent* કૉલમ.
+err: no such call (SR ID) in the tracker :: The SR ID is wrong. | SR ID गलत है। | SR ID ખોટો છે. :: Check it in the Calls register. | Calls रजिस्टर में जाँचें। | Calls રજિસ્ટરમાં તપાસો.
+err: A sent part is still listed as not sent. | भेजा हुआ पार्ट अभी भी नहीं भेजा दिखता है। | મોકલેલો પાર્ટ હજી મોકલ્યો નથી તેમ દેખાય છે. :: *Sent on* is empty. | *Sent on* खाली है। | *Sent on* ખાલી છે. :: Fill the date and save. | तारीख भरकर सेव करें। | તારીખ ભરીને સેવ કરો.
+err: The serial number is missing. | सीरियल नंबर नहीं है। | સીરિયલ નંબર નથી. :: It was not read from the part before packing. | पैक करने से पहले पार्ट से नहीं पढ़ा गया। | પૅક કરતા પહેલાં પાર્ટ પરથી વંચાયો નહોતો. :: Read it from the part or the papers and add it. | पार्ट या कागज़ से देखकर जोड़ें। | પાર્ટ કે કાગળ પરથી જોઈને ઉમેરો.
+rel: reg-calls, reg-inward, reg-rma, register-tools
+
+= reg-rma ; registers ; registers/rma
+src: app/datasets.py, app/edit.py, frontend/src/js/ui/badge.js
+title: OEM RMA register | OEM RMA रजिस्टर | OEM RMA રજિસ્ટર
+what: The list of replacement cases with the device maker (OEM). RMA means the maker sends a new part and takes the faulty one back. | डिवाइस बनाने वाली कंपनी (OEM) के साथ बदलने के मामलों की सूची। RMA में कंपनी नया पार्ट भेजती है और खराब पार्ट वापस लेती है। | ડિવાઇસ બનાવનાર કંપની (OEM) સાથેના બદલીના કેસની યાદી. RMA માં કંપની નવો પાર્ટ મોકલે છે અને ખરાબ પાર્ટ પાછો લે છે.
+who: Administrators, and Users with Calls / Inward / Outward / OEM RMA access. | एडमिनिस्ट्रेटर और Calls / Inward / Outward / OEM RMA अनुमति वाले User। | એડમિનિસ્ટ્રેટર અને Calls / Inward / Outward / OEM RMA પરવાનગીવાળા User.
+where: Menu bar > *Registers* > *OEM RMA*. | मेन्यू बार > *Registers* > *OEM RMA*। | મેનૂ બાર > *Registers* > *OEM RMA*.
+step: Open *Registers* > *OEM RMA* and click the *New* button. | *Registers* > *OEM RMA* खोलें और *New* बटन पर क्लिक करें। | *Registers* > *OEM RMA* ખોલો અને *New* બટન પર ક્લિક કરો.
+step: Fill the vendor, the model, the fault and the date, then click *Add*. | वेंडर, मॉडल, खराबी और तारीख भरें, फिर *Add* पर क्लिक करें। | વેન્ડર, મૉડલ, ખામી અને તારીખ ભરો, પછી *Add* પર ક્લિક કરો.
+step: When the new part comes, fill *Replacement received on*. | नया पार्ट आने पर *Replacement received on* भरें। | નવો પાર્ટ આવે ત્યારે *Replacement received on* ભરો.
+step: When the faulty part goes back, fill *Faulty part returned on*. | खराब पार्ट लौटाने पर *Faulty part returned on* भरें। | ખરાબ પાર્ટ પાછો જાય ત્યારે *Faulty part returned on* ભરો.
+inc: register-controls
+src: app/datasets.py
+opt: Faulty part return :: Filter: returned to the maker, or still waiting. | फ़िल्टर: कंपनी को लौटाया या अभी बाकी। | ફિલ્ટર: કંપનીને પાછો આપ્યો કે હજી બાકી. :: To follow returns. | वापसी देखने के लिए। | પાછા મોકલવાનું જોવા માટે. :: ~view :: ~nil
+opt: Vendor + Fault category + Model + Year logged + Asset link + Data quality :: The other filters. Asset link shows cases with or without a linked asset. | बाकी फ़िल्टर। Asset link से जुड़े या न जुड़े एसेट वाले मामले दिखते हैं। | બાકીનાં ફિલ્ટર. Asset link થી એસેટ સાથે જોડાયેલા કે ન જોડાયેલા કેસ દેખાય છે. :: ~long :: ~view :: ~nil
+src: app/edit.py
+opt: RMA no. + Vendor case ID + Vendor + Linked call (SR ID) :: Form group Case: the case numbers. | फ़ॉर्म समूह Case: मामले के नंबर। | ફોર્મ જૂથ Case: કેસના નંબર. :: ~fill :: ~field :: Vendor is required. | Vendor ज़रूरी है। | Vendor જરૂરી છે.
+opt: Device model + Device serial + Asset (CI) + Location :: Form group Device. | फ़ॉर्म समूह Device। | ફોર્મ જૂથ Device. :: ~fill :: ~field :: Device model is required. | Device model ज़रूरी है। | Device model જરૂરી છે.
+opt: Fault + Fault category + Faulty part serial :: Form group Fault: what is broken. | फ़ॉर्म समूह Fault: क्या खराब है। | ફોર્મ જૂથ Fault: શું બગડ્યું છે. :: ~fill :: ~field :: Fault is required. | Fault ज़रूरी है। | Fault જરૂરી છે.
+opt: Logged on + Replacement received on + Replacement serial + Faulty part returned on + Delivery challan no. + Gate pass no. + Remarks :: Form group Timeline: the dates and papers of the case. | फ़ॉर्म समूह Timeline: मामले की तारीखें और कागज़। | ફોર્મ જૂથ Timeline: કેસની તારીખો અને કાગળો. :: As the case moves on. | मामला आगे बढ़ने पर। | કેસ આગળ વધે તેમ. :: ~field :: Logged on is required. | Logged on ज़रूरी है। | Logged on જરૂરી છે.
+src: app/datasets.py
+read: Line + RMA no. :: The portal's line number and the maker's case number. | पोर्टल का लाइन नंबर और कंपनी का केस नंबर। | પોર્ટલનો લાઇન નંબર અને કંપનીનો કેસ નંબર.
+read: Vendor + Model :: The maker and the device model. | कंपनी और डिवाइस मॉडल। | કંપની અને ડિવાઇસ મૉડલ.
+read: Asset (CI) :: ~c_ci
+read: Fault + Category :: The fault and its group. | खराबी और उसका समूह। | ખામી અને તેનું જૂથ.
+read: Logged + Replaced + Returned :: The dates: case opened, new part came, faulty part went back. | तारीखें: मामला खुला, नया पार्ट आया, खराब पार्ट गया। | તારીખો: કેસ ખૂલ્યો, નવો પાર્ટ આવ્યો, ખરાબ પાર્ટ ગયો.
+read: Return :: The badge for the faulty part. | खराब पार्ट का बैज। | ખરાબ પાર્ટનો બૅજ.
+read: Days to replace :: Days from logging to the new part. | दर्ज होने से नया पार्ट आने तक के दिन। | નોંધથી નવો પાર્ટ આવ્યા સુધીના દિવસ.
+src: frontend/src/js/ui/badge.js
+read: Awaiting return :: The faulty part has not gone back yet. | खराब पार्ट अभी नहीं लौटाया गया। | ખરાબ પાર્ટ હજી પાછો ગયો નથી. :: warn
+read: Returned :: The faulty part went back. | खराब पार्ट लौटा दिया गया। | ખરાબ પાર્ટ પાછો ગયો. :: ok
+shot: reg-rma :: The OEM RMA register. 1: return filter, 2: Return badge. | OEM RMA रजिस्टर। 1: वापसी फ़िल्टर, 2: Return बैज। | OEM RMA રજિસ્ટર. 1: પાછા મોકલવાનું ફિલ્ટર, 2: Return બૅજ.
+want: You want to record that a faulty switch part went back. | आप लिखना चाहते हैं कि स्विच का खराब पार्ट लौटाया गया। | તમે નોંધવા માંગો છો કે સ્વિચનો ખરાબ પાર્ટ પાછો ગયો.
+do: Open the case `RMA-DEMO-01` and click *Edit*. | `RMA-DEMO-01` खोलें और *Edit* पर क्लिक करें। | `RMA-DEMO-01` ખોલો અને *Edit* પર ક્લિક કરો. :: The form opens. | फ़ॉर्म खुलता है। | ફોર્મ ખૂલે છે.
+do: Fill *Faulty part returned on* and the challan number, then save. | *Faulty part returned on* और चालान नंबर भरकर सेव करें। | *Faulty part returned on* અને ચલણ નંબર ભરીને સેવ કરો. :: The badge becomes *Returned*. | बैज *Returned* हो जाता है। | બૅજ *Returned* થઈ જાય છે.
+check: one case less under *Awaiting return*. | *Awaiting return* में एक मामला कम। | *Awaiting return* માં એક કેસ ઓછો.
+err: no such call (SR ID) in the tracker :: The linked call is wrong. | जुड़ी हुई कॉल गलत है। | જોડેલો કૉલ ખોટો છે. :: Check the number, or leave the field empty for now. | नंबर जाँचें या अभी खाली छोड़ें। | નંબર તપાસો કે હમણાં ખાલી રાખો.
+err: The asset cannot be replaced. | एसेट बदला नहीं जा सकता। | એસેટ બદલી શકાતો નથી. :: An unreturned RMA part blocks *Replace*. | न लौटाया गया RMA पार्ट *Replace* को रोकता है। | પાછો ન મોકલેલો RMA પાર્ટ *Replace* ને રોકે છે. :: Return the part and fill the date. | पार्ट लौटाएँ और तारीख भरें। | પાર્ટ પાછો મોકલો અને તારીખ ભરો.
+err: Days to replace is empty. | Days to replace खाली है। | Days to replace ખાલી છે. :: The new part has no received date. | नए पार्ट की मिलने की तारीख नहीं है। | નવા પાર્ટની મળ્યાની તારીખ નથી. :: Fill *Replacement received on*. | *Replacement received on* भरें। | *Replacement received on* ભરો.
+rel: reg-calls, reg-outward, replace, register-tools
+
+= reg-engineers ; registers ; registers/engineers
+src: app/datasets.py, app/edit.py, frontend/src/js/ui/badge.js, frontend/src/js/views/eng-docs.js
+title: Engineers register | इंजीनियर रजिस्टर (Engineers) | એન્જિનિયર રજિસ્ટર (Engineers)
+what: The list of support engineers with their role, workload and documents. Use it to keep engineer details and papers complete. | सपोर्ट इंजीनियरों की सूची, उनकी भूमिका, काम और दस्तावेज़ों के साथ। जानकारी और कागज़ पूरे रखने के लिए। | સપોર્ટ એન્જિનિયરની યાદી, તેમની ભૂમિકા, કામ અને દસ્તાવેજ સાથે. માહિતી અને કાગળો પૂરા રાખવા માટે.
+who: Everyone can open it. A User sees only the own record. Administrators see all. Nobody can archive an engineer. | सभी खोल सकते हैं। User केवल अपना रिकॉर्ड देखता है। एडमिनिस्ट्रेटर सब देखते हैं। इंजीनियर को कोई आर्काइव नहीं कर सकता। | બધા ખોલી શકે છે. User ફક્ત પોતાનો રેકોર્ડ જુએ છે. એડમિનિસ્ટ્રેટર બધા જુએ છે. એન્જિનિયરને કોઈ આર્કાઇવ કરી શકતું નથી.
+where: Menu bar > *Registers* > *Engineers*. | मेन्यू बार > *Registers* > *Engineers*। | મેનૂ બાર > *Registers* > *Engineers*.
+step: Open *Registers* > *Engineers* and click a row. | *Registers* > *Engineers* खोलें और पंक्ति पर क्लिक करें। | *Registers* > *Engineers* ખોલો અને પંક્તિ પર ક્લિક કરો.
+step: Click *Edit* to correct details, then *Save changes*. | जानकारी सुधारने के लिए *Edit*, फिर *Save changes* पर क्लिक करें। | માહિતી સુધારવા *Edit*, પછી *Save changes* પર ક્લિક કરો.
+step: Open the *Documents* tab to add papers. | कागज़ जोड़ने के लिए *Documents* टैब खोलें। | કાગળ ઉમેરવા *Documents* ટૅબ ખોલો.
+inc: register-controls
+src: app/datasets.py
+opt: Roster status + Mapping + Skill + Deployed at + Gender + Onboarding :: Filters. Mapping shows if the name is on the CIPL roster. | फ़िल्टर। Mapping से पता चलता है कि नाम CIPL रोस्टर में है या नहीं। | ફિલ્ટર. Mapping થી ખબર પડે કે નામ CIPL રોસ્ટરમાં છે કે નહીં. :: ~long :: ~view :: ~nil
+src: app/edit.py
+opt: Full name + Mobile number + Company e-mail + Personal e-mail :: Form: who the engineer is and how to contact them. | फ़ॉर्म: इंजीनियर कौन है और संपर्क कैसे करें। | ફોર્મ: એન્જિનિયર કોણ છે અને સંપર્ક કેવી રીતે કરવો. :: ~fill :: ~field :: Full name is required. Portal e-mails go to the company e-mail. | Full name ज़रूरी है। पोर्टल के ई-मेल कंपनी ई-मेल पर जाते हैं। | Full name જરૂરી છે. પોર્ટલના ઈ-મેલ કંપની ઈ-મેલ પર જાય છે.
+opt: Designation + Level + Skill category + Duty pattern + Education + Certifications :: Form: role and background. | फ़ॉर्म: भूमिका और योग्यता। | ફોર્મ: ભૂમિકા અને લાયકાત. :: ~fill :: ~field :: ~nil
+opt: Bank name + Account number + IFSC code + EPFO / UAN number + ESIC number :: Form: bank and statutory numbers. | फ़ॉर्म: बैंक और वैधानिक नंबर। | ફોર્મ: બૅન્ક અને વૈધાનિક નંબર. :: ~fill :: ~field :: Private data. It is never exported. | निजी डेटा। यह कभी एक्सपोर्ट नहीं होता। | ખાનગી ડેટા. તે ક્યારેય એક્સપોર્ટ થતો નથી.
+opt: Shirt size + Trouser size + Jacket size + Remarks :: Form: uniform sizes and notes. | फ़ॉर्म: वर्दी के नाप और नोट। | ફોર્મ: ગણવેશનાં માપ અને નોંધ. :: ~fill :: ~field :: ~nil
+src: frontend/src/js/views/eng-docs.js
+opt: Upload + Replace :: Adds a file, or puts a newer one in its place. | फ़ाइल जोड़ता है या नई फ़ाइल रखता है। | ફાઇલ ઉમેરે છે કે નવી ફાઇલ મૂકે છે. :: When a paper is missing or renewed. | जब कागज़ न हो या नया हो। | જ્યારે કાગળ ન હોય કે નવો હોય. :: The file is stored in the portal. Older versions are kept. | फ़ाइल पोर्टल में रहती है। पुराने संस्करण भी रहते हैं। | ફાઇલ પોર્ટલમાં રહે છે. જૂની આવૃત્તિ પણ રહે છે. :: PDF, JPG or PNG up to 10 MB. | PDF, JPG या PNG, 10 MB तक। | PDF, JPG કે PNG, 10 MB સુધી.
+opt: Remove :: Takes the document off the list. | दस्तावेज़ सूची से हटाता है। | દસ્તાવેજ યાદીમાંથી દૂર કરે છે. :: If a wrong file was added. | यदि गलत फ़ाइल जुड़ी हो। | જો ખોટી ફાઇલ ઉમેરાઈ હોય. :: ~save :: Administrators and Team Leader only. | केवल एडमिनिस्ट्रेटर और Team Leader। | ફક્ત એડમિનિસ્ટ્રેટર અને Team Leader.
+opt: Valid until :: The last date the paper is valid. | कागज़ की अंतिम मान्य तारीख। | કાગળની છેલ્લી માન્ય તારીખ. :: For gate passes and cards. | गेट पास और कार्ड के लिए। | ગેટ પાસ અને કાર્ડ માટે. :: The status is calculated from it. | इसी से स्थिति बनती है। | તેનાથી સ્થિતિ બને છે. :: ~nil
+src: app/datasets.py
+read: ECODE + Name + Designation :: The CIPL employee code, name and job title. | CIPL कर्मचारी कोड, नाम और पद। | CIPL કર્મચારી કોડ, નામ અને હોદ્દો.
+read: Roster status :: Active on the roster, or left. | रोस्टर में सक्रिय या छोड़ चुके। | રોસ્ટરમાં સક્રિય કે છોડી ગયેલા.
+read: Skill + Deployed at :: The skill group and the working place. | कौशल समूह और काम की जगह। | કૌશલ્ય જૂથ અને કામની જગ્યા.
+read: Assets + Open calls :: How many assets and open calls the engineer has. | इंजीनियर के पास कितने एसेट और खुली कॉल हैं। | એન્જિનિયર પાસે કેટલા એસેટ અને ખુલ્લા કૉલ છે.
+read: Onboarding :: Are the joining papers complete? | क्या जॉइनिंग के कागज़ पूरे हैं? | શું જૉઇનિંગના કાગળ પૂરા છે?
+src: frontend/src/js/views/eng-docs.js
+read: On file :: The document is there and valid. | दस्तावेज़ मौजूद और मान्य है। | દસ્તાવેજ હાજર અને માન્ય છે. :: ok
+read: Expires soon :: The document will end soon. | दस्तावेज़ जल्द समाप्त होगा। | દસ્તાવેજ જલ્દી પૂરો થશે. :: warn
+read: Expired + Missing :: The document is too old, or not there. | दस्तावेज़ पुराना है या नहीं है। | દસ્તાવેજ જૂનો છે કે નથી. :: bad
+shot: reg-engineers :: The Engineers register. 1: roster filter, 2: onboarding badge. | Engineers रजिस्टर। 1: रोस्टर फ़िल्टर, 2: ऑनबोर्डिंग बैज। | Engineers રજિસ્ટર. 1: રોસ્ટર ફિલ્ટર, 2: ઑનબોર્ડિંગ બૅજ.
+want: You want to upload your new gate pass. | आप अपना नया गेट पास अपलोड करना चाहते हैं। | તમે તમારો નવો ગેટ પાસ અપલોડ કરવા માંગો છો.
+do: Open your record and the *Documents* tab. | अपना रिकॉर्ड और *Documents* टैब खोलें। | તમારો રેકોર્ડ અને *Documents* ટૅબ ખોલો. :: You see a line for each paper with its status. | हर कागज़ की पंक्ति और स्थिति दिखती है। | દરેક કાગળની લીટી અને સ્થિતિ દેખાય છે.
+do: Choose the PDF, fill *Valid until* and click *Upload*. | PDF चुनें, *Valid until* भरें और *Upload* पर क्लिक करें। | PDF પસંદ કરો, *Valid until* ભરો અને *Upload* પર ક્લિક કરો. :: The status changes to *On file*. | स्थिति *On file* हो जाती है। | સ્થિતિ *On file* થઈ જાય છે.
+check: the green *On file* badge beside Gate pass. | Gate pass के पास हरा *On file* बैज। | Gate pass પાસે લીલો *On file* બૅજ.
+err: Choose a file first. :: No file was chosen. | फ़ाइल नहीं चुनी गई। | ફાઇલ પસંદ કરી નથી. :: Choose the file, then click *Upload*. | फ़ाइल चुनें, फिर *Upload* पर क्लिक करें। | ફાઇલ પસંદ કરો, પછી *Upload* પર ક્લિક કરો.
+err: Only PDF, JPG or PNG files are accepted. :: The file has another type. | फ़ाइल दूसरे प्रकार की है। | ફાઇલ બીજા પ્રકારની છે. :: Save it as PDF and upload again. | PDF के रूप में सेव करके फिर अपलोड करें। | PDF તરીકે સેવ કરીને ફરી અપલોડ કરો.
+err: Say what this document is. :: The kind Other needs a name. | Other प्रकार के लिए नाम चाहिए। | Other પ્રકાર માટે નામ જોઈએ. :: Type a short name. | छोटा नाम लिखें। | ટૂંકું નામ લખો.
+rel: dash-engineers, record, users, register-tools
+
+= reg-employees ; registers ; registers/employees
+src: app/datasets.py, frontend/src/js/main.js
+title: Employees register | कर्मचारी रजिस्टर (Employees) | કર્મચારી રજિસ્ટર (Employees)
+what: The HR employee list, read only. Use it to check a CPF number or who retires when. | HR की कर्मचारी सूची, केवल पढ़ने के लिए। CPF नंबर या रिटायरमेंट देखने के लिए। | HR ની કર્મચારી યાદી, ફક્ત વાંચવા માટે. CPF નંબર કે નિવૃત્તિ જોવા માટે.
+who: Administrators. Others get a message that the register is for administrators. | एडमिनिस्ट्रेटर। दूसरों को संदेश मिलता है कि यह एडमिनिस्ट्रेटर के लिए है। | એડમિનિસ્ટ્રેટર. બીજાને સંદેશ મળે છે કે આ એડમિનિસ્ટ્રેટર માટે છે.
+where: It has no menu item. Open the address `#/registers/employees`, or a person from the search. | इसका मेन्यू नहीं है। `#/registers/employees` पता खोलें या खोज से व्यक्ति खोलें। | તેનું મેનૂ નથી. `#/registers/employees` સરનામું ખોલો કે શોધમાંથી વ્યક્તિ ખોલો.
+step: Open the page and search by name or CPF number. | पेज खोलें और नाम या CPF नंबर से खोजें। | પેજ ખોલો અને નામ કે CPF નંબરથી શોધો.
+step: Click the row to read the details. | विवरण पढ़ने के लिए पंक्ति पर क्लिक करें। | વિગત વાંચવા પંક્તિ પર ક્લિક કરો.
+step: To change the list, load a new HR file in *Data import*. | सूची बदलने के लिए *Data import* में नई HR फ़ाइल डालें। | યાદી બદલવા *Data import* માં નવી HR ફાઇલ નાખો.
+inc: register-controls
+src: app/datasets.py
+opt: Designation + Level + Discipline + Section + Location + Technical / non-technical + Gender + Retirement year :: The filters. | फ़िल्टर। | ફિલ્ટર. :: ~long :: ~view :: ~nil
+read: CPF no. + Name :: The ONGC employee number and the name. | ONGC कर्मचारी नंबर और नाम। | ONGC કર્મચારી નંબર અને નામ.
+read: Designation + Level + Discipline + Section :: Job title, level, field of work and section. | पद, स्तर, कार्यक्षेत्र और अनुभाग। | હોદ્દો, સ્તર, કાર્યક્ષેત્ર અને વિભાગ.
+read: Location :: The place of work from the HR file. | HR फ़ाइल में लिखा काम का स्थान। | HR ફાઇલમાં લખેલું કામનું સ્થળ.
+read: Joined ONGC + Retires :: Joining date and retirement date. | जॉइनिंग और रिटायरमेंट की तारीख। | જોડાયાની અને નિવૃત્તિની તારીખ.
+shot: reg-employees :: The Employees register. 1: search, 2: retirement column. | Employees रजिस्टर। 1: खोज, 2: रिटायरमेंट कॉलम। | Employees રજિસ્ટર. 1: શોધ, 2: નિવૃત્તિ કૉલમ.
+want: You want to check the CPF number `900001`. | आप CPF नंबर `900001` जाँचना चाहते हैं। | તમે CPF નંબર `900001` તપાસવા માંગો છો.
+do: Type `900001` in *Search this register*. | *Search this register* में `900001` लिखें। | *Search this register* માં `900001` લખો. :: One row stays: Demo Employee One. | एक पंक्ति रहती है: Demo Employee One। | એક પંક્તિ રહે છે: Demo Employee One.
+check: the same number in *CPF no.* | *CPF no.* में वही नंबर। | *CPF no.* માં એ જ નંબર.
+err: This register is for administrators only. :: You are not an administrator. | आप एडमिनिस्ट्रेटर नहीं हैं। | તમે એડમિનિસ્ટ્રેટર નથી. :: Ask an administrator to check the person. | एडमिनिस्ट्रेटर से जाँच करवाएँ। | એડમિનિસ્ટ્રેટર પાસે તપાસ કરાવો.
+err: A new employee is missing. | नया कर्मचारी नहीं है। | નવો કર્મચારી નથી. :: The HR file is older. | HR फ़ाइल पुरानी है। | HR ફાઇલ જૂની છે. :: Load the newest HR file. | नई HR फ़ाइल डालें। | નવી HR ફાઇલ નાખો.
+err: There is no Edit button. | Edit बटन नहीं है। | Edit બટન નથી. :: This register is read only. | यह रजिस्टर केवल पढ़ने के लिए है। | આ રજિસ્ટર ફક્ત વાંચવા માટે છે. :: Correct the HR source file. | HR की मूल फ़ाइल सुधारें। | HR ની મૂળ ફાઇલ સુધારો.
+rel: import, reg-assets, register-tools
+
+= replace ; registers ; help/replace
+src: frontend/src/js/views/asset-lifecycle.js, frontend/src/js/views/record.js, app/lifecycle.py
+title: Replace or redeploy an asset | एसेट बदलना या फिर लगाना (Replace / Redeploy) | એસેટ બદલવો કે ફરી મૂકવો (Replace / Redeploy)
+what: *Replace*: a new machine takes over the name of an old one. *Redeploy*: the same machine goes back to work under a new name. | *Replace*: नई मशीन पुरानी का नाम लेती है। *Redeploy*: वही मशीन नए नाम से फिर काम में आती है। | *Replace*: નવું મશીન જૂનાનું નામ લે છે. *Redeploy*: એ જ મશીન નવા નામથી ફરી કામમાં આવે છે.
+who: Administrators only. Others do not see the buttons. | केवल एडमिनिस्ट्रेटर। दूसरों को बटन नहीं दिखते। | ફક્ત એડમિનિસ્ટ્રેટર. બીજાને બટન દેખાતાં નથી.
+where: *Registers* > *Assets* > open the asset > *Replace* or *Redeploy*. | *Registers* > *Assets* > एसेट खोलें > *Replace* या *Redeploy*। | *Registers* > *Assets* > એસેટ ખોલો > *Replace* કે *Redeploy*.
+step: Add the new machine to the Assets register first. | पहले नई मशीन Assets रजिस्टर में जोड़ें। | પહેલાં નવું મશીન Assets રજિસ્ટરમાં ઉમેરો.
+step: Open the old asset and click *Replace*. | पुराना एसेट खोलें और *Replace* पर क्लिक करें। | જૂનો એસેટ ખોલો અને *Replace* પર ક્લિક કરો.
+step: Search and pick the new machine, then click *Continue*. | नई मशीन खोजकर चुनें, फिर *Continue* पर क्लिक करें। | નવું મશીન શોધીને પસંદ કરો, પછી *Continue* પર ક્લિક કરો.
+step: Give the reason and the date. Tick what the new machine takes over. | कारण और तारीख दें। नई मशीन को क्या मिलेगा, चुनें। | કારણ અને તારીખ આપો. નવા મશીનને શું મળશે તે પસંદ કરો.
+step: Click *Review changes*, read the list, tick the backup line and confirm. | *Review changes* पर क्लिक करें, सूची पढ़ें, बैकअप वाली पंक्ति चुनें और पुष्टि करें। | *Review changes* પર ક્લિક કરો, યાદી વાંચો, બૅકઅપની લીટી પસંદ કરો અને પુષ્ટિ કરો.
+opt: Replace asset :: Does the whole exchange in one step. | पूरा बदलाव एक ही बार में करता है। | આખી બદલી એક જ વારમાં કરે છે. :: When a machine is worn out or upgraded. | जब मशीन पुरानी हो या बेहतर मशीन आए। | જ્યારે મશીન જૂનું થાય કે સારું મશીન આવે. :: The old machine gets a name ending in -RET- and a date. Its history stays with it. | पुरानी मशीन का नाम -RET- और तारीख के साथ हो जाता है। इतिहास उसी के पास रहता है। | જૂના મશીનનું નામ -RET- અને તારીખ સાથે થાય છે. ઇતિહાસ તેની પાસે રહે છે. :: Make a backup first. | पहले बैकअप बनाएँ। | પહેલાં બૅકઅપ બનાવો.
+opt: Redeploy asset :: Gives the same machine a new name and user. | उसी मशीन को नया नाम और यूज़र देता है। | એ જ મશીનને નવું નામ અને યુઝર આપે છે. :: When a retired or stored PC is used again. | जब हटाया या रखा हुआ PC फिर उपयोग हो। | જ્યારે નિવૃત્ત કે રાખેલું PC ફરી વપરાય. :: The record keeps its history under the new name. | रिकॉर्ड का इतिहास नए नाम में रहता है। | રેકોર્ડનો ઇતિહાસ નવા નામમાં રહે છે. :: The disk must be wiped. A condemned or archived machine needs a written approval reference. | डिस्क साफ़ होनी चाहिए। कंडम या आर्काइव मशीन के लिए लिखित मंज़ूरी चाहिए। | ડિસ્ક સાફ હોવી જોઈએ. કન્ડેમ કે આર્કાઇવ મશીન માટે લેખિત મંજૂરી જોઈએ.
+opt: Review changes + Back + Continue + Cancel :: Move between the steps. | चरणों के बीच आगे-पीछे जाते हैं। | પગલાં વચ્ચે આગળ-પાછળ લઈ જાય છે. :: ~any :: Nothing changes before the last button. | अंतिम बटन से पहले कुछ नहीं बदलता। | છેલ્લા બટન પહેલાં કંઈ બદલાતું નથી. :: ~nil
+src: app/lifecycle.py
+opt: End of life / obsolete + User upgrade + Failed beyond repair + Condemned / written off + Lost or stolen :: The reasons you can choose. | चुने जा सकने वाले कारण। | પસંદ કરી શકાય તેવાં કારણ. :: In step 2. | चरण 2 में। | પગલું 2 માં. :: ~field :: Condemned and lost machines need approval before they are used again. | कंडम या खोई मशीन को फिर लगाने से पहले मंज़ूरी चाहिए। | કન્ડેમ કે ખોવાયેલા મશીનને ફરી વાપરતા પહેલાં મંજૂરી જોઈએ.
+read: -RET- :: In a name: this machine was retired by a replacement on the date that follows. | नाम में इसका अर्थ: आगे लिखी तारीख को यह मशीन बदली गई। | નામમાં તેનો અર્થ: આગળ લખેલી તારીખે આ મશીન બદલાયું.
+shot: replace :: The first step of Replace. 1: search for the new machine. | Replace का पहला चरण। 1: नई मशीन की खोज। | Replace નું પહેલું પગલું. 1: નવા મશીનની શોધ.
+want: You want `host-09` to take over the place of `host-01`. | आप चाहते हैं कि `host-09`, `host-01` की जगह ले। | તમે ઇચ્છો છો કે `host-09`, `host-01` ની જગ્યા લે.
+do: Open `host-01`, click *Replace* and pick `host-09`. | `host-01` खोलें, *Replace* पर क्लिक करें और `host-09` चुनें। | `host-01` ખોલો, *Replace* પર ક્લિક કરો અને `host-09` પસંદ કરો. :: Step 2 asks for the reason and date. | चरण 2 कारण और तारीख माँगता है। | પગલું 2 કારણ અને તારીખ માંગે છે.
+do: Choose *User upgrade*, click *Review changes* and confirm. | *User upgrade* चुनें, *Review changes* पर क्लिक करें और पुष्टि करें। | *User upgrade* પસંદ કરો, *Review changes* પર ક્લિક કરો અને પુષ્ટિ કરો. :: The new machine is now called `host-01`. | नई मशीन का नाम अब `host-01` है। | નવા મશીનનું નામ હવે `host-01` છે.
+check: the old machine, with *Show archived*, under a name with -RET-. | *Show archived* के साथ पुरानी मशीन -RET- वाले नाम में। | *Show archived* સાથે જૂનું મશીન -RET- વાળા નામમાં.
+err: No matching current asset. Add the new machine to the register first. :: The new machine is not in the register. | नई मशीन रजिस्टर में नहीं है। | નવું મશીન રજિસ્ટરમાં નથી. :: Add it in *Assets*, then start again. | उसे *Assets* में जोड़ें, फिर शुरू करें। | તેને *Assets* માં ઉમેરો, પછી ફરી શરૂ કરો.
+err: The exchange is refused. | बदलाव नहीं होने दिया जाता। | બદલી નકારાય છે. :: The old machine has an open call or an unreturned RMA part. | पुरानी मशीन पर खुली कॉल या न लौटाया RMA पार्ट है। | જૂના મશીન પર ખુલ્લો કૉલ કે પાછો ન મોકલેલો RMA પાર્ટ છે. :: Close the call or return the part first. | पहले कॉल बंद करें या पार्ट लौटाएँ। | પહેલાં કૉલ બંધ કરો કે પાર્ટ પાછો મોકલો.
+err: This machine was retired when it was replaced. Use Redeploy{} :: *Restore* does not work for a replaced machine. | बदली गई मशीन पर *Restore* नहीं चलता। | બદલાયેલા મશીન પર *Restore* ચાલતું નથી. :: Open it and click *Redeploy*. | उसे खोलें और *Redeploy* पर क्लिक करें। | તેને ખોલો અને *Redeploy* પર ક્લિક કરો.
+rel: reg-assets, record, backup
+
+= software ; registers ; help/software
+src: frontend/src/js/views/sw-tab.js, frontend/src/js/views/record.js
+title: Software tab of a PC | PC का Software टैब | PC નું Software ટૅબ
+what: Shows what is installed on one PC: Windows, antivirus, updates and programs. The data comes from reports, a check script or typing. | एक PC पर क्या लगा है: Windows, एंटीवायरस, अपडेट और प्रोग्राम। डेटा रिपोर्ट, जाँच स्क्रिप्ट या टाइपिंग से आता है। | એક PC પર શું છે: Windows, એન્ટિવાયરસ, અપડેટ અને પ્રોગ્રામ. ડેટા રિપોર્ટ, તપાસ સ્ક્રિપ્ટ કે ટાઇપિંગમાંથી આવે છે.
+who: Everyone who can open the asset. Only desktops, workstations and servers have the tab. | जो एसेट खोल सकता है। यह टैब केवल डेस्कटॉप, वर्कस्टेशन और सर्वर में है। | જે એસેટ ખોલી શકે. આ ટૅબ ફક્ત ડેસ્કટૉપ, વર્કસ્ટેશન અને સર્વરમાં છે.
+where: *Registers* > *Assets* > open a PC > *Software*. | *Registers* > *Assets* > PC खोलें > *Software*। | *Registers* > *Assets* > PC ખોલો > *Software*.
+step: Open a PC and click the *Software* tab. | PC खोलें और *Software* टैब पर क्लिक करें। | PC ખોલો અને *Software* ટૅબ પર ક્લિક કરો.
+step: Read the newest value of each source. | हर स्रोत का नया मान पढ़ें। | દરેક સ્રોતનું નવું મૂલ્ય વાંચો.
+step: To type what you saw, click *Add observation*, fill the form and save. | जो देखा उसे लिखने के लिए *Add observation* पर क्लिक करें, फ़ॉर्म भरें और सेव करें। | જે જોયું તે લખવા *Add observation* પર ક્લિક કરો, ફોર્મ ભરો અને સેવ કરો.
+opt: Add observation :: Opens a form to type what you saw on the PC. | PC पर देखी गई बातें लिखने का फ़ॉर्म खोलता है। | PC પર જોયેલી વાત લખવાનું ફોર્મ ખોલે છે. :: When no report covers the PC. | जब किसी रिपोर्ट में PC न हो। | જ્યારે કોઈ રિપોર્ટમાં PC ન હોય. :: One more observation is stored. Old ones stay. | एक नई एंट्री जुड़ती है। पुरानी रहती हैं। | એક નવી નોંધ ઉમેરાય છે. જૂની રહે છે. :: Write only what you really saw. | केवल वही लिखें जो सच में देखा। | ફક્ત એ જ લખો જે ખરેખર જોયું.
+read: BigFix report + Trend Micro report :: The value came from that central tool's report. | मान उस केंद्रीय टूल की रिपोर्ट से आया। | મૂલ્ય એ કેન્દ્રીય સાધનના રિપોર્ટમાંથી આવ્યું. :: info
+read: Check script + Entered by hand :: The value came from the check file run on the PC, or was typed. | मान PC पर चली जाँच फ़ाइल से आया या लिखा गया। | મૂલ્ય PC પર ચાલેલી તપાસ ફાઇલમાંથી આવ્યું કે લખાયું. :: info
+read: Sources disagree :: Two sources say different things. Check the PC yourself. | दो स्रोत अलग बात कहते हैं। PC खुद जाँचें। | બે સ્રોત જુદી વાત કહે છે. PC જાતે તપાસો. :: warn
+read: Latest by source + Windows update history + Network + Failed Windows updates + Installed software + All observations :: The sections of the tab. | टैब के भाग। | ટૅબના ભાગ.
+shot: software :: The Software tab. 1: latest values, 2: Add observation. | Software टैब। 1: नए मान, 2: Add observation। | Software ટૅબ. 1: નવાં મૂલ્ય, 2: Add observation.
+want: You want to know if antivirus runs on `host-01`. | आप जानना चाहते हैं कि `host-01` पर एंटीवायरस चल रहा है या नहीं। | તમે જાણવા માંગો છો કે `host-01` પર એન્ટિવાયરસ ચાલે છે કે નહીં.
+do: Open `host-01` and click *Software*. | `host-01` खोलें और *Software* पर क्लिक करें। | `host-01` ખોલો અને *Software* પર ક્લિક કરો. :: The section *Latest by source* shows Trend Micro with a date. | *Latest by source* भाग में Trend Micro तारीख के साथ दिखता है। | *Latest by source* ભાગમાં Trend Micro તારીખ સાથે દેખાય છે.
+check: how old the date is. An old date proves little. | तारीख कितनी पुरानी है। पुरानी तारीख से कम पता चलता है। | તારીખ કેટલી જૂની છે. જૂની તારીખ ઓછું સાબિત કરે છે.
+err: Enter at least one value. :: The form is empty. | फ़ॉर्म खाली है। | ફોર્મ ખાલી છે. :: Fill at least one field. | कम से कम एक जानकारी भरें। | ઓછામાં ઓછી એક માહિતી ભરો.
+err: The tab is missing. | टैब नहीं दिखता। | ટૅબ દેખાતું નથી. :: The asset is a printer, laptop or other class. | एसेट प्रिंटर, लैपटॉप या अन्य श्रेणी का है। | એસેટ પ્રિન્ટર, લૅપટૉપ કે બીજા વર્ગનો છે. :: Open a desktop, workstation or server. | डेस्कटॉप, वर्कस्टेशन या सर्वर खोलें। | ડેસ્કટૉપ, વર્કસ્ટેશન કે સર્વર ખોલો.
+err: The tab has no data. | टैब में डेटा नहीं है। | ટૅબમાં ડેટા નથી. :: No source has seen this PC. | किसी स्रोत ने यह PC नहीं देखा। | કોઈ સ્રોતે આ PC જોયું નથી. :: Run the check file on the PC, or type an observation. | PC पर जाँच फ़ाइल चलाएँ या एंट्री लिखें। | PC પર તપાસ ફાઇલ ચલાવો કે નોંધ લખો.
+rel: inventory-report, match, software-files, reg-assets

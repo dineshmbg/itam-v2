@@ -8,3 +8,4 @@
 @import "./structure.css";      /* layout from the retired modern.css, decoration removed (tools/make-structure-css.py) */
 @import "./structure-swiss.css";
 @import "./field.css";
+@import "./help.css";
